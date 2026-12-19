@@ -7,6 +7,8 @@ authors:
     given-names: Tim
     orcid: "https://orcid.org/0000-0002-9789-0630"
 version: 0.1.0
+doi: 10.5281/zenodo.25432652
+date-released: "2026-12-20"
 repository-code: "https://github.com/arborama/arborama"
 license: MIT
 keywords:

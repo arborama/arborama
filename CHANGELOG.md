@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (20 December 2026)
 
 - Providers: LINZ (New Zealand) and local files; experimental USGS 3DEP, AHN, Environment Agency, Denmark.
 - Build: ground, canopy height model, crowns (CHM watershed), every tree grown by space colonisation inside its own

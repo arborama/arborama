@@ -154,6 +154,13 @@ from about 1.2 GB of downloads. AHN has no vegetation class, so Arborama classif
 the building class, and both AHN5 and the photo are leaf-off, so crowns are joined by saddle height
 (`crown_merge_drop_m`). The trees are drawn in leaf; the leaves are guessed in every tree's evidence.
 
+## Cite
+
+Arborama is archived on Zenodo: [10.5281/zenodo.25432652](https://doi.org/10.5281/zenodo.25432652)
+(every version; 0.1.0 is [10.5281/zenodo.25432653](https://doi.org/10.5281/zenodo.25432653)).
+`CITATION.cff` has the details, and GitHub's "Cite this repository" uses it.
+Please also credit the data sources each scene lists (`arborama credits`).
+
 ## Licences
 
 - Core (`src/`), viewer (`viewer/`, except `viewer/vendor/`), `tools/`, `tests/`, `examples/` and `schemas/`:
