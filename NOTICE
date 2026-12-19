@@ -1,0 +1,31 @@
+Arborama
+Copyright 2026 Tim Welch
+
+Developed for ALTO (https://alto.org.nz), the Aotearoa Long-term Tree Observatory; Arborama is a separate,
+general tool.
+
+Licences by part of this repository
+-----------------------------------
+- Core library and command line (src/), web viewer (viewer/, except viewer/vendor/), tools/, tests/, examples/
+  and schemas/: MIT License (LICENSE).
+- CITATION.cff, CHANGELOG.md, .zenodo.json, pyproject.toml and .github/: MIT License (LICENSE).
+- Blender add-on (blender/arborama_blender/): GNU General Public License v3.0 or later
+  (blender/arborama_blender/LICENSE, LICENSES/GPL-3.0-or-later.txt), as Blender's Python API requires.
+- Documentation (README.md, CONTRIBUTING.md, docs/): Creative Commons Attribution 4.0 International (LICENSES/CC-BY-4.0.txt).
+- Texture catalogue (library/) and the leaf textures drawn by code (src/arborama/trees/drawn_atlas.py output):
+  CC0 1.0 (LICENSES/CC0-1.0.txt). Photo textures it downloads keep their sources' licences (all CC0).
+
+Third-party code
+----------------
+- three.js r186 (viewer/vendor/three/): MIT License, Copyright (c) 2010-2026 three.js authors
+  (viewer/vendor/three/LICENSE, LICENSES/MIT-three.js.txt).
+- blender-anything (https://github.com/TiElixir/blender-anything, commit 25be821): MIT License,
+  Copyright (c) 2026 BLENDER-ANYTHING contributors. Two ideas are adapted, not copied, in
+  blender/arborama_blender/scene.py: the GPU backend order and per-object evidence tags
+  (blender/arborama_blender/NOTICE.md; full text in LICENSES/MIT-blender-anything.txt and
+  blender/arborama_blender/LICENSES/MIT-blender-anything.txt).
+
+Data and textures used at run time
+----------------------------------
+No data are distributed in this repository. Each scene records the sources it downloads, with their licences
+and credit lines, in sources.json; `arborama credits <scene>` prints them.

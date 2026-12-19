@@ -1,0 +1,26 @@
+# Vondelpark, Amsterdam, from open Dutch data: AHN5 point clouds (CC BY 4.0, Het Waterschapshuis) and the PDOK
+# aerial photo (CC BY 4.0, Beeldmateriaal.nl). AHN has no vegetation class, so Arborama classifies vegetation itself.
+# Downloads about 1.2 GB.
+name = "vondelpark"
+title = "Vondelpark, Amsterdam"
+bbox = [4.8580, 52.3545, 4.8800, 52.3610]
+bbox_crs = "EPSG:4326"
+crs = "EPSG:28992"
+timezone = "Europe/Amsterdam"
+
+[lidar]
+provider = "ahn"
+dataset = "AHN5"
+vegetation_classes = []
+vertical_crs = "EPSG:5709"      # NAP height
+
+[ortho]
+provider = "ahn"
+
+[build]
+workers = 4
+allometry = "usda_utd_urban"
+crown_merge_drop_m = 1.5      # AHN5 is flown leaf-off: rough crowns split, so join them
+
+[render]
+when = "2027-06-21T10:30"

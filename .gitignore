@@ -1,0 +1,30 @@
+# Scene data, downloads and outputs never go in git (see tools/check_content.py)
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# Scene stage folders at any depth (a scene made with `arborama init` inside the clone included)
+**/raw/
+**/work/
+**/out/
+**/status/
+**/sources.json
+examples/*/viewer/
+examples/*/*.log
+*.laz
+*.las
+*.tif
+*.tiff
+*.glb
+*.npy
+*.npz
+*.png
+*.jpg
+*.blend
+*.exr
+*.partial
+.DS_Store
+/*/viewer/
+**/*.log

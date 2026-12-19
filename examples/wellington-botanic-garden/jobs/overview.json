@@ -1,0 +1,10 @@
+{
+ "name": "overview",
+ "when": "2027-01-20T10:30",
+ "size": [
+  1920,
+  1080
+ ],
+ "samples": 64,
+ "terrain_cell_m": 1.0
+}

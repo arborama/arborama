@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      # pre-commit passes the staged files on commit and every file with 'pre-commit run --all-files'.
+      # CI also runs the full check (tools/check_content.py with no arguments).
+      - id: content-gate
+        name: content gate (no closed data, private paths or data files)
+        entry: python3 tools/check_content.py
+        language: system
+        pass_filenames: true

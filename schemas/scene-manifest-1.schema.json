@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:arborama:schema:scene-manifest:1",
+ "title": "arborama.scene-manifest/1",
+ "description": "One Arborama scene: frame, sources, terrain, buildings and every tree with its evidence summary. Coordinates are local: x grid east, y grid north, z up, metres from `origin` in `crs`.",
+ "type": "object",
+ "required": ["schema", "crs", "origin", "centre_lonlat", "grid_convergence_deg", "terrain", "trees", "sources", "evidence_labels"],
+ "$defs": {
+  "label": {"enum": ["measured", "estimated", "guessed"]},
+  "tree": {
+   "type": "object",
+   "required": ["key", "x", "y", "z", "height", "crown_radius", "model", "evidence"],
+   "properties": {
+    "key": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"},
+    "height": {"type": "number", "exclusiveMinimum": 0}, "crown_radius": {"type": "number", "exclusiveMinimum": 0},
+    "form": {"type": "string"}, "model": {"type": "string"},
+    "photo_colour": {"type": ["array", "null"], "items": {"type": "number"}},
+    "evidence": {"type": "object", "required": ["how_we_know"],
+                 "properties": {"how_we_know": {"type": "string"}},
+                 "additionalProperties": {"$ref": "#/$defs/label"}}
+   }
+  },
+  "source": {"type": "object", "required": ["role", "title", "licence", "attribution"],
+             "properties": {"role": {"type": "string"}, "title": {"type": "string"}, "licence": {"type": "string"},
+                            "licence_url": {"type": "string"}, "attribution": {"type": "string", "minLength": 5}}}
+ },
+ "properties": {
+  "schema": {"const": "arborama.scene-manifest/1"},
+  "crs": {"type": "string"},
+  "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+  "centre_lonlat": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+  "grid_convergence_deg": {"type": "number"},
+  "timezone": {"type": "string"},
+  "bbox_local": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+  "terrain": {"type": "object", "required": ["tiles", "evidence"]},
+  "buildings": {"type": "object"},
+  "trees": {"type": "array", "items": {"$ref": "#/$defs/tree"}},
+  "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "minItems": 1},
+  "textures": {"type": "array"},
+  "evidence_labels": {"type": "object", "required": ["measured", "estimated", "guessed"]},
+  "not_an_inventory": {"type": "string"}
+ }
+}

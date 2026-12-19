@@ -1,0 +1,23 @@
+{
+ "version": "2026-12-18",
+ "licence": "Arborama's catalogue and drawn textures: CC0-1.0. Each photo source keeps its own licence (all CC0 here).",
+ "leaves": [
+  {"id": "acg_broadleaf_small", "title": "small broadleaf leaves on drawn twigs", "forms": ["broadleaf"],
+   "source": "ambientCG", "licence": "CC0-1.0", "author": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/list?q=LeafSet", "inputs": ["LeafSet001", "LeafSet002", "LeafSet022"],
+   "leaf_cm": [3.5, 6.0]},
+  {"id": "acg_broadleaf_large", "title": "large broadleaf leaves on drawn twigs", "forms": ["broadleaf"],
+   "source": "ambientCG", "licence": "CC0-1.0", "author": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/list?q=LeafSet", "inputs": ["LeafSet004", "LeafSet014", "LeafSet024"],
+   "leaf_cm": [6.0, 10.0]},
+  {"id": "acg_conifer_sprig", "title": "conifer sprigs on drawn shoots", "forms": ["conifer"],
+   "source": "ambientCG", "licence": "CC0-1.0", "author": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/list?q=LeafSet", "inputs": ["LeafSet019"], "leaf_cm": [12.0, 20.0]}
+ ],
+ "bark": [
+  {"id": "ph_bark_brown_02", "title": "Poly Haven bark_brown_02", "forms": ["broadleaf"], "source": "Poly Haven",
+   "licence": "CC0-1.0", "url": "https://polyhaven.com/a/bark_brown_02", "asset": "bark_brown_02", "author": "Rob Tuytel"},
+  {"id": "ph_pine_bark", "title": "Poly Haven pine_bark", "forms": ["conifer"], "source": "Poly Haven",
+   "licence": "CC0-1.0", "url": "https://polyhaven.com/a/pine_bark", "asset": "pine_bark", "author": "Dimitrios Savva"}
+ ]
+}

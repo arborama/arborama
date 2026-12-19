@@ -1,0 +1,26 @@
+# Wellington Botanic Garden, Te Whanganui-a-Tara, from open LINZ data (CC BY 4.0).
+# Large inputs and outputs go to data_dir (or $ARBORAMA_DATA/<name>), never into git.
+name = "wellington-botanic-garden"
+title = "Wellington Botanic Garden"
+bbox = [174.7640, -41.2875, 174.7720, -41.2790]
+bbox_crs = "EPSG:4326"
+crs = "EPSG:2193"
+timezone = "Pacific/Auckland"
+
+[lidar]
+provider = "linz"
+dataset = "NZ19_Wellington"                                   # Wellington City 2019-20, via OpenTopography
+doi = "10.5069/G9K935QX"                                      # OpenTopography dataset DOI, cited in the credit line
+stac = "wellington/wellington-city_2019-2020/dem_1m/2193"     # for the survey's title, licensor and dates
+
+[ortho]
+provider = "linz"
+collection = "wellington/wellington_2021_0.075m/rgb/2193"     # 7.5 cm, January 2021
+
+[build]
+workers = 4
+allometry = "australasia_temperate_mixed"   # Jucker et al. 2017, Table S4
+drape_cell_m = 0.15
+
+[render]
+when = "2027-01-20T16:30"     # local time (timezone above)

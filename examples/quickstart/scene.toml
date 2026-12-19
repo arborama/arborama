@@ -1,0 +1,25 @@
+# Quick start: about 6 ha of the Wellington Botanic Garden (the Lady Norwood Rose Garden and the valley below it),
+# from open LINZ data. Downloads about 120 MB; builds in a few minutes on a laptop.
+name = "quickstart"
+title = "Wellington Botanic Garden, Rose Garden (quick start)"
+bbox = [174.76802, -41.28227, 174.77094, -41.27997]
+bbox_crs = "EPSG:4326"
+crs = "EPSG:2193"
+timezone = "Pacific/Auckland"
+
+[lidar]
+provider = "linz"
+dataset = "NZ19_Wellington"
+doi = "10.5069/G9K935QX"          # OpenTopography dataset DOI, cited in the credit line
+stac = "wellington/wellington-city_2019-2020/dem_1m/2193"
+
+[ortho]
+provider = "linz"
+collection = "wellington/wellington_2021_0.075m/rgb/2193"
+
+[build]
+workers = 4
+allometry = "usda_utd_urban"
+
+[render]
+when = "2027-01-20T10:30"

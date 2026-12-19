@@ -1,0 +1,28 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:arborama:schema:tree-evidence:1",
+ "title": "arborama.tree-evidence/1",
+ "description": "What each part of one tree model rests on. Labels: measured (read from a source dataset), estimated (computed from measured data by a stated method), guessed (a default, template or growth model's choice).",
+ "type": "object",
+ "required": ["schema", "key", "summary", "parts"],
+ "$defs": {
+  "label": {"enum": ["measured", "estimated", "guessed"]},
+  "part": {"type": "object", "required": ["status", "basis"],
+           "properties": {"status": {"$ref": "#/$defs/label"}, "basis": {"type": "string"}}}
+ },
+ "properties": {
+  "schema": {"const": "arborama.tree-evidence/1"},
+  "key": {"type": "string"},
+  "class": {"type": "string"},
+  "summary": {
+   "type": "object",
+   "required": ["geometry", "position", "height", "spread", "how_we_know"],
+   "properties": {"how_we_know": {"type": "string", "minLength": 10}},
+   "additionalProperties": {"$ref": "#/$defs/label"}
+  },
+  "parts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/part"}},
+  "errors": {"type": "object"},
+  "checks": {"type": "object"},
+  "check_reference": {"type": "string"}
+ }
+}

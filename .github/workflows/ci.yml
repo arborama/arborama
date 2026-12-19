@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Optional private list: if the repository secret ARBORAMA_DENYLIST_TEXT is set, its text is written to a
+      # temporary file and the gate reads it through ARBORAMA_DENYLIST. Without the secret the generic checks run.
+      # The gate reports matches by entry number only, so no term from the list appears in the log.
+      - name: Content gate
+        env:
+          DENYLIST_TEXT: ${{ secrets.ARBORAMA_DENYLIST_TEXT }}
+        run: |
+          if [ -n "$DENYLIST_TEXT" ]; then
+            f="$(mktemp)"
+            printf '%s\n' "$DENYLIST_TEXT" > "$f"
+            export ARBORAMA_DENYLIST="$f"
+          fi
+          python tools/check_content.py
+      - name: Install
+        run: pip install -e ".[test]"
+      - name: Tests
+        run: pytest -q

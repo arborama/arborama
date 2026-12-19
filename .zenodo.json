@@ -1,0 +1,23 @@
+{
+  "title": "Arborama: 3D scenes from open airborne LiDAR, with every tree grown inside its own returns",
+  "upload_type": "software",
+  "description": "Arborama builds a 3D scene of a real place from open airborne LiDAR and an orthophoto: the ground, the buildings, and a model of every tree, grown inside that tree's own LiDAR returns. One build feeds a Blender (Cycles) scene and a streaming web viewer. Every part of every model is labelled measured, estimated or guessed. Core, viewer and tools: MIT. Blender add-on: GPL-3.0-or-later. Documentation: CC BY 4.0. Texture catalogue: CC0.",
+  "creators": [
+    {
+      "name": "Welch, Tim",
+      "orcid": "0000-0002-9789-0630"
+    }
+  ],
+  "license": "mit",
+  "keywords": [
+    "lidar",
+    "urban trees",
+    "3D city models",
+    "procedural modelling",
+    "Blender",
+    "three.js",
+    "space colonisation"
+  ],
+  "access_right": "open",
+  "notes": "Licences by folder: MIT (core, viewer, tools, tests, examples, schemas), GPL-3.0-or-later (blender/arborama_blender), CC BY 4.0 (README, CONTRIBUTING, docs), CC0 1.0 (library). See NOTICE."
+}

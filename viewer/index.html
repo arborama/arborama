@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arborama viewer</title>
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<header id="bar">
+  <h1 id="title">Arborama</h1>
+  <label>Time <input id="when" type="datetime-local"></label>
+  <label>Show evidence for
+    <select id="evpart">
+      <option value="">off (photo colour)</option>
+      <option value="position">trunk position</option>
+      <option value="height">height</option>
+      <option value="spread">crown spread</option>
+      <option value="dbh">trunk size</option>
+      <option value="envelope">crown outline</option>
+      <option value="branching">branches</option>
+      <option value="leaves">leaf texture</option>
+    </select>
+  </label>
+  <button id="cycles" hidden>Render this view in Cycles</button>
+  <button id="about-btn">About and credits</button>
+</header>
+<aside id="tree" hidden></aside>
+<aside id="legend" hidden></aside>
+<aside id="render" hidden><button class="close" data-close="render">Close</button><p id="render-status"></p><img id="render-img" alt="Cycles render of this view"></aside>
+<aside id="about" hidden><button class="close" data-close="about">Close</button><div id="about-body"></div></aside>
+<div id="status">Loading…</div>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

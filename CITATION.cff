@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Arborama, please cite it as below, and credit the data sources each scene lists (arborama credits)."
+title: "Arborama: 3D scenes from open airborne LiDAR, with every tree grown inside its own returns"
+type: software
+authors:
+  - family-names: Welch
+    given-names: Tim
+    orcid: "https://orcid.org/0000-0002-9789-0630"
+version: 0.1.0
+repository-code: "https://github.com/arborama/arborama"
+license: MIT
+keywords:
+  - lidar
+  - urban trees
+  - 3D city models
+  - procedural modelling
+  - space colonisation
+  - digital twin
+  - blender
+  - three.js
+abstract: >-
+  Arborama builds a 3D scene of a real place from open airborne LiDAR and an orthophoto: terrain, buildings and a
+  model of every tree, grown by space colonisation inside that tree's own LiDAR returns and held to its measured
+  height and spread. Every part of every model is labelled measured, estimated or guessed, and the labels travel
+  into the models, a scene manifest, a streaming web viewer and Blender (Cycles) renders.

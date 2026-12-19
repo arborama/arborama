@@ -1,0 +1,26 @@
+{
+ "name": "hero",
+ "camera": {
+  "position": [
+   610,
+   935,
+   330
+  ],
+  "look_at": [
+   385,
+   655,
+   62
+  ],
+  "lens_mm": 30
+ },
+ "when": "2027-01-20T10:30",
+ "size": [
+  1600,
+  900
+ ],
+ "samples": 64,
+ "near_m": 160,
+ "far_m": 1200,
+ "terrain_cell_m": 0.5,
+ "device": "cpu"
+}
