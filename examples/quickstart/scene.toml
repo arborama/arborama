@@ -1,5 +1,5 @@
 # Quick start: about 6 ha of the Wellington Botanic Garden (the Lady Norwood Rose Garden and the valley below it),
-# from open LINZ data. Downloads about 120 MB; builds in a few minutes on a laptop.
+# from open LINZ data. Downloads about 120 MB; builds in about eight minutes on a laptop with 4 workers.
 name = "quickstart"
 title = "Wellington Botanic Garden, Rose Garden (quick start)"
 bbox = [174.76802, -41.28227, 174.77094, -41.27997]

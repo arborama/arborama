@@ -9,7 +9,7 @@ CC BY 4.0 (credit "AHN, Het Waterschapshuis"). AHN has NO vegetation class: vege
 
 Orthophoto: PDOK Luchtfoto RGB WMS (https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0, layer Actueel_orthoHR,
 8 cm), CC BY 4.0, credit "Beeldmateriaal.nl". Fetched as GetMap tiles and written as GeoTIFFs.
-Status: experimental; tile URLs are tested, a full scene has not been built yet.
+Status: experimental; full scenes have been built with it (examples/vondelpark).
 """
 from __future__ import annotations
 
@@ -30,10 +30,21 @@ class AHN(Provider):
     name = "ahn"
     default_crs = "EPSG:28992"
     default_timezone = "Europe/Amsterdam"
-    vegetation_classes: tuple = ()
+    default_dataset = "AHN5"
+    vegetation_classes: tuple = ()          # AHN has no vegetation class: Arborama classifies
+    vertical_crs = "EPSG:5709"              # NAP height
+    vertical_note = "NAP height"
+
+    def init_lines(self, role, bbox_lonlat, opts):
+        out = super().init_lines(role, bbox_lonlat, opts)
+        if role == "lidar":
+            out[1] = ("dataset", opts.get("lidar") or self.default_dataset, "AHN4 or AHN5 (docs/providers.md)")
+            out.append((None, "AHN4 and AHN5 are flown leaf-off: examples/vondelpark/scene.toml also sets "
+                              "[build] crown_merge_drop_m = 1.5"))
+        return out
 
     def lidar(self, scene, dest: Path, log=print) -> Source:
-        v = scene.lidar.get("dataset", "AHN5")
+        v = scene.lidar.get("dataset") or self.default_dataset
         x0, y0, x1, y1 = scene.bbox_working()
         files = []
         for x in range(int(math.floor((x0 - 25) / 1000)) * 1000, int(x1 + 25) + 1, 1000):

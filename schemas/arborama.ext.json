@@ -1,0 +1,37 @@
+{
+ "type": "CityJSONExtension",
+ "name": "Arborama",
+ "url": "https://raw.githubusercontent.com/arborama/arborama/main/schemas/arborama.ext.json",
+ "version": "1.0",
+ "versionCityJSON": "2.0",
+ "description": "Arborama's notes on a CityJSON export: the credit for every source the scene used (data, textures), how the heights are given, and that the trees are a visualisation, not an inventory. Tree attributes use the arborama: prefix inside each SolitaryVegetationObject's attributes.",
+ "extraAttributes": {},
+ "extraCityObjects": {},
+ "extraSemanticSurfaces": {},
+ "extraRootProperties": {
+  "+arborama": {
+   "type": "object",
+   "properties": {
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "role": {"type": "string"},
+       "title": {"type": "string"},
+       "licence": {"type": "string"},
+       "licence_url": {"type": "string"},
+       "attribution": {"type": "string"},
+       "captured": {"type": "string"}
+      },
+      "required": ["role", "licence", "attribution"]
+     }
+    },
+    "textures": {"type": "array", "items": {"type": "object"}},
+    "not_an_inventory": {"type": "string"},
+    "heights": {"type": "string"}
+   },
+   "required": ["sources", "not_an_inventory"]
+  }
+ }
+}

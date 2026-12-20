@@ -24,6 +24,14 @@ class Denmark(Provider):
     name = "denmark"
     default_crs = "EPSG:25832"
     default_timezone = "Europe/Copenhagen"
+    vertical_crs = "EPSG:5799"              # DVR90 height
+    vertical_note = "DVR90 height"
+    has_ortho = False                       # the spring orthophoto: give it with 'files' for now
+    uses_dataset = False
+
+    def check(self, scene, role):
+        if role == "lidar" and not os.environ.get("DATAFORDELER_API_KEY"):
+            raise ValueError("set DATAFORDELER_API_KEY (a free Datafordeler account) to download DHM point clouds")
 
     def lidar(self, scene, dest: Path, log=print) -> Source:
         key = os.environ.get("DATAFORDELER_API_KEY")

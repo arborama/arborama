@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from .config import REPO, repo_folder
+from .config import REPO, render_when, repo_folder
 
 ADDON = REPO / "blender" / "arborama_blender"
 PLATFORM_BLENDERS = {
@@ -50,7 +50,7 @@ def run(scene, job_path=None, blender=None, out=None, samples=None, size=None, d
     if not manifest.exists():
         raise FileNotFoundError("no manifest: run `arborama build` first")
     job = json.loads(Path(job_path).read_text()) if job_path else {}
-    job.setdefault("when", scene.raw.get("render", {}).get("when", "2027-01-20T16:30"))
+    job.setdefault("when", render_when(scene))      # [render] when, else midsummer midday for the hemisphere
     if samples:
         job["samples"] = samples
     if size:

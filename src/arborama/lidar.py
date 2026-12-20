@@ -21,27 +21,63 @@ BUILDING = 6
 NOISE = (7, 18)
 
 
-def laz_files(folder: Path, target_crs: str | None = None) -> list[tuple[Path, tuple, object]]:
+def file_crs(header):
+    """The horizontal CRS of a LAS/LAZ header: its GeoKeys or WKT, or else a name in its GeoTIFF ASCII parameters
+    (3DEP tiles often carry user-defined GeoKeys whose only readable trace is a name such as
+    'NAD_1983_2011_UTM_Zone_18N'). None when nothing parses."""
+    from pyproj import CRS
+    try:
+        crs = header.parse_crs()
+    except Exception:  # noqa: BLE001  (malformed keys: try the names below)
+        crs = None
+    if crs is not None:
+        return crs.sub_crs_list[0] if crs.is_compound else crs
+    for v in header.vlrs:
+        if type(v).__name__ != "GeoAsciiParamsVlr":
+            continue
+        for text in v.strings:
+            for part in str(text).split("|"):
+                name = part.split("=", 1)[-1].strip()
+                if not name or len(name) < 6:
+                    continue
+                try:
+                    c = CRS.from_user_input(name)
+                except Exception:  # noqa: BLE001
+                    continue
+                if c.is_projected:
+                    return c
+    return None
+
+
+def laz_files(folder: Path, target_crs: str | None = None, source_crs: str | None = None,
+              box=None) -> list[tuple[Path, tuple, object]]:
     """(path, (x0, y0, x1, y1) in the target CRS, transformer or None) for every LAZ/LAS file in folder. Files in
-    another horizontal CRS are reprojected on reading (heights are kept as they are: check the vertical datum)."""
+    another horizontal CRS are reprojected on reading (heights are kept as they are: check the vertical datum).
+    source_crs ([lidar] crs) overrides the files' own CRS. A file whose CRS cannot be read and whose bounds miss
+    box (the scene's working box) stops the build with its name and bounds: it is almost surely in another CRS."""
     import laspy
     from pyproj import CRS, Transformer
     out = []
     tgt = CRS.from_user_input(target_crs) if target_crs else None
+    forced = CRS.from_user_input(source_crs) if source_crs else None
     for p in sorted(Path(folder).glob("*")):
         if p.suffix.lower() not in (".laz", ".las") or p.name.startswith("._"):
             continue
         with laspy.open(p) as r:
             h = r.header
             b = (h.mins[0], h.mins[1], h.maxs[0], h.maxs[1])
-            crs = h.parse_crs()
+            crs = forced or file_crs(h)
         tr = None
         if tgt is not None and crs is not None:
-            src = crs.sub_crs_list[0] if crs.is_compound else crs
-            if not src.equals(tgt) and src.to_epsg() != tgt.to_epsg():
-                tr = Transformer.from_crs(src, tgt, always_xy=True)
+            if not crs.equals(tgt) and (crs.to_epsg() is None or crs.to_epsg() != tgt.to_epsg()):
+                tr = Transformer.from_crs(crs, tgt, always_xy=True)
                 xs, ys = tr.transform([b[0], b[2], b[0], b[2]], [b[1], b[1], b[3], b[3]])
                 b = (min(xs), min(ys), max(xs), max(ys))
+        elif crs is None and box is not None and (b[2] < box[0] or b[0] > box[2] or b[3] < box[1] or b[1] > box[3]):
+            raise ValueError(f"{p.name}: no readable coordinate system, and its bounds ({b[0]:.0f}, {b[1]:.0f}, "
+                             f"{b[2]:.0f}, {b[3]:.0f}) miss the scene's box in {target_crs} ({box[0]:.0f}, "
+                             f"{box[1]:.0f}, {box[2]:.0f}, {box[3]:.0f}); set [lidar] crs to the files' CRS (an EPSG "
+                             "code), or the scene's crs to it")
         out.append((p, b, tr))
     return out
 
@@ -218,10 +254,12 @@ def top_owner(px, py, pz, lab, box, cell: float = 0.3):
     k = (r * shape[1] + c)[ok]
     z = pz[ok]
     lb = lab[ok]
+    grid = np.full(shape[0] * shape[1], -1, np.int32)
+    if len(k) == 0:                       # no returns in the box: nothing owns any cell
+        return grid.reshape(shape)
     order = np.lexsort((-z, k))
     ks = k[order]
     first = np.r_[True, ks[1:] != ks[:-1]]
-    grid = np.full(shape[0] * shape[1], -1, np.int32)
     grid[ks[first]] = lb[order][first]
     return grid.reshape(shape)
 

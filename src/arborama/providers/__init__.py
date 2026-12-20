@@ -40,16 +40,72 @@ class Source:
     doi: str = ""             # the dataset's DOI (bare, 10.xxxx/...), when the scene names one
 
 
+VEG = (3, 4, 5)       # ASPRS low, medium and high vegetation
+
+
 class Provider:
+    """One open-data source. The class attributes are the defaults `arborama init` writes into scene.toml and the
+    build falls back to when scene.toml leaves a key out (an empty string counts as left out)."""
     name = "base"
     default_crs = "EPSG:4326"
     default_timezone = "UTC"
+    default_dataset: str | None = None      # [lidar] dataset when none is given
+    vegetation_classes: tuple | str = VEG   # the survey's vegetation classes; () none (Arborama classifies); "auto"
+    vertical_crs: str | None = None         # the heights' datum (places 3D Tiles on the ellipsoid)
+    vertical_note = ""                      # a comment for init, when the datum depends on the place
+    has_ortho = True                        # False: init writes a 'files' [ortho] block to fill in
+    uses_dataset = True                     # False: the provider has one product (no [lidar] dataset)
+
+    def crs_for(self, bbox_lonlat) -> str:
+        """The working CRS init writes for a box (metres)."""
+        return self.default_crs
+
+    def timezone_for(self, bbox_lonlat) -> str:
+        """The time zone init writes for a box (sets the sun for renders and the viewer)."""
+        return self.default_timezone
+
+    def check(self, scene, role: str) -> None:
+        """Stop before any download when scene.toml lacks something this provider needs (raise ValueError)."""
+
+    def init_lines(self, role: str, bbox_lonlat, opts: dict) -> list:
+        """Lines for `arborama init`: (key, value, comment) or (None, comment) for a comment line."""
+        if role == "lidar":
+            out = [("provider", self.name, None)]
+            ds = opts.get("lidar") or self.default_dataset
+            if self.uses_dataset:
+                out.append(("dataset", ds, "see docs/providers.md") if ds else
+                           (None, 'dataset = ""   # this provider\'s dataset name: see docs/providers.md'))
+            vc = self.vegetation_classes
+            out.append(("vegetation_classes", vc if isinstance(vc, str) else list(vc),
+                        "[] when the survey has no vegetation class (Arborama then classifies)" if vc == VEG else
+                        "auto: the survey's classes 3-5 if it has them, else Arborama classifies" if vc == "auto" else
+                        "the survey has no vegetation class: Arborama classifies"))
+            if self.vertical_crs:
+                out.append(("vertical_crs", self.vertical_crs, self.vertical_note or "the heights' datum"))
+            else:
+                out.append((None, 'vertical_crs = ""   # SET THIS: the heights\' datum (an EPSG code), or 3D Tiles sit '
+                                  "tens of metres off the globe"))
+            return out
+        if self.has_ortho:
+            out = [("provider", self.name, None)]
+            if opts.get("ortho"):
+                out.append(("collection", opts["ortho"], "see docs/providers.md"))
+            return out
+        return files_stub(f"{self.name} has no open orthophoto: give your own GeoTIFFs (docs/providers.md)")
 
     def lidar(self, scene, dest: Path) -> Source:
         raise NotImplementedError(f"{self.name}: no LiDAR adapter")
 
     def ortho(self, scene, dest: Path) -> Source:
-        raise NotImplementedError(f"{self.name}: no orthophoto adapter")
+        raise NotImplementedError(f"{self.name}: no orthophoto adapter; use [ortho] provider = \"files\"")
+
+
+def files_stub(why: str) -> list:
+    """An [ortho] block for the 'files' provider, to be filled in."""
+    return [(None, why), ("provider", "files", None),
+            ("path", "", "a GeoTIFF or a folder of them (any CRS)"), ("title", "", None),
+            ("licence", "", "required: every source is credited"), ("licence_url", "", None),
+            ("attribution", "", "required: the credit line the licence asks for")]
 
 
 class UnknownProvider(ValueError, KeyError):

@@ -66,6 +66,40 @@ def card_rotations(normal_local: np.ndarray, roll: np.ndarray) -> np.ndarray:
     return quat_from_matrix(R)
 
 
+def tangents(pos, nrm, uv, faces) -> np.ndarray:
+    """Per-vertex tangents (N, 4: xyz and handedness w = +-1) for normal mapping, from each triangle's UV
+    gradients summed per vertex and made orthogonal to the normal (Lengyel's method). Vertices with no usable UV
+    gradient get any unit vector orthogonal to the normal."""
+    P = np.asarray(pos, np.float64)
+    N = np.asarray(nrm, np.float64)
+    U = np.asarray(uv, np.float64)
+    F = np.asarray(faces, np.int64).reshape(-1, 3)
+    p0, p1, p2 = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    w0, w1, w2 = U[F[:, 0]], U[F[:, 1]], U[F[:, 2]]
+    e1, e2 = p1 - p0, p2 - p0
+    d1, d2 = w1 - w0, w2 - w0
+    det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    r = np.where(np.abs(det) > 1e-12, 1.0 / np.where(det == 0, 1, det), 0.0)[:, None]
+    sdir = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) * r
+    tdir = (e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) * r
+    T = np.zeros_like(P)
+    B = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(T, F[:, k], sdir)
+        np.add.at(B, F[:, k], tdir)
+    T = T - N * (N * T).sum(1, keepdims=True)
+    ln = np.linalg.norm(T, axis=1)
+    bad = ln < 1e-9
+    if bad.any():                       # any unit vector orthogonal to the normal
+        a = np.where(np.abs(N[bad, 0:1]) < 0.9, [[1.0, 0, 0]], [[0, 1.0, 0]])
+        t = a - N[bad] * (N[bad] * a).sum(1, keepdims=True)
+        T[bad] = t
+        ln[bad] = np.linalg.norm(t, axis=1)
+    T /= np.maximum(ln, 1e-12)[:, None]
+    w = np.where((np.cross(N, T) * B).sum(1) < 0, -1.0, 1.0)
+    return np.c_[T, w].astype(np.float32)
+
+
 class GLB:
     def __init__(self):
         self.j = {"asset": {"version": "2.0", "generator": "arborama"}, "scene": 0, "scenes": [{"nodes": []}],
@@ -143,9 +177,12 @@ class GLB:
         return len(self.j["materials"]) - 1
 
     def mesh(self, name: str, pos, nrm, uv, faces, mat: int, colors=None) -> int:
+        """A mesh; a material with a normal map gets per-vertex tangents (glTF asks for them)."""
         attrs = {"POSITION": self.accessor(pos, "VEC3", minmax=True), "NORMAL": self.accessor(nrm, "VEC3")}
         if uv is not None:
             attrs["TEXCOORD_0"] = self.accessor(uv, "VEC2")
+            if "normalTexture" in self.j["materials"][mat]:
+                attrs["TANGENT"] = self.accessor(tangents(pos, nrm, uv, faces), "VEC4")
         if colors is not None:
             attrs["COLOR_0"] = self.accessor(np.asarray(colors, np.float32), "VEC3")
         ind = self.accessor(np.asarray(faces, np.uint32).ravel(), "SCALAR", ELEMENT_ARRAY_BUFFER)

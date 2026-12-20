@@ -15,6 +15,10 @@ the guessed parts afresh each time, and reports how much the quantities people u
   sky_through       share of sky seen through the crown from the side (the leaf tuning's own measure)
   dbh_cm            stem diameter at 1.4 m
 
+A drawn stem diameter outside 5 cm to 3 m is held at the limit (as the build does); such members carry
+"dbh_clamped": true and the summary counts them in "dbh_clamped_members", since a held draw pulls the wood volume's
+upper percentiles.
+
 Writes <data>/out/uncertainty/<key>.json (every member and mean, sd, 5th and 95th percentiles) and
 <data>/out/uncertainty/summary.csv. The spread shows what the guessed parts can change, not the error against the
 real tree (that needs an independent reference such as a terrestrial or mobile scan).
@@ -81,16 +85,24 @@ def member(entry, P, allom, sources, tint_ref, lib, k: int, rng) -> dict:
     e["atlas"] = library.atlas_for(lib, None, entry["form"], e["key"]) if atl else entry.get("atlas")
     spec = procedural.make_spec(e, P, None, allom, tint_ref=tint_ref, sources=sources,
                                 outline_world=np.asarray(entry["outline"]) if entry.get("outline") else None)
+    clamped = None
     if spec.basis["dbh"]["status"] != "measured":
         s_trees = (allom.get(procedural.allometry.group_of(spec.form)) or {}).get("s_trees", 0.45)
-        spec.dbh = float(np.clip(spec.dbh * math.exp(rng.normal(0, s_trees)), 0.05, 3.0))
+        raw = spec.dbh * math.exp(rng.normal(0, s_trees))
+        clamped = not 0.05 <= raw <= 3.0
+        spec.dbh = float(np.clip(raw, 0.05, 3.0))
     if spec.basis["transparency"]["status"] == "guessed":
         spec.transparency = float(rng.uniform(0.15, 0.35))
     parts = {}
     tmp = tempfile.mkdtemp(prefix="arb_unc_")
     try:
         st = procedural.build_tree(spec, tmp, log=lambda *a: None, render_debug=False, parts=parts)
-        return measures(parts, st)
+        out = measures(parts, st)
+        if clamped is not None:
+            out["dbh_clamped"] = bool(clamped)
+        if clamped:
+            out["dbh_drawn_cm"] = round(raw * 100, 1)
+        return out
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -117,6 +129,10 @@ def _one(job):
             summ[q] = {"mean": round(float(v.mean()), 3), "sd": round(float(v.std(ddof=1)) if len(v) > 1 else 0.0, 3),
                        "p5": round(float(np.percentile(v, 5)), 3), "p95": round(float(np.percentile(v, 95)), 3),
                        "cv": round(float(v.std(ddof=1) / v.mean()), 3) if len(v) > 1 and v.mean() else None}
+    n_clamped = sum(1 for r in good if r.get("dbh_clamped"))
+    if n_clamped:
+        summ["dbh_clamped_members"] = {"n": n_clamped, "of": len(good),
+                                       "note": "stem diameter draws outside 5 cm to 3 m were held at the limit"}
     doc = {"schema": "arborama.tree-uncertainty/1", "key": entry["key"], "members": rows, "summary": summ,
            "varied": ["branching and leaf layout (growth-model seed)", "leaf texture", "stem diameter "
                       "(allometry residual, individual trees)", "foliage density where guessed"],
@@ -165,6 +181,9 @@ def ensemble(scene, members: int = 8, limit: int | None = None, keys_file: str |
         d = json.loads(f.read_text())
         row = {"key": d["key"]}
         for q, s in d["summary"].items():
+            if "mean" not in s:                 # dbh_clamped_members: a count, not a quantity
+                row[q] = s.get("n")
+                continue
             row.update({f"{q}_mean": s["mean"], f"{q}_p5": s["p5"], f"{q}_p95": s["p95"], f"{q}_cv": s["cv"]})
         rows.append(row)
     if rows:

@@ -21,14 +21,37 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import Provider, Source
+from . import Provider, Source, files_stub
 
 
 class Files(Provider):
     name = "files"
+    has_ortho = True
+
+    def check(self, scene, role):
+        spec = getattr(scene, role)
+        miss = [k for k in ("path", "licence", "attribution") if not spec.get(k)]
+        if miss:
+            raise ValueError(f"[{role}] provider 'files' needs {', '.join(miss)} (every source is credited)")
+        if not Path(os.path.expanduser(spec["path"])).exists():
+            raise FileNotFoundError(f"[{role}] path {spec['path']} not found")
+
+    def init_lines(self, role, bbox_lonlat, opts):
+        if role == "ortho":
+            return files_stub("your own orthophoto")
+        out = files_stub("your own LAZ/LAS files")
+        out[2] = ("path", opts.get("lidar") or "", "a LAZ/LAS file or a folder of them (any CRS)")
+        out += [("vegetation_classes", [3, 4, 5], "[] when the cloud has no vegetation class (Arborama classifies)"),
+                (None, 'vertical_crs = ""   # SET THIS: the heights\' datum (an EPSG code), or 3D Tiles sit off the '
+                       "globe")]
+        return out
 
     def _link(self, spec, dest: Path, exts):
+        if not spec.get("path"):
+            raise ValueError("provider 'files' needs path")
         src = Path(os.path.expanduser(spec["path"]))
+        if not src.exists():
+            raise FileNotFoundError(f"{src} not found")
         files = [src] if src.is_file() else sorted(p for p in src.iterdir() if p.suffix.lower() in exts)
         if not files:
             raise FileNotFoundError(f"no {exts} files in {src}")
@@ -49,8 +72,8 @@ class Files(Provider):
         for k in ("licence", "attribution"):
             if not spec.get(k):
                 raise ValueError(f"[{role}] provider 'files' needs {k} (every source is credited)")
-        return Source(role=role, provider=self.name, dataset=spec.get("title", spec["path"]),
-                      title=spec.get("title", Path(spec["path"]).name), licence=spec["licence"],
+        return Source(role=role, provider=self.name, dataset=spec.get("title") or spec["path"],
+                      title=spec.get("title") or Path(spec["path"]).name, licence=spec["licence"],
                       licence_url=spec.get("licence_url", ""), attribution=spec["attribution"],
                       captured=spec.get("captured", ""), files=files)
 

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Tim Welch
 """arborama: build 3D outdoor scenes from open airborne LiDAR and orthophotos.
 
-Subcommands: init, fetch, build, render, serve, credits, library, uncertainty, export, repack.
+Subcommands: find, init, fetch, build, render, serve, credits, library, uncertainty, export, repack.
 """
 from __future__ import annotations
 
@@ -22,19 +22,53 @@ def cmd_init(a):
     except ValueError:
         raise ValueError("--bbox needs four numbers: lon0,lat0,lon1,lat1") from None
     f = config.write_template(Path(a.scene), Path(a.scene).name, bbox, a.provider,
-                              lidar_dataset=a.lidar or "", ortho_collection=a.ortho or "")
+                              lidar_dataset=a.lidar or "", ortho_collection=a.ortho or "", stac=a.stac or "",
+                              log=lambda m: print(m, file=sys.stderr))
     print(f"wrote {f}; check [lidar] and [ortho], then `arborama fetch {a.scene}`")
+
+
+def cmd_find(a):
+    try:
+        bbox = [float(v) for v in a.bbox.split(",")]
+        assert len(bbox) == 4
+    except (ValueError, AssertionError):
+        raise ValueError("--bbox needs four numbers: lon0,lat0,lon1,lat1") from None
+    if a.provider == "linz":
+        from .providers import linz
+        r = linz.find(bbox)
+        print("LiDAR surveys over the box (OpenTopography; [lidar] dataset, doi, vertical_crs), newest first:")
+        for s in r["surveys"]:
+            print(f"  {s['dataset']:<20} {s['title']} ({' to '.join(s['dates'])})"
+                  + (f", doi {s['doi']}" if s["doi"] else "")
+                  + (f", vertical_crs EPSG:{s['vertical_epsg']}" if s["vertical_epsg"] else ""))
+        print("LINZ elevation collections over the box ([lidar] stac, for the credit):")
+        for d in r["elevation"]:
+            print(f"  {d['path']:<58} {d['title']}")
+        print("Aerial photos over the box ([ortho] collection), newest first:")
+        for d in r["photos"]:
+            print(f"  {d['path']:<58} {d['title']}")
+        if not r["surveys"]:
+            print("  (no surveys found: is the box in New Zealand, in lon,lat order?)")
+    elif a.provider == "usgs":
+        from .providers import usgs
+        items = usgs.tnm_products("Lidar Point Cloud (LPC)", bbox)
+        _, _, names = usgs.choose_project(items) if items else (None, None, [])
+        print("3DEP point cloud projects over the box ([lidar] project), newest first:")
+        for n in names:
+            print(f"  {n}")
+        print("Photos: NAIP, the newest year that covers the box ([ortho] year to choose one).")
+    else:
+        raise ValueError(f"find knows linz and usgs; for {a.provider} see docs/providers.md")
 
 
 def cmd_fetch(a):
     from .providers import get, write_sources
     sc = config.load(a.scene)
+    roles = [(role, get(getattr(sc, role).get("provider", "linz"))) for role in ("lidar", "ortho") if getattr(sc, role)]
+    for role, prov in roles:        # stop before any download when scene.toml lacks something
+        prov.check(sc, role)
     out = []
-    for role in ("lidar", "ortho"):
-        spec = getattr(sc, role)
-        if not spec:
-            continue
-        prov = get(spec.get("provider", "linz"))
+    for role, prov in roles:
         dest = sc.path("raw", role, "x").parent
         out.append(getattr(prov, role)(sc, dest))
     write_sources(sc.path("sources.json"), out)
@@ -70,6 +104,8 @@ def cmd_credits(a):
     from . import outputs
     sc = config.load(a.scene)
     print(outputs.credits_text(sc))
+    for w in outputs.credit_warnings(sc):
+        print(f"arborama: warning: {w}", file=sys.stderr)
 
 
 def cmd_repack(a):
@@ -101,12 +137,17 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="arborama", description=__doc__)
     p.add_argument("--version", action="version", version=f"arborama {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("init", help="write a scene.toml")
+    s = sub.add_parser("find", help="list the open LiDAR surveys and photos that cover a box (linz, usgs)")
+    s.add_argument("--bbox", required=True, help="lon0,lat0,lon1,lat1")
+    s.add_argument("--provider", default="linz", help="linz or usgs (default linz)")
+    s.set_defaults(fn=cmd_find)
+    s = sub.add_parser("init", help="write a scene.toml with the provider's defaults")
     s.add_argument("scene")
     s.add_argument("--bbox", required=True, help="lon0,lat0,lon1,lat1")
     s.add_argument("--provider", default="linz", help="linz, files, usgs, ahn, uk_ea or denmark (default linz)")
-    s.add_argument("--lidar", help="the provider's LiDAR dataset name (see docs/providers.md)")
-    s.add_argument("--ortho", help="the provider's orthophoto collection (see docs/providers.md)")
+    s.add_argument("--lidar", help="the provider's LiDAR dataset name (see `arborama find` and docs/providers.md)")
+    s.add_argument("--ortho", help="the provider's orthophoto collection (see `arborama find` and docs/providers.md)")
+    s.add_argument("--stac", help="linz: the survey's LINZ elevation STAC path (found from --lidar when not given)")
     s.set_defaults(fn=cmd_init)
     s = sub.add_parser("fetch", help="download the scene's LiDAR and orthophoto (cached) and record their licences")
     s.add_argument("scene")
@@ -155,9 +196,18 @@ def main(argv=None):
     s.add_argument("scene")
     s.set_defaults(fn=cmd_credits)
     a = p.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # progress shows as it happens, also when output goes to a file
+        try:
+            stream.reconfigure(line_buffering=True)
+        except (AttributeError, ValueError):
+            pass
     try:
         a.fn(a)
-    except (ValueError, OSError) as e:      # OSError covers FileNotFoundError, FileExistsError and download errors
+    except (ValueError, OSError, RuntimeError) as e:
+        # OSError covers FileNotFoundError, FileExistsError and download errors; RuntimeError the build's own
+        # stops ("no LiDAR files", "no vegetation returns", the geoid). ARBORAMA_DEBUG=1 shows the traceback.
+        if os.environ.get("ARBORAMA_DEBUG"):
+            raise
         print(f"arborama: error: {str(e).removeprefix('arborama: ')}", file=sys.stderr)
         sys.exit(2)
 

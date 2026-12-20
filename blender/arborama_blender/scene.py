@@ -41,7 +41,8 @@ class Options:
         self.m = json.loads(self.manifest_path.read_text())
         j = dict(job or {})
         self.job = j
-        self.when = j.get("when") or "2027-01-20T16:30"
+        lat = (self.m.get("centre_lonlat") or [0, -1])[1]
+        self.when = j.get("when") or self.m.get("render_when") or ("2027-01-20T13:00" if lat < 0 else "2027-07-20T13:00")
         self.size = tuple(j.get("size") or (1920, 1080))
         self.samples = int(j.get("samples") or 128)
         self.near_m = float(j.get("near_m") or 120.0)

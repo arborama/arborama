@@ -14,6 +14,7 @@ from scipy import ndimage
 
 from . import __version__
 from .build import _write_json, read_grid, read_ortho
+from .config import render_when
 from .stages import Stage
 
 TILE_M = 160.0
@@ -315,7 +316,7 @@ def stage_manifest(scene, force=False, log=print):
          "crs": scene.crs, "origin": grid["origin"], "frame": "x grid east, y grid north, z up, metres from origin",
          "centre_lonlat": [round(lon, 6), round(lat, 6)],
          "grid_convergence_deg": round(grid_convergence(scene.crs, lon, lat), 4),
-         "timezone": scene.timezone, "bbox_local": [round(v, 2) for v in _local_bbox(scene, grid["origin"])],
+         "timezone": scene.timezone, "render_when": render_when(scene), "bbox_local": [round(v, 2) for v in _local_bbox(scene, grid["origin"])],
          "terrain": terrain, "buildings": blds, "trees": trees,
          "sources": [{k: s[k] for k in ("role", "title", "licence", "licence_url", "attribution", "captured")}
                      for s in srcs],
@@ -342,6 +343,18 @@ def _local_bbox(scene, origin):
 def _textures(trees_dir: Path) -> list:
     from . import library
     return library.used(trees_dir)
+
+
+def credit_warnings(scene) -> list[str]:
+    """What is missing from a scene's credits (printed on stderr by `arborama credits`)."""
+    out = []
+    p = scene.path("sources.json")
+    srcs = json.loads(p.read_text())["sources"] if p.exists() else []
+    for s in srcs:
+        if s.get("provider") == "linz" and s["role"] == "lidar" and "licensor not named" in s.get("notes", ""):
+            out.append("the LiDAR credit does not name the survey's licensor: set [lidar] stac (`arborama find` "
+                       "lists it) and run `arborama fetch` again")
+    return out
 
 
 def credits_text(scene) -> str:

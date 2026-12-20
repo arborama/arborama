@@ -4,7 +4,8 @@
 
   * positions of every non-instanced mesh: normalised int16 under the node's translation and scale
     (KHR_mesh_quantization; error below 1/65,000 of the mesh's extent: 0.3 mm on a 20 m tree)
-  * normals: normalised int8; texture coordinates stay float (bark tiles repeat past 1)
+  * normals: normalised int8; tangents stay float (turned to match the node's scale); texture coordinates stay
+    float (bark tiles repeat past 1)
   * indices: uint16 when the mesh has fewer than 65,536 vertices
   * instanced leaf cards (EXT_mesh_gpu_instancing): ROTATION as normalised int16; TRANSLATION and SCALE stay float
     (the extension requires it), the per-card colour stays float (it goes above 1)
@@ -140,6 +141,12 @@ def pack(src: str, dst: str | None = None) -> dict:
                     nrm = arr.astype(np.float64) * h        # the node's scale squashes normals: pre-stretch them
                     nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
                     newat[name] = out.accessor(np.round(nrm * 127).astype(np.int8), "VEC3", 34962, normalized=True)
+                elif quant and name == "TANGENT":
+                    t = arr.astype(np.float64)
+                    tx = t[:, :3] / h                       # directions scale with the node: pre-shrink them
+                    tx /= np.maximum(np.linalg.norm(tx, axis=1, keepdims=True), 1e-12)
+                    newat[name] = out.accessor(np.c_[tx, np.sign(t[:, 3:4]) + (t[:, 3:4] == 0)].astype(np.float32),
+                                               "VEC4", 34962)
                 elif name == "POSITION":
                     newat[name] = out.accessor(arr.astype(np.float32), kind, 34962, minmax=True)
                 elif name.startswith("COLOR") and doc["accessors"][ai].get("normalized"):

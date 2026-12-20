@@ -31,6 +31,7 @@
   "centre_lonlat": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
   "grid_convergence_deg": {"type": "number"},
   "timezone": {"type": "string"},
+  "render_when": {"type": "string", "description": "local date and time the viewer and renders start at ([render] when, else early afternoon in midsummer)"},
   "bbox_local": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
   "terrain": {"type": "object", "required": ["tiles", "evidence"]},
   "buildings": {"type": "object"},

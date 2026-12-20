@@ -144,7 +144,8 @@ async function start() {
   M = await (await fetch(DATA + 'manifest.json')).json()
   document.title = `${M.title}: Arborama`
   $('title').textContent = M.title
-  $('when').value = '2027-01-20T16:30'
+  // the scene's [render] when (in the manifest), else early afternoon in midsummer for the hemisphere
+  $('when').value = M.render_when || (M.centre_lonlat[1] < 0 ? '2027-01-20T13:00' : '2027-07-20T13:00')
   const [x0, y0, x1, y1] = M.bbox_local
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
   const zc = M.trees.length ? M.trees.map(t => t.z).sort((a, b) => a - b)[M.trees.length >> 1] : 0

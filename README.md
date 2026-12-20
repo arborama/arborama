@@ -56,20 +56,24 @@ as an add-on (File > Import > Arborama scene).
 
 ## Quick start
 
-About 6 ha of the Wellington Botanic Garden (712 trees), from open data: a 120 MB download and about five minutes' build on a laptop.
+About 6 ha of the Wellington Botanic Garden (712 trees), from open data: a 120 MB download and a build of about
+eight minutes on a laptop with the scene's 4 workers (about 12 minutes on 2). Each worker builds one tree at a time
+and needs about 1.2 GB of memory, so 4 workers want about 5 GB free; on a smaller machine pass `--workers 2`.
 Leave about 1 GB of disk free: about 800 MB goes into the scene folder and about 40 MB of textures into
-`~/.cache/arborama/library`.
+`~/.cache/arborama/library` (set `ARBORAMA_LIBRARY` to keep the textures elsewhere, for example on a bigger drive;
+`ARBORAMA_DATA` does the same for scene data).
 
 ```bash
 arborama library                         # CC0 leaf and bark textures, once
 arborama fetch examples/quickstart
-arborama build examples/quickstart
+arborama build examples/quickstart       # --workers 2 on a machine with less than 5 GB free
 arborama serve examples/quickstart       # then open http://127.0.0.1:8765
 ```
 
 ## Use
 
 ```bash
+arborama find  --bbox 174.7640,-41.2875,174.7720,-41.2790     # the LiDAR surveys and photos covering a box
 arborama init  myscene --bbox 174.7640,-41.2875,174.7720,-41.2790 --provider linz \
     --lidar NZ19_Wellington --ortho wellington/wellington_2021_0.075m/rgb/2193      # writes myscene/scene.toml
 arborama fetch myscene                       # LiDAR + orthophoto, cached; licences into sources.json
@@ -83,16 +87,20 @@ arborama repack myscene                      # quantise an older scene's GLB fil
 ```
 
 `--lidar` and `--ortho` name the provider's datasets (for `linz`, an OpenTopography point cloud name and a LINZ
-nz-imagery collection; see `docs/providers.md`). Without them, fill in `[lidar]` and `[ortho]` in `scene.toml` before
-`fetch`.
+nz-imagery collection; `arborama find` lists them, see `docs/providers.md`). For `linz`, `init` also looks up the
+survey's DOI, height datum and LINZ elevation `stac` path, which puts the survey's licensor into the credit (pass
+`--stac` to give it yourself). `init` writes each provider's own defaults (dataset, vegetation classes, height
+datum) and a render time in midsummer for the hemisphere; a key left as `""` means the default. Check `[lidar]` and
+`[ortho]` in `scene.toml` before `fetch`.
 
 Large inputs and outputs go to the scene's `data_dir` (or `$ARBORAMA_DATA/<name>`), never into git. Photo leaf and
 bark textures (CC0) are downloaded and built once with `arborama library`; without them Arborama draws its own
 leaf textures and procedural bark.
 
 **Other tools.** `arborama export` writes a 3D Tiles 1.1 tileset over the scene's own GLB files (Cesium, ArcGIS,
-deck.gl, Unreal through Cesium), placed on the globe through the survey's vertical datum (set `PROJ_NETWORK=ON` so
-PROJ can fetch the geoid), and a CityJSON 2.0 file with every tree as a vegetation object: CityGML attributes, the
+deck.gl, Unreal through Cesium), placed on the globe through the survey's vertical datum (PROJ fetches the geoid
+grid from cdn.proj.org; if it cannot, the export stops rather than place the tiles tens of metres off), and a
+CityJSON 2.0 file with every tree as a vegetation object: CityGML attributes, the
 evidence labels, and the convex hull of its own LiDAR returns as geometry. GLB files are quantised
 (`KHR_mesh_quantization`: positions to within 0.1 mm, about a third smaller, read by three.js, CesiumJS and Blender).
 
@@ -104,7 +112,8 @@ parts can change; it is not the error against the real tree.
 
 A render job is JSON: `{"camera": {"position": [x, y, z], "look_at": [x, y, z], "lens_mm": 28}, "when":
 "2027-01-20T16:30", "size": [1920, 1080], "samples": 128}`, positions in the scene's local frame (see the
-manifest's `origin`). The sun and sky follow the date and time at the scene. In the viewer started by `arborama
+manifest's `origin`). The sun and sky follow the date and time at the scene; without `when`, renders and the viewer
+start at the scene's `[render] when`, else early afternoon in midsummer. In the viewer started by `arborama
 serve`, **Render this view in Cycles** sends the current camera and time to Blender and shows the result.
 
 ## Data providers
@@ -113,13 +122,14 @@ serve`, **Render this view in Cycles** sends the current camera and time to Blen
 |---|---|---|---|---|
 | `linz` (New Zealand) | LINZ classified point clouds via OpenTopography | LINZ aerial photos (nz-imagery, STAC) | CC BY 4.0; credit names each survey's licensor | used for the demo |
 | `files` | your own LAZ/LAS | your own GeoTIFF | as you state it (required) | tested |
-| `usgs` (United States) | USGS 3DEP via the National Map | USDA NAIP | public domain | experimental |
-| `ahn` (Netherlands) | AHN 1 km COPC tiles | PDOK Luchtfoto 8 cm | AHN1-4 CC0, AHN5-6 CC BY 4.0; photo CC BY 4.0 | experimental |
-| `uk_ea` (England) | Environment Agency National LIDAR Programme | none open: use `files` | Open Government Licence v3.0 | experimental |
+| `usgs` (United States) | USGS 3DEP via the National Map | USDA NAIP via the Microsoft Planetary Computer | public domain | experimental |
+| `ahn` (Netherlands) | AHN 1 km COPC tiles | PDOK Luchtfoto 8 cm | AHN1-4 CC0, AHN5-6 CC BY 4.0; photo CC BY 4.0 | experimental; Vondelpark demo |
+| `uk_ea` (England) | Environment Agency National LIDAR Programme | none open: use `files` (init writes the block) | Open Government Licence v3.0 | experimental |
 | `denmark` | DHM point cloud (needs a free Datafordeler key) | use `files` | CC BY 4.0 | untested |
 
-AHN and many 3DEP projects have no vegetation class; Arborama then classifies vegetation with a simple rule
-(`arborama.lidar.classify_vegetation`), and says so in the evidence. See `docs/providers.md`.
+AHN and many 3DEP projects have no vegetation class. For `ahn` the default is `vegetation_classes = []` and for
+`usgs` it is `"auto"` (the survey's own classes when it has them); Arborama then classifies vegetation with a simple
+rule (`arborama.lidar.classify_vegetation`), and says so in the evidence. See `docs/providers.md`.
 
 ## Demo: Wellington Botanic Garden
 

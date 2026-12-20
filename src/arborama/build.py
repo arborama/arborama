@@ -49,28 +49,56 @@ def read_grid(scene) -> dict:
 
 # ------------------------------------------------------------------ surfaces
 
+def vegetation_classes(scene):
+    """[lidar] vegetation_classes, else the provider's default: a tuple of classes, () (the survey has none:
+    Arborama classifies) or "auto" (the survey's 3-5 if it has them, else Arborama classifies)."""
+    v = scene.lidar.get("vegetation_classes")
+    if v is None:
+        from .providers import UnknownProvider, get
+        try:
+            v = get(scene.lidar.get("provider", "linz")).vegetation_classes
+        except UnknownProvider:
+            v = lidar.VEG
+    if isinstance(v, str):
+        if v.strip().lower() != "auto":
+            raise ValueError(f'[lidar] vegetation_classes = "{v}": give a list of classes, [] or "auto"')
+        return "auto"
+    return tuple(int(c) for c in v)
+
+
 def stage_surfaces(scene, force=False, log=print):
-    files = lidar.laz_files(scene.path("raw", "lidar", "x").parent, scene.crs)
-    veg_classes = tuple(scene.lidar.get("vegetation_classes", lidar.VEG))
+    box = _box(scene)
+    files = lidar.laz_files(scene.path("raw", "lidar", "x").parent, scene.crs, scene.lidar.get("crs"), box=box)
+    veg_classes = vegetation_classes(scene)
     keep = float(scene.lidar.get("keep_pulses", 1.0))      # < 1: thin by pulse (sparsity tests)
     if not files:
         raise RuntimeError("no LiDAR files: run `arborama fetch` first")
     cell = float(scene.build["dem_cell_m"])
-    st = Stage(scene, "surfaces", [f[0] for f in files], {"cell": cell, "box": _box(scene), "veg": veg_classes,
-                                                           "keep": keep, "classifier": 2}, force, log)
+    st = Stage(scene, "surfaces", [f[0] for f in files], {"cell": cell, "box": box, "veg": veg_classes,
+                                                           "keep": keep, "classifier": 2,
+                                                           "src_crs": scene.lidar.get("crs")}, force, log)
     out = [scene.path("work", n) for n in ("grid.json", "dem.npy", "chm.npy", "bld.npy", "veg_xyz.npy",
                                             "veg_attr.npy")]
     if st.done():
         return
-    box = _box(scene)
     st.status(f"reading ground returns from {len(files)} files")
     g = lidar.read_points(files, box, classes=(lidar.GROUND,), fields=("x", "y", "z"), keep=keep)
     if len(g["x"]) < 1000:
-        raise RuntimeError("almost no ground returns in the box: is the LiDAR classified?")
+        inside = [f for f in files if not (f[1][2] < box[0] or f[1][0] > box[2] or f[1][3] < box[1] or f[1][1] > box[3])]
+        if not inside:
+            raise RuntimeError(f"none of the {len(files)} LiDAR files meets the scene's box in {scene.crs}: check the "
+                               "scene's crs, or set [lidar] crs to the files' CRS")
+        raise RuntimeError(f"almost no ground returns (class 2) in the box ({len(g['x'])} from {len(inside)} files): "
+                           "is the LiDAR classified?")
     dem, have = lidar.ground_grid(g["x"], g["y"], g["z"], box, cell)
     del g
     origin = [math.floor(box[0] / 10) * 10, math.floor(box[1] / 10) * 10, math.floor(float(dem.min()))]
     st.status("reading vegetation returns")
+    if veg_classes == "auto":
+        n = len(lidar.read_points(files, box, classes=lidar.VEG, fields=("x",), keep=keep)["x"])
+        veg_classes = lidar.VEG if n >= 1000 else ()
+        st.status(f"vegetation_classes auto: {n} returns in classes 3-5, so "
+                  + ("the survey's own classes" if veg_classes else "Arborama's rule"))
     if veg_classes:
         v = lidar.read_points(files, box, classes=veg_classes, fields=("x", "y", "z", "cls", "rn"), keep=keep)
         hag = v["z"] - lidar.bilinear(dem, box[0], box[1], cell, v["x"], v["y"])
@@ -85,6 +113,12 @@ def stage_surfaces(scene, force=False, log=print):
         del bxy
         vegetation = ("Arborama's rule (lidar.classify_vegetation, 1.5 m clear of buildings): the survey has no "
                       "vegetation class")
+    if not ok.any():
+        raise RuntimeError(
+            f"no vegetation returns in the box: the survey has no points in classes {list(veg_classes)}; if it has no "
+            "vegetation class, set [lidar] vegetation_classes = [] (Arborama then classifies)" if veg_classes else
+            "no vegetation returns in the box: Arborama's rule found no unclassified points above the ground that look "
+            "like vegetation (is there any tree in the box?)")
     xyz = np.c_[v["x"][ok] - origin[0], v["y"][ok] - origin[1], v["z"][ok] - origin[2]].astype(np.float32)
     attr = np.c_[hag[ok].astype(np.float32), v["cls"][ok].astype(np.float32), v["rn"][ok].astype(np.float32)]
     chm = lidar.canopy_height_model(v["x"][ok], v["y"][ok], hag[ok], box, float(scene.build["chm_cell_m"]))

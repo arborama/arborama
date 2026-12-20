@@ -124,31 +124,89 @@ def load(path: str | os.PathLike) -> Scene:
             data_dir = data_dir / raw["name"]
     if "bbox" not in raw or len(raw["bbox"]) != 4:
         raise ValueError(f"{p}: bbox = [x0, y0, x1, y1] is required")
-    return Scene(root=p.parent.resolve(), name=raw["name"], title=raw.get("title", raw["name"]),
-                 bbox=tuple(raw["bbox"]), bbox_crs=raw.get("bbox_crs", DEFAULTS["bbox_crs"]),
-                 crs=raw.get("crs", DEFAULTS["crs"]), timezone=raw.get("timezone", DEFAULTS["timezone"]),
-                 lidar=raw.get("lidar", {}), ortho=raw.get("ortho", {}), buildings=raw.get("buildings", {}),
-                 inventory=raw.get("inventory", {}), build=build, data_dir=data_dir, raw=raw)
+    return Scene(root=p.parent.resolve(), name=raw["name"], title=raw.get("title") or raw["name"],
+                 bbox=tuple(raw["bbox"]), bbox_crs=raw.get("bbox_crs") or DEFAULTS["bbox_crs"],
+                 crs=raw.get("crs") or DEFAULTS["crs"], timezone=raw.get("timezone") or DEFAULTS["timezone"],
+                 lidar=_set(raw.get("lidar")), ortho=_set(raw.get("ortho")), buildings=_set(raw.get("buildings")),
+                 inventory=_set(raw.get("inventory")), build=build, data_dir=data_dir, raw=raw)
+
+
+def _set(section) -> dict:
+    """A scene.toml section without its empty strings: `key = ""` means the same as leaving the key out, so a
+    provider's own default applies (`arborama init` writes empty strings as blanks to fill in)."""
+    return {k: v for k, v in (section or {}).items() if not (isinstance(v, str) and not v.strip())}
+
+
+def default_when(lat: float) -> str:
+    """A render time for a scene with no [render] when: early afternoon in midsummer for the hemisphere (local
+    time, near solar noon with daylight saving), so a new scene opens in full sun."""
+    return "2027-01-20T13:00" if lat < 0 else "2027-07-20T13:00"
+
+
+def render_when(scene) -> str:
+    """[render] when, else default_when for the scene's latitude."""
+    when = (scene.raw.get("render") or {}).get("when")
+    if when:
+        return str(when)
+    try:
+        lat = scene.centre_lonlat()[1]
+    except Exception:  # noqa: BLE001  (a bad CRS is reported elsewhere)
+        lat = -1.0
+    return default_when(lat)
+
+
+def _toml(v) -> str:
+    import json
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_toml(x) for x in v) + "]"
+    return json.dumps(str(v), ensure_ascii=False)
+
+
+def _section(lines) -> list[str]:
+    out = []
+    for item in lines:
+        if item[0] is None:
+            out.append(f"# {item[1]}")
+        else:
+            k, v, note = item
+            out.append(f"{k} = {_toml(v)}" + (f"   # {note}" if note else ""))
+    return out
 
 
 def write_template(path: Path, name: str, bbox, provider: str, **kw) -> Path:
-    """A starting scene.toml for `arborama init`."""
+    """A starting scene.toml for `arborama init`: the provider's own defaults (dataset, vegetation classes,
+    vertical datum), its photo or a 'files' block to fill in, and a render time for the hemisphere."""
     from .providers import get
-    get(provider)                       # an unknown provider stops here, before any folder is made
+    prov = get(provider)                # an unknown provider stops here, before any folder is made
     if len(bbox) != 4:
         raise ValueError("--bbox needs four numbers: lon0,lat0,lon1,lat1")
-    path.mkdir(parents=True, exist_ok=True)
+    bbox_crs = kw.get("bbox_crs") or "EPSG:4326"
     f = path / "scene.toml"
     if f.exists():
         raise FileExistsError(f"{f} already exists")
-    lines = [f'name = "{name}"', f'title = "{kw.get("title", name)}"',
-             f"bbox = [{', '.join(repr(float(v)) for v in bbox)}]", f'bbox_crs = "{kw.get("bbox_crs", "EPSG:4326")}"']
-    from .providers import get
-    prov = get(provider)
-    lines += [f'crs = "{prov.default_crs}"', f'timezone = "{prov.default_timezone}"', "",
-              "[lidar]", f'provider = "{provider}"', f'dataset = "{kw.get("lidar_dataset", "")}"   # provider dataset name: see docs/providers.md',
-              '# doi = ""   # optional (linz): the OpenTopography dataset DOI, added to its credit', "",
-              "[ortho]", f'provider = "{provider}"', f'collection = "{kw.get("ortho_collection", "")}"', "",
-              "[build]", "workers = 4", ""]
+    if bbox_crs == "EPSG:4326":
+        ll = tuple(float(v) for v in bbox)
+    else:
+        from pyproj import Transformer
+        t = Transformer.from_crs(bbox_crs, "EPSG:4326", always_xy=True)
+        a, b = t.transform(bbox[0], bbox[1])
+        c, d = t.transform(bbox[2], bbox[3])
+        ll = (min(a, c), min(b, d), max(a, c), max(b, d))
+    opts = {"lidar": kw.get("lidar_dataset") or "", "ortho": kw.get("ortho_collection") or "",
+            "stac": kw.get("stac") or "", "log": kw.get("log", print)}
+    lidar_lines = prov.init_lines("lidar", ll, opts)
+    ortho_lines = prov.init_lines("ortho", ll, opts)
+    lines = [f"name = {_toml(name)}", f"title = {_toml(kw.get('title') or name)}",
+             f"bbox = [{', '.join(repr(float(v)) for v in bbox)}]", f"bbox_crs = {_toml(bbox_crs)}",
+             f"crs = {_toml(prov.crs_for(ll))}", f"timezone = {_toml(prov.timezone_for(ll))}", "",
+             "[lidar]", *_section(lidar_lines), "", "[ortho]", *_section(ortho_lines), "",
+             "[build]", "workers = 4                     # parallel tree builds; about 1.2 GB of memory each", "",
+             "[render]", f"when = {_toml(default_when((ll[1] + ll[3]) / 2))}   # local time: the viewer and "
+             "`arborama render` start here", ""]
+    path.mkdir(parents=True, exist_ok=True)
     f.write_text("\n".join(lines))
     return f

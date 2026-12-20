@@ -281,6 +281,9 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
         dbh = allometry.dbh_cm(allom, form, H, 2 * R) / 100
         B["dbh"] = _p("estimated", f"allometry D = a (H x CD)^b exp(s^2/2), {gp.get('source')}",
                       value=round(dbh, 3), group=grp)
+    if not 0.05 <= dbh <= 3.0:            # outside 5 cm to 3 m: held at the limit, and the evidence says so
+        B["dbh"]["clamped_from_m"] = round(float(dbh), 3)
+        B["dbh"]["basis"] += f"; held to {'5 cm' if dbh < 0.05 else '3 m'} (the model's limit)"
     dbh = float(np.clip(dbh, 0.05, 3.0))
     # trunk height to the first fork
     th = _num(inv.get("trunk_height_m"))
