@@ -28,7 +28,13 @@ separate from software tests and include it in A0.
 
 ## Wytham development check, 21 December 2026
 
-**F1 validation remains open.** The five development trees were drawn using the
+**The F1 port passed on the five development trees at factor eight.**
+The separate example-tree test passed at the published demo settings.
+The original results and follow-up are recorded below.
+
+### Original candidate budget
+
+The five development trees were drawn using the
 procedure recorded before the first run in the separate GPL LeafGen repository
 (`validation/WYTHAM.md`). Optimised run 1 of each tree went through ten Octave
 and ten Python runs on the dedicated Nectar instance. A second calculation
@@ -54,6 +60,33 @@ supply below target on two trees. Preserve those cases and report achieved
 and requested areas separately. Octave remains the registered fallback if
 the port has not passed by A0. The fallback alone will not guarantee that
 a specified LAI is realised.
+
+### Matched development retest
+
+The earlier failures came from a finite proposal budget in both
+implementations. Under sections 7.1 and 9, the operational LeafGen
+settings are recorded before A0. Following development diagnostics we
+selected the published `OverSamplingFactor` option at **8 for all five
+trees in both implementations**. The setting increases the area of
+proposed leaves available before collision rejection. All targets,
+distributions, geometry, QSMs, seeds and thresholds were retained.
+
+| Tree | Target m² | Python m² | Octave m² | Largest Python error | Checks passed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 927e | 64.1640 | 64.1643–64.1680 | 64.1646–64.1680 | 0.0062% | 13/13 |
+| 416a | 103.6715 | 103.6719–103.6750 | 103.6716–103.6752 | 0.0034% | 13/13 |
+| 1390b | 85.6366 | 85.6366–85.6407 | 85.6372–85.6396 | 0.0048% | 13/13 |
+| 1179 | 37.4742 | 37.4749–37.4776 | 37.4743–37.4784 | 0.0089% | 13/13 |
+| 727 | 90.4675 | 90.4690–90.4710 | 90.4676–90.4709 | 0.0039% | 13/13 |
+
+The GPL repository's driver 13691b9 and factor-eight result files record
+the 100 fresh runs. The original scoring code reproduced all comparisons.
+Python had no intersecting leaf pairs. The example tree retained factor
+two. The LeafGen validation requirement is met for this configuration.
+Use the explicit factor when preparing F1 and its F2 voxelisation, report
+achieved and requested area, and record the setting and earlier failures
+in A0. The separate LINZ-mid simulation and paired arm spread gate remain
+open. No result on a confirmatory tree is implied.
 
 This work uses the [Calders et al. Wytham data](https://doi.org/10.5281/zenodo.7307956)
 (CC BY 4.0) and [associated paper](https://doi.org/10.1002/2688-8319.12197)
