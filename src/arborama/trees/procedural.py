@@ -943,22 +943,26 @@ def pipe_radii(pos, parent, dbh: float, multi: bool, exponent: float = PIPE_EXPO
         mult = 1 + 0.10 * np.clip((zf - z) / zf, 0, 1) + flare * np.clip(1 - z / 0.6, 0, 1) ** 2
         r[chain] *= mult
     r[0] = r[ch[0]].max() if ch[0] else r[0]
+    # Enforce taper before scaling. Changing either end of a crossing afterwards
+    # would change the interpolated diameter at the measuring height.
+    for j in range(1, n):
+        r[j] = min(r[j], r[parent[j]])
     # stems at 1.4 m
     i = np.arange(1, n)
     z0, z1 = pos[parent[i], 2], pos[i, 2]
     cross = i[(z0 < 1.4) & (z1 >= 1.4)]
     cross = cross[nt[cross] >= 0.04 * nt[0]] if len(cross) else cross
     if len(cross) == 0:
-        cross = np.array([max(ch[0], key=lambda j: nt[j])]) if ch[0] else np.array([0])
+        cross = np.array([0])  # same root fallback as quantities.stem_at
         r14 = r[cross]
     else:
         f = (1.4 - pos[parent[cross], 2]) / np.maximum(pos[cross, 2] - pos[parent[cross], 2], 1e-6)
         r14 = r[parent[cross]] * (1 - f) + r[cross] * f
     k = (dbh / 2) / float(r14.max()) if multi else math.sqrt((dbh / 2) ** 2 / float((r14 ** 2).sum()))
     r = r * k
-    # never thicker than the parent
-    for j in range(1, n):
-        r[j] = min(r[j], r[parent[j]])
+    # The twig floor must never thicken a measured section, even when a
+    # sapling has several branches crossing 1.4 m. Parents are at least as thick.
+    r_min = min(r_min, float(r[cross].min()))
     return np.maximum(r, r_min), {"exponent": exponent, "dbh_rule": "largest" if multi else "area",
                                   "stems_at_1_4m": int(len(cross)), "tips": int((nt == 1).sum()),
                                   "tip_radius_m": round(float(k), 5), "scale": round(float(k), 5)}
@@ -1445,7 +1449,7 @@ def build_tree(spec: Spec, out_dir: str, bark=None, log=print, render_debug: boo
     wm = minfo = None
     budget = int(np.clip(2500 * spec.height, 20_000, 80_000))
     qs = np.quantile(r, [0.0, 0.3, 0.5, 0.62, 0.72, 0.8, 0.86, 0.9, 0.93, 0.95])
-    for rmin in [max(0.004, float(q)) for q in qs]:
+    for rmin in [max(float(r.min()), float(q)) for q in qs]:
         wm, minfo = mesh_mod.wood_mesh(sk, r, tile_m=tile_m, tile_v_m=tile_v, hide_radius=hide_r,
                                        hidden=occ.lookup if occ else None, min_radius_mesh=rmin, step_scale=2.5)
         if wm.triangles <= budget:

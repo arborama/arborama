@@ -274,12 +274,23 @@ def spreads(rows) -> dict:
                 else None
             continue
         v = _scaled(q, [m["scored"][q] for m in ok])
-        out[q] = float(np.std(v, ddof=1)) if len(v) > 1 else None
+        # Subtract a member first. Even a constant vector can otherwise
+        # have a positive floating-point SD and pass the strict > 0 test.
+        out[q] = float(np.std(v - v[0], ddof=1)) if len(v) > 1 else None
     for name in ENVELOPE_SETS:
         R = _envelope_matrix(ok, name)
-        out[f"envelope_{name}"] = (float(np.mean(np.std(_scaled(f"envelope_{name}", R), axis=0, ddof=1)))
+        v = _scaled(f"envelope_{name}", R)
+        out[f"envelope_{name}"] = (float(np.mean(np.std(v - v[0], axis=0, ddof=1)))
                                    if R.shape[0] > 1 and R.shape[1] else None)
     return out
+
+
+def member_counts(summ, built, members):
+    """Keep build failures separate from individual log-scale failures."""
+    counts = {q: summ.get("scored", {}).get(q, {}).get("n", 0) for q in SCORED}
+    counts.update({f"envelope_{name}": built for name in ENVELOPE_SETS})
+    minimum = 28 if members == 32 else 2
+    return {"valid_members": counts, "eligible": {q: n >= minimum for q, n in counts.items()}}
 
 
 def spread_gate(docs) -> dict:
@@ -289,9 +300,10 @@ def spread_gate(docs) -> dict:
     res = {}
     for q in q_all:
         per = {d["key"]: d.get("spread", {}).get(q) for d in docs}
-        res[q] = {"scale": SCALE[q], "spread": per,
-                  "scored": bool(per) and all(v is not None and v > 0 for v in per.values())}
-    return {"rule": "scored only if the member spread is above zero on every tree; otherwise zero-width",
+        excluded = [d["key"] for d in docs if d.get("eligible", {}).get(q) is False]
+        res[q] = {"scale": SCALE[q], "spread": per, "insufficient_members": excluded,
+                  "scored": bool(per) and not excluded and all(v is not None and v > 0 for v in per.values())}
+    return {"rule": "positive spread on every tree and, for 32-member runs, at least 28 valid members per quantity",
             "trees": [d["key"] for d in docs], "quantities": res}
 
 
@@ -393,12 +405,13 @@ def _one(job):
             row["resample"] = rinfo
         rows.append(row)
     summ = summarise(rows)
+    built = sum(1 for r in rows if "scored" in r)
     doc = {"schema": SCHEMA, "key": key, "arm": arm, "run": run_record(run),
            "frame": "scene local frame (manifest origin), metres; z above the stem's ground in the model frame",
            "full_data": {"x": entry["x"], "y": entry["y"], "z": entry["z"], "seed": entry.get("seed"),
                          "height": entry.get("height"), "crown_radius": entry.get("crown_radius")},
            "latitude_deg": round(opts["lat_deg"], 6), "grid_convergence_deg": round(opts["convergence_deg"], 6),
-           "members_built": sum(1 for r in rows if "error" not in r and "failed" not in r),
+           "members_built": built, **member_counts(summ, built, run["members"]),
            "members_failed": sum(1 for r in rows if "error" in r or "failed" in r),
            "members": rows, "summary": summ, "spread": spreads([r for r in rows if "scored" in r]),
            "varied": VARIED[arm], "fixed": FIXED[arm]}
@@ -506,6 +519,9 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
         txt = Path(keys_file).read_text()
         want = set(json.loads(txt)) if txt.lstrip().startswith("[") else set(txt.split())
         crowns = [c for c in crowns if c["key"] in want]
+        missing_keys = want - {c["key"] for c in crowns}
+        if missing_keys:
+            raise ValueError(f"unknown tree keys: {sorted(missing_keys)}")
     if limit:
         crowns = sorted(crowns, key=lambda c: -c["height"])[:limit]
     lib = library.load()
@@ -534,7 +550,11 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
         f = out / f"{c['key']}.json"
         if f.exists():
             try:
-                if json.loads(f.read_text()).get("run") == want_run:
+                cached = json.loads(f.read_text())
+                if (cached.get("schema") == SCHEMA and cached.get("run") == want_run
+                        and cached.get("key") == c["key"] and len(cached.get("members", [])) == members
+                        and (not surfaces or all((out / "surfaces" / c["key"] / f"m{m['member']:02d}.npz").is_file()
+                                                 for m in cached["members"] if "scored" in m))):
                     continue
             except ValueError:
                 pass
@@ -553,15 +573,19 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
             if n % 20 == 0:
                 log(f"[uncertainty] {n}/{len(todo)} ({(time.time() - t0) / 60:.1f} min)")
     docs = []
-    for f in sorted(out.glob("*.json")):
-        if f.name == "spread_gate.json":
-            continue
+    for key in sorted(c["key"] for c in crowns):
+        f = out / f"{key}.json"
         d = json.loads(f.read_text())
-        if d.get("schema") == SCHEMA and d.get("run") == want_run:
-            docs.append(d)
+        if d.get("schema") != SCHEMA or d.get("run") != want_run or d.get("key") != key:
+            raise RuntimeError(f"unexpected uncertainty output for {key}")
+        docs.append({k: d[k] for k in ("key", "members_built", "members_failed", "summary", "spread",
+                                       "valid_members", "eligible")})
     rows = []
     for d in docs:
         row = {"key": d["key"], "members_built": d["members_built"], "members_failed": d["members_failed"]}
+        for q, n in d["valid_members"].items():
+            row[f"valid_{q}"] = n
+            row[f"eligible_{q}"] = d["eligible"][q]
         for q, s in d["summary"].items():
             if q == "scored":
                 for sq, ss in s.items():
@@ -577,11 +601,10 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
                 continue
             row.update({f"{q}_mean": s["mean"], f"{q}_p5": s["p5"], f"{q}_p95": s["p95"], f"{q}_cv": s["cv"]})
         rows.append(row)
-    if rows:
-        with open(out / "summary.csv", "w", newline="") as fh:
-            wr = csv.DictWriter(fh, fieldnames=sorted({k for r in rows for k in r}, key=lambda k: (k != "key", k)))
-            wr.writeheader()
-            wr.writerows(rows)
-        (out / "spread_gate.json").write_text(json.dumps({"arm": arm, "run": want_run, **spread_gate(docs)},
-                                                         indent=1))
+    with open(out / "summary.csv", "w", newline="") as fh:
+        fields = sorted({k for r in rows for k in r}, key=lambda k: (k != "key", k))
+        wr = csv.DictWriter(fh, fieldnames=fields or ["key", "members_built", "members_failed"])
+        wr.writeheader()
+        wr.writerows(rows)
+    (out / "spread_gate.json").write_text(json.dumps({"arm": arm, "run": want_run, **spread_gate(docs)}, indent=1))
     return out

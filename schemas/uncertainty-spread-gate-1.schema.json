@@ -19,6 +19,7 @@
     "required": ["scale", "spread", "scored"],
     "properties": {
      "scale": {"type": "string"},
+     "insufficient_members": {"type": "array", "items": {"type": "string"}},
      "spread": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
      "scored": {"type": "boolean"}
     }

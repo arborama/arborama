@@ -4,6 +4,13 @@
 
 For the calibration study in `docs/calibration/PREREGISTRATION.md`.
 
+- The 4 mm twig radius floor now drops as needed to preserve the stem diameter at 1.4 m, including
+  small trees that fork below breast height. The mesh retains the root chain even inside dense foliage.
+  For existing normal builds use `arborama build <scene> --stage trees --force` to rebuild the models.
+- The spread gate treats identical members as exactly zero width. In 32-member runs it reports
+  quantities with fewer than 28 valid values separately. The CSV and gate respect the current tree
+  selection, even on a cached run. Missing requested surface files are rebuilt.
+
 - `arborama uncertainty --arm M`: each member also resamples the airborne returns around the tree (every pulse within
   10 m of the crown outline, with replacement, a pulse's returns together; returns without a GPS time one by one),
   rebuilds the local canopy height model, crown outline, seed and segmentation from them, and takes the crown whose

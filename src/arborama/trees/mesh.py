@@ -167,7 +167,7 @@ def wood_mesh(sk: Skeleton, radius: np.ndarray, tile_m: float = 0.5, min_radius_
             rad[0] = rad[1]
         if rad.max() < min_radius_mesh:
             continue
-        if hide_radius > 0 and hidden is not None and rad.max() <= hide_radius:
+        if c[0] != 0 and hide_radius > 0 and hidden is not None and rad.max() <= hide_radius:
             if hidden(pts).mean() >= 0.8:
                 hidden_chains += 1
                 continue

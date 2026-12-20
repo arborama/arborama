@@ -40,7 +40,15 @@ Command-line options (not `scene.toml` keys). Outputs: `out/uncertainty/<key>.js
 same run record: every option that changes its output (arm, members, seed, the two heights, unit, segments,
 surfaces), the scene's crown settings, `crown_base_rule` and `allometry`, the texture library's version, and
 fingerprints of the scene's work files (and of the given segments). Rebuilding the scene or adding `--surfaces` runs
-the tree again.
+the tree again. A missing member surface also causes a rebuild when surfaces are requested.
+
+The summary and spread gate cover only the trees selected in this invocation, including reused results.
+The per-tree JSON and CSV report valid member counts and eligibility for each quantity. For a 32-member run
+the minimum is 28, after excluding failed builds and, for log quantities, nonpositive values. A tree with
+too few values is listed in `insufficient_members` for that quantity and prevents a pass. Its bands are
+diagnostic only. Other ensemble sizes need two valid values to compute spread. A positive spread on a
+test scene alone says nothing about coverage. The registered gate uses five development trees under
+LINZ-mid, F1, in both arms.
 
 | option | default | what |
 |---|---|---|

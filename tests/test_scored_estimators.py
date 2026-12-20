@@ -139,3 +139,31 @@ def test_run_record_carries_the_source_hash(monkeypatch):
     assert uncertainty.source_hash() == uncertainty.source_hash()
     monkeypatch.setattr(uncertainty, "_SRC_HASH", "0" * 64)
     assert uncertainty.run_record(run) != a                 # other code, same version: not current
+
+
+@pytest.mark.parametrize("multi", [False, True])
+def test_small_fork_diameter_survives_twig_floor(multi):
+    from arborama import quantities
+    from arborama.trees import procedural
+    pos = np.array([[0, 0, 0], [0, 0, 1], [0.3, 0, 2], [-0.3, 0, 2]])
+    parent = np.array([-1, 0, 1, 1])
+    r, _ = procedural.pipe_radii(pos, parent, 0.005, multi)
+    assert quantities.stem_at(pos, parent, r, 1.4, multi)[1] == pytest.approx(0.005)
+    assert (r[1:] <= r[parent[1:]]).all()
+
+
+def test_exact_zero_spread_and_28_member_boundary():
+    cell = {"bands": 1, "r_m": [[0.27] * 16], "n": [[11] * 16]}
+    rows = [{"scored": dict.fromkeys(uncertainty.SCORED, 0.1) | {"trunk_xy_m": [0, 0]},
+             "envelope_cells": {"leaf_on": cell, "wood": cell}} for _ in range(32)]
+    assert set(uncertainty.spreads(rows[:29]).values()) == {0.0}
+    for i, row in enumerate(rows):
+        row["scored"]["wood_volume_5cm_m3"] = 0 if i < 5 else i
+    def check():
+        stats = uncertainty.member_counts(uncertainty.summarise(rows), len(rows), 32)
+        gate = uncertainty.spread_gate([{"key": "a", "spread": uncertainty.spreads(rows), **stats}])
+        return gate["quantities"]["wood_volume_5cm_m3"]
+    assert check()["insufficient_members"] == ["a"] and not check()["scored"]
+    rows[4]["scored"]["wood_volume_5cm_m3"] = 1.0
+    assert check()["scored"]
+    assert not any(uncertainty.member_counts({}, 0, 32)["eligible"].values())

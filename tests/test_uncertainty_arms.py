@@ -255,8 +255,13 @@ def test_spread_gate_on_the_synthetic_scene(synthetic_scene):
 
 def test_a_second_run_with_the_same_settings_rebuilds_nothing(synthetic_scene):
     lines = []
+    uncertainty.ensemble(synthetic_scene, members=4, workers=2, arm="M", log=lambda *a: None)
     uncertainty.ensemble(synthetic_scene, members=4, workers=2, arm="M", log=lines.append)
     assert lines[0].endswith("0 trees x 4 members")
+    out = uncertainty.ensemble(synthetic_scene, members=4, arm="M", limit=1, log=lines.append)
+    assert lines[-1].endswith("0 trees x 4 members")
+    assert len(json.loads((out / "spread_gate.json").read_text())["trees"]) == 1
+    assert len((out / "summary.csv").read_text().splitlines()) == 2
 
 
 def test_member_outputs_are_reproducible(synthetic_scene):
@@ -531,3 +536,6 @@ def test_surfaces_and_scene_inputs_are_part_of_the_skip_key(synthetic_scene):
     assert doc["run"]["surfaces"] is True and doc["run"]["crown_params"]["stem_rule"] == "top"
     assert {"crowns.json", "crown_xyz.npy", "dem.npy", "veg_attr.npy"} <= set(doc["run"]["inputs"])
     assert doc["run"]["arborama"] == uncertainty.run_record({})["arborama"]
+    (sdir / "m00.npz").unlink()
+    uncertainty.ensemble(synthetic_scene, members=2, workers=1, arm="G", limit=1, surfaces=True, log=lines.append)
+    assert lines[-1].endswith("1 trees x 2 members") and (sdir / "m00.npz").is_file()

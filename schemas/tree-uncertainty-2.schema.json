@@ -152,6 +152,10 @@
   "latitude_deg": {"type": "number"},
   "grid_convergence_deg": {"type": "number"},
   "members_built": {"type": "integer", "minimum": 0},
+  "valid_members": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0},
+                    "description": "Successful members per quantity after log-scale exclusions."},
+  "eligible": {"type": "object", "additionalProperties": {"type": "boolean"},
+               "description": "Enough valid members per quantity for the spread check (28 of 32 in the study)."},
   "members_failed": {"type": "integer", "minimum": 0},
   "members": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/member_ok"}, {"$ref": "#/$defs/member_failed"}]}},
   "summary": {
