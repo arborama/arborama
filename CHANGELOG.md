@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+For the calibration study in `docs/calibration/PREREGISTRATION.md`.
+
+- `arborama uncertainty --arm M`: each member also resamples the airborne returns around the tree (every pulse within
+  10 m of the crown outline, with replacement, a pulse's returns together; returns without a GPS time one by one),
+  rebuilds the local canopy height model, crown outline, seed and segmentation from them, and takes the crown whose
+  seed is nearest the full-data seed (none within 5 m: the member fails). Height, crown base, crown radius, envelope
+  and trunk position are then estimated from the member's own returns. `--unit strip` resamples whole flight strips
+  instead; `--segments given` resamples the tree's own returns only and skips segmentation. Arm G (`--arm G`, the
+  default) varies the guessed parts only, as in 0.1.
+- Every member records the study's quantities (`scored`: height, crown base, crown radius, trunk position at
+  `--trunk-height-m`, DBH at `--dbh-height-m` (default 1.3 m), wood volume of segments of 5 cm or more, one-day
+  shadow area at the summer solstice), their evidence labels, the model envelope with a class per band-sector
+  (measured, blended, profile), the envelope scoring operator's cells, and with `--surfaces` its leaf cards and wood
+  cylinders. New module `arborama.quantities`.
+- Output schema `arborama.tree-uncertainty/2` (`schemas/tree-uncertainty-2.schema.json`); arm M writes to
+  `out/uncertainty/M/`. Each run writes `spread_gate.json` (`schemas/uncertainty-spread-gate-1.schema.json`): which
+  quantities have a member spread above zero on every tree.
+- Reproducible seeds: member k's draws come from `default_rng([--seed, crc32(key), k, stream])`, so a member is
+  reproduced on its own and both arms draw the same guessed parts for the same member. Draws therefore differ from
+  0.1's.
+- `arborama uncertainty` builds with the scene's `crown_base_rule`, as `arborama build` does (0.1 used the default).
+- 32 members by default (was 8). Summary bands use the Weibull plotting-position quantile (type 6), including the
+  existing 5th and 95th percentiles; scored quantities get central 50%, 80% and 90% bands, trunk position a disc from
+  leave-one-out distances.
+- The surfaces stage keeps each vegetation return's GPS time and point source ID (`work/veg_gps.npy`,
+  `work/veg_psid.npy`), and `crowns.json` each crown's seed. Arm M on a scene built with 0.1 asks for
+  `arborama build <scene> --stage surfaces,crowns --force`.
+- Fix: the crowns stage computed world coordinates in single precision (NumPy 2 keeps float32 when an integer origin
+  is added), so at national grid coordinates some returns near a cell edge went to the wrong cell or crown. They are
+  now computed in double precision; a rebuilt crowns stage can assign a few edge returns differently.
+
 ## 0.1.1 (20 December 2026)
 
 Fixes from a test by new users building scenes in New Zealand, the United States, the Netherlands and England.

@@ -82,7 +82,7 @@ arborama render myscene [job.json]           # Cycles still; default an oblique 
 arborama serve myscene                       # web viewer on http://127.0.0.1:8765
 arborama credits myscene                     # credit text for every source the scene used
 arborama export myscene                      # 3D Tiles (out/tileset.json) and CityJSON (out/scene.city.json)
-arborama uncertainty myscene --members 8     # error bars: rebuild trees varying only their guessed parts
+arborama uncertainty myscene [--arm M]      # error bars: rebuild trees varying their guessed parts (M: and returns)
 arborama repack myscene                      # quantise an older scene's GLB files (new builds are packed already)
 ```
 
@@ -104,11 +104,17 @@ CityJSON 2.0 file with every tree as a vegetation object: CityGML attributes, th
 evidence labels, and the convex hull of its own LiDAR returns as geometry. GLB files are quantised
 (`KHR_mesh_quantization`: positions to within 0.1 mm, about a third smaller, read by three.js, CesiumJS and Blender).
 
-**Error bars.** `arborama uncertainty` rebuilds each tree several times, drawing its guessed parts afresh each time
-(branching, leaf layout, leaf texture, foliage density where guessed, and the stem diameter within the allometry's
-spread for single trees), and reports the mean and the 5th to 95th percentile range of leaf area, wood volume, shade
-on the ground at two sun heights, sky seen through the crown, and stem diameter. The spread shows what the guessed
-parts can change; it is not the error against the real tree.
+**Error bars.** `arborama uncertainty` rebuilds each tree as an ensemble of 32 members (`--members`). In arm G (the
+default, as in 0.1) each member draws the tree's guessed parts afresh: branching, leaf layout, leaf texture, foliage
+density where guessed, and the stem diameter within the allometry's spread for single trees. In arm M (`--arm M`)
+each member also resamples the airborne pulses within 10 m of the crown with replacement and rebuilds the crown
+from them, so its height, crown base, crown radius, envelope and trunk position vary too. Each member reports leaf
+area, wood volume, shade on the ground at two sun heights, sky seen through the crown, and the quantities of the
+calibration study: height, crown base, crown radius, trunk position, stem diameter at 1.3 m, wood volume of
+branches of 5 cm or more, a day's shadow at midsummer, and the crown envelope per height band and compass sector with
+each cell's evidence class. Each tree gets central 50%, 80% and 90% bands. Whether the bands hold at their stated
+rates is what `docs/calibration/PREREGISTRATION.md` tests; until then the spread shows what the varied parts can
+change, not the error against the real tree.
 
 A render job is JSON: `{"camera": {"position": [x, y, z], "look_at": [x, y, z], "lens_mm": 28}, "when":
 "2027-01-20T16:30", "size": [1920, 1080], "samples": 128}`, positions in the scene's local frame (see the

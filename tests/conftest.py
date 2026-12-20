@@ -45,6 +45,10 @@ def make_laz(path: Path, seed: int = 1):
     bx, by = X0 + 90 + rng.random(k) * 12, Y0 + 70 + rng.random(k) * 8
     pts.append((bx, by, _ground(X0 + 96, Y0 + 74) + 7 + rng.normal(0, 0.03, k), np.full(k, 6), np.ones(k), np.ones(k)))
     x, y, z, c, rn, nr = (np.concatenate(v) for v in zip(*pts))
+    # pulses: tree returns in pairs, ground and roof returns one a pulse; three flight strips
+    per = [np.arange(len(p[0])) // (2 if k in (1, 2, 3) else 1) for k, p in enumerate(pts)]
+    offset = np.r_[0, np.cumsum([int(v.max()) + 1 for v in per])[:-1]]
+    pulse = np.concatenate([v + o for v, o in zip(per, offset)])
     hdr = laspy.LasHeader(point_format=6, version="1.4")
     hdr.scales = [0.001, 0.001, 0.001]
     hdr.offsets = [X0, Y0, 0]
@@ -55,6 +59,8 @@ def make_laz(path: Path, seed: int = 1):
     las.classification = c.astype(np.uint8)
     las.return_number = rn.astype(np.uint8)
     las.number_of_returns = nr.astype(np.uint8)
+    las.gps_time = 3.0e8 + pulse * 1e-5
+    las.point_source_id = (1 + pulse % 3).astype(np.uint16)
     las.write(str(path))
 
 

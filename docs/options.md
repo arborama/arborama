@@ -31,6 +31,28 @@
 | `tree_limit` | 0 | build only the N tallest trees (tests) |
 | `debug_png` | false | a side and top debug image per tree |
 
+## `arborama uncertainty`
+
+Command-line options (not `scene.toml` keys). Outputs: `out/uncertainty/<key>.json` (arm G) or
+`out/uncertainty/M/<key>.json` (arm M), schema `schemas/tree-uncertainty-2.schema.json`, with `summary.csv` and
+`spread_gate.json` (`schemas/uncertainty-spread-gate-1.schema.json`) beside them. A tree whose file was written with the
+same options is skipped.
+
+| option | default | what |
+|---|---|---|
+| `--arm` | `G` | `G`: each member redraws the guessed parts only (branching and leaf layout, leaf texture, the stem diameter's allometry residual, foliage density where guessed), as in 0.1. `M`: each member also resamples the airborne returns (every pulse within 10 m of the crown outline, with replacement, a pulse's returns together), rebuilds the local canopy height model, crown outline, seed and segmentation, and takes the crown whose seed is nearest the full-data seed (a member with none within 5 m fails) |
+| `--members` | 32 | members per tree |
+| `--seed` | 0 | seed of every random draw. Member k's generators are numpy `default_rng([seed, crc32(key), k, stream])`, stream 0 for the guessed parts, 1 for the resampling, 2 for the surface samples; so a member is reproduced on its own and both arms draw the same guessed parts for the same member. The growth model's seed is the key plus `~k` (`~s<seed>~k` when the seed is not 0) |
+| `--dbh-height-m` | 1.3 | height at which the model stem's diameter is reported (`scored.dbh_cm`). The build still sets the stem to the DBH at 1.4 m |
+| `--trunk-height-m` | 1.3 | height of the model stem centre reported as the trunk position (`scored.trunk_xy_m`); 0 for the stem base |
+| `--unit` | `pulse` | arm M: `pulse` (GPS time; returns without one are drawn one by one) or `strip` (whole flight strips by point source ID, for trees whose own returns come from 3 or more strips; others fail with the reason) |
+| `--segments` | `own` | arm M: `own` (rebuild the segmentation) or `given` (draw only the pulses of the tree's own returns, keep only those returns and skip segmentation) |
+| `--surfaces` | off | also write each member's leaf cards and wood cylinders, in the scene frame, to `surfaces/<key>/mNN.npz` |
+| `--limit`, `--keys`, `--workers` | | as for `build` |
+
+Arm M reads `work/veg_gps.npy` and `work/veg_psid.npy`, written by the surfaces stage from Arborama 0.2. For a scene
+built earlier, run `arborama build <scene> --stage surfaces,crowns --force` first.
+
 ## [render]
 
 | key | default | what |

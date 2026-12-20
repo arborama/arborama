@@ -388,11 +388,21 @@ def profile(t: np.ndarray, form: str) -> np.ndarray:
     return np.clip(np.sin(np.pi * (0.12 + 0.88 * t)) ** 0.6, 0.12, 1)
 
 
+ENVELOPE_CLASSES = ("profile", "blended", "measured")     # Envelope.cls codes 0, 1, 2
+
+
 class Envelope:
     """Crown envelope as a radius per height band and compass sector around each band's
     centre. Bands with enough returns take the returns' 95th-percentile radius per sector
     (gaps filled round the circle); sparse bands blend towards a growth-form profile scaled
-    to the sector's widest measured radius. Radii are capped at r_cap."""
+    to the sector's widest measured radius. Radii are capped at r_cap.
+
+    `cls` records where each band-sector's radius came from (ENVELOPE_CLASSES), before the
+    smoothing between neighbours: 'measured' when the sector has its own radius (3 or more
+    returns) in a band of 20 or more returns; 'blended' when the band has fewer than 20
+    returns (blended towards the profile with weight count / 20) or the sector was filled by
+    circular interpolation between measured sectors; 'profile' when fewer than 3 of the
+    band's sectors have their own radius (the band then takes the growth-form profile)."""
 
     def __init__(self, pts: np.ndarray, height: float, crown_base: float, r_cap: float, form: str,
                  crown_radius: float, n_sec: int = 16, min_band_pts: int = 12):
@@ -445,8 +455,15 @@ class Envelope:
         t = (np.arange(nb) + 0.5) / nb
         templ = profile(t, form)[:, None] * Rs[None, :]
         rf = np.empty_like(r)
+        cls = np.zeros((nb, n_sec), np.int8)                # 0 profile, 1 blended, 2 measured
         for k in range(nb):
-            rf[k] = _circ_fill(r[k], fallback=np.nan) if np.isfinite(r[k]).sum() >= 3 else templ[k]
+            own = np.isfinite(r[k])
+            if own.sum() >= 3:
+                rf[k] = _circ_fill(r[k], fallback=np.nan)
+                cls[k] = np.where(own & (cnt[k] >= 20), 2, 1)
+            else:
+                rf[k] = templ[k]
+        self.cls = cls
         w = np.clip(cnt / 20.0, 0, 1)[:, None]
         rf = np.where(np.isfinite(rf), rf, templ)
         rr = w * rf + (1 - w) * np.maximum(rf, templ * 0.75)
@@ -487,6 +504,24 @@ class Envelope:
         rl = ((self.r[k0, s0] * (1 - fv) + self.r[k0, s1] * fv) * (1 - fu)
               + (self.r[k1, s0] * (1 - fv) + self.r[k1, s1] * fv) * fu)
         return rad, rl
+
+    def cell_of(self, P: np.ndarray):
+        """(band, sector, in_span) of points P (stem-base frame): the band-sector each point lies in, sectors
+        numbered clockwise from grid north about the band's centre, as the returns were binned. in_span is False
+        below the crown base or above the top (band clamped)."""
+        P = np.asarray(P, float).reshape(-1, 3)
+        k = np.clip(np.floor((P[:, 2] - self.cb) / self.dz).astype(int), 0, self.nb - 1)
+        rel = P[:, :2] - self.cen[k]
+        s = ((np.arctan2(rel[:, 0], rel[:, 1]) % (2 * np.pi)) / (2 * np.pi) * self.ns).astype(int) % self.ns
+        return k, s, (P[:, 2] >= self.cb) & (P[:, 2] <= self.H)
+
+    def info(self) -> dict:
+        """The envelope's geometry and band-sector classes, for scoring outside Arborama."""
+        return {"crown_base_m": round(float(self.cb), 6), "top_m": round(float(self.H), 6),
+                "band_m": round(float(self.dz), 6), "bands": int(self.nb),
+                "sectors": int(self.ns), "centres_m": np.round(self.cen, 4).tolist(),
+                "radius_m": np.round(self.r, 4).tolist(),
+                "class": ["".join(ENVELOPE_CLASSES[c][0] for c in row) for row in self.cls]}
 
     def inside(self, P: np.ndarray, margin: float = 0.0) -> np.ndarray:
         if len(P) == 0:

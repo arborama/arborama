@@ -10,7 +10,8 @@ Three labels, the same everywhere:
 | estimated | computed from measured data by a stated method: allometry, a fit, a ratio |
 | guessed | a default, a template or a growth model's choice; not measured |
 
-JSON Schemas: `schemas/tree-evidence-1.schema.json` and `schemas/scene-manifest-1.schema.json`.
+JSON Schemas: `schemas/tree-evidence-1.schema.json`, `schemas/scene-manifest-1.schema.json` and, for the
+ensembles, `schemas/tree-uncertainty-2.schema.json`.
 
 ## Per tree: `out/trees/<key>/evidence.json` (schema `arborama.tree-evidence/1`)
 
@@ -28,6 +29,32 @@ panel, and on every object of a Blender build (`evidence`, `basis`, `evidence_pa
 `origin` and `crs` (the local frame), `grid_convergence_deg`, `terrain` and `buildings` with their evidence, `trees`
 (position, height, crown radius, growth form, model path, evidence summary, checks), `sources` (credit lines and
 licences), `textures` used, and `evidence_labels`. `out/evidence.csv` lists every tree's labels in one table.
+
+## Per tree ensemble: `out/uncertainty/<key>.json` (schema `arborama.tree-uncertainty/2`)
+
+Written by `arborama uncertainty` (`docs/options.md`). Every member of the ensemble records, besides leaf area, wood
+volume, shade and sky-through:
+
+- `scored`: the quantities of the calibration study (`docs/calibration/PREREGISTRATION.md`, section 3), on the
+  member's model: height, crown base, overall crown radius, trunk position (stem centre at `--trunk-height-m`), DBH
+  (model stem diameter at `--dbh-height-m`), wood volume of segments of 5 cm or more, and the one-day shadow area at
+  the local summer solstice (m² h).
+- `labels`: the evidence label each of those received in that member. In arm M a member's crown base can be
+  estimated in one member and guessed in another (fewer than 40 returns).
+- `envelope`: the model envelope's bands and sectors, with a class per band-sector: **measured** (the sector's own
+  95th-percentile radius, from 3 or more returns, in a band of 20 or more returns), **blended** (a band of fewer than
+  20 returns, blended towards the growth-form profile with weight count / 20, or a sector filled by circular
+  interpolation between measured sectors), or **profile** (fewer than 3 of the band's sectors have their own radius,
+  so the band takes the growth-form profile). Classes are set before the smoothing between neighbouring sectors and
+  bands.
+- `envelope_cells`: the envelope scoring operator, about the full-data stem: per 1 m height band and 22.5° sector,
+  the 95th percentile horizontal distance of the model's surface samples (400 per m², leaf cards at their opaque
+  area and wood cylinders, and wood alone), their count, and the class most of them carry.
+
+In arm G height, crown base, crown radius, envelope and position are the tree's own (measured or estimated from its
+returns) and fixed; the spread comes from the guessed parts. In arm M they are estimated afresh in every member from
+resampled returns, so their spread includes how much the same estimators move with the returns they are given.
+`spread_gate.json` lists which quantities have a member spread above zero on every tree of the run.
 
 ## Per render: `evidence.json` and `evidence.csv` beside the image
 

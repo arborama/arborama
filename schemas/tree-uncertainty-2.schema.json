@@ -1,0 +1,172 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:arborama:schema:tree-uncertainty:2",
+ "title": "arborama.tree-uncertainty/2",
+ "description": "One tree's ensemble from `arborama uncertainty` (arborama.uncertainty): every member's quantities, the summary bands and each quantity's member spread. Arm G varies the guessed parts only; arm M also resamples the airborne returns and rebuilds the crown from them (docs/calibration/PREREGISTRATION.md, section 5). Positions are in the scene's local frame (the manifest's origin), metres, x grid east, y grid north. Bands are central bands from the Weibull plotting-position quantile (Hyndman and Fan 1996, type 6).",
+ "type": "object",
+ "required": ["schema", "key", "arm", "run", "full_data", "latitude_deg", "grid_convergence_deg", "members_built",
+              "members_failed", "members", "summary", "spread", "varied", "fixed"],
+ "$defs": {
+  "label": {"enum": ["measured", "estimated", "guessed"]},
+  "xy": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+  "band": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+           "description": "[lower, upper]"},
+  "grid_number_or_null": {"type": "array", "items": {"type": "array", "items": {"type": ["number", "null"]}}},
+  "scored": {
+   "type": "object",
+   "description": "The calibration study's quantities on the member's model (PREREGISTRATION.md, section 3).",
+   "required": ["height_m", "crown_base_m", "crown_radius_m", "trunk_xy_m", "dbh_cm", "wood_volume_5cm_m3",
+                "shadow_day_m2h"],
+   "properties": {
+    "height_m": {"type": "number", "description": "the model's height: 99th percentile height of the tree's returns above its stem's ground (the build's height rule)"},
+    "crown_base_m": {"type": "number", "description": "the model's crown base (5th percentile height of returns above 1 m, else the growth-form default), as the build uses it"},
+    "crown_radius_m": {"type": "number", "description": "the model's overall crown radius: the CHM crown outline's circle of equal area, else the 95th percentile radius of the returns, else a quarter of the height"},
+    "trunk_xy_m": {"$ref": "#/$defs/xy", "description": "centre of the model stem at run.trunk_height_m (cross-section-weighted over the stems crossing that height)"},
+    "dbh_cm": {"type": "number", "description": "model stem diameter at run.dbh_height_m (summed cross-sections for one stem, the largest for several)"},
+    "wood_volume_5cm_m3": {"type": "number", "description": "sum of pi r^2 L over model segments of 5 cm diameter or more"},
+    "shadow_day_m2h": {"type": "number", "description": "shadow on flat ground (0.25 m raster; leaf cards as discs of their opaque area, wood as opaque cylinders) summed every 30 minutes of local solar time over the local summer solstice while the sun is 10 degrees or more up"}
+   }
+  },
+  "cells": {
+   "type": "object",
+   "description": "The envelope scoring operator over one set of model samples: per 1 m band above the frame's ground and per 22.5 degree sector numbered clockwise from grid north about the frame's stem line.",
+   "required": ["bands", "r_m", "n", "class", "samples"],
+   "properties": {
+    "bands": {"type": "integer", "minimum": 0},
+    "r_m": {"$ref": "#/$defs/grid_number_or_null", "description": "95th percentile horizontal distance of the cell's samples from the stem line; null where the cell has none"},
+    "n": {"type": "array", "items": {"type": "array", "items": {"type": "integer", "minimum": 0}}},
+    "class": {"type": "array", "items": {"type": "string", "pattern": "^[pbm.]*$"},
+              "description": "per band, one letter per sector: the class most of the cell's samples carry (p profile, b blended, m measured; ties go to the less measured class); '.' where no sample carries one (no samples, or all outside the model crown's height span)"},
+    "samples": {"type": "integer", "minimum": 0}
+   }
+  },
+  "member_ok": {
+   "type": "object",
+   "required": ["member", "growth_key", "leaf_area_m2", "wood_volume_m3", "shade_m2_el45", "shade_m2_el70", "dbh_cm",
+                "scored", "labels", "envelope", "envelope_cells"],
+   "properties": {
+    "member": {"type": "integer", "minimum": 0},
+    "growth_key": {"type": "string", "description": "the key that seeds the growth model and the leaf texture choice"},
+    "leaf_area_m2": {"type": "number"},
+    "wood_volume_m3": {"type": "number"},
+    "shade_m2_el45": {"type": "number"},
+    "shade_m2_el70": {"type": "number"},
+    "sky_through": {"type": ["number", "null"]},
+    "dbh_cm": {"type": ["number", "null"], "description": "the stem diameter the build was given (at 1.4 m)"},
+    "dbh_clamped": {"type": "boolean"},
+    "dbh_drawn_cm": {"type": "number"},
+    "scored": {"$ref": "#/$defs/scored"},
+    "labels": {"type": "object", "description": "the evidence label each scored quantity received in this member",
+               "additionalProperties": {"$ref": "#/$defs/label"}},
+    "envelope": {
+     "type": "object",
+     "description": "The member's model envelope (stem-base frame: about its own stem, heights above its own stem's ground).",
+     "required": ["crown_base_m", "top_m", "band_m", "bands", "sectors", "centres_m", "radius_m", "class", "stem_xy_m",
+                  "ground_z_m"],
+     "properties": {
+      "crown_base_m": {"type": "number"}, "top_m": {"type": "number"}, "band_m": {"type": "number"},
+      "bands": {"type": "integer"}, "sectors": {"type": "integer"},
+      "centres_m": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
+      "radius_m": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+      "class": {"type": "array", "items": {"type": "string", "pattern": "^[pbm]*$"},
+                "description": "per band from the crown base up, one letter per sector: m measured (own radius from 3 or more returns in a band of 20 or more), b blended (band of fewer than 20 returns, or sector filled by circular interpolation), p profile (fewer than 3 sectors with their own radius)"},
+      "stem_xy_m": {"$ref": "#/$defs/xy"}, "ground_z_m": {"type": "number"}
+     }
+    },
+    "envelope_cells": {
+     "type": "object",
+     "required": ["frame", "band_m", "sectors", "samples_per_m2", "leaf_on", "wood"],
+     "properties": {
+      "frame": {"type": "object", "required": ["stem_xy_m", "ground_z_m"],
+                "properties": {"stem_xy_m": {"$ref": "#/$defs/xy"}, "ground_z_m": {"type": "number"},
+                               "basis": {"type": "string"}}},
+      "band_m": {"type": "number"}, "sectors": {"type": "integer"}, "samples_per_m2": {"type": "number"},
+      "leaf_on": {"$ref": "#/$defs/cells", "description": "leaf cards (at their opaque area) and wood cylinders"},
+      "wood": {"$ref": "#/$defs/cells", "description": "wood cylinders only (for leaf-off truth)"}
+     }
+    },
+    "resample": {"$ref": "#/$defs/resample"}
+   }
+  },
+  "member_failed": {
+   "type": "object",
+   "required": ["member"],
+   "oneOf": [{"required": ["failed"]}, {"required": ["error"]}],
+   "properties": {
+    "member": {"type": "integer", "minimum": 0},
+    "failed": {"type": "string", "description": "arm M: why the member has no tree (e.g. no crown seed within 5 m of the full-data seed)"},
+    "error": {"type": "string", "description": "the build failed"},
+    "resample": {"$ref": "#/$defs/resample"}
+   }
+  },
+  "resample": {
+   "type": "object",
+   "description": "Arm M: what this member drew.",
+   "properties": {
+    "units_drawn": {"type": "integer"}, "returns_drawn": {"type": "integer"}, "crowns_in_buffer": {"type": "integer"},
+    "seed_offset_m": {"type": "number", "description": "distance from the member crown's seed to the full-data seed"},
+    "returns": {"type": "integer", "description": "the member crown's own returns (with repeats)"},
+    "failed": {"type": "string"}
+   }
+  },
+  "scalar_summary": {
+   "type": "object", "required": ["n", "median", "mean", "sd", "bands"],
+   "properties": {"n": {"type": "integer"}, "median": {"type": "number"}, "mean": {"type": "number"},
+                  "sd": {"type": "number"},
+                  "bands": {"type": "object", "required": ["50", "80", "90"],
+                            "additionalProperties": {"$ref": "#/$defs/band"}}}
+  }
+ },
+ "properties": {
+  "schema": {"const": "arborama.tree-uncertainty/2"},
+  "key": {"type": "string"},
+  "arm": {"enum": ["G", "M"]},
+  "run": {
+   "type": "object",
+   "required": ["arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments", "arborama"],
+   "properties": {
+    "arm": {"enum": ["G", "M"]},
+    "members": {"type": "integer", "minimum": 2},
+    "seed": {"type": "integer", "description": "member k's generators are numpy default_rng([seed, crc32(key), k, stream]), stream 0 guessed parts, 1 resampling, 2 surface samples"},
+    "dbh_height_m": {"type": "number"},
+    "trunk_height_m": {"type": "number"},
+    "unit": {"enum": ["pulse", "strip"]},
+    "segments": {"enum": ["own", "given"]},
+    "arborama": {"type": "string"}
+   }
+  },
+  "frame": {"type": "string"},
+  "full_data": {"type": "object", "description": "the full-data crown: stem base x, y, z, seed, CHM height and crown radius"},
+  "latitude_deg": {"type": "number"},
+  "grid_convergence_deg": {"type": "number"},
+  "members_built": {"type": "integer", "minimum": 0},
+  "members_failed": {"type": "integer", "minimum": 0},
+  "members": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/member_ok"}, {"$ref": "#/$defs/member_failed"}]}},
+  "summary": {
+   "type": "object",
+   "properties": {
+    "scored": {
+     "type": "object",
+     "properties": {
+      "trunk_xy_m": {"type": "object", "required": ["n", "centre", "disc_radius_m"],
+                     "properties": {"centre": {"$ref": "#/$defs/xy"},
+                                    "disc_radius_m": {"type": "object", "required": ["50", "80", "90"],
+                                                      "description": "type-6 quantile of the leave-one-out distances"}}}
+     },
+     "additionalProperties": {"$ref": "#/$defs/scalar_summary"}
+    },
+    "dbh_clamped_members": {"type": "object"}
+   }
+  },
+  "spread": {
+   "type": "object",
+   "description": "Each quantity's member spread on its scale (PREREGISTRATION.md, section 6): sd of the value (height, crown base), of its log (DBH, wood volume, shadow) or of log(r + 0.1 m) (crown radius); root mean square distance from the coordinate-wise median (trunk position); mean over cells of the per-cell sd of log(r + 0.1 m) (envelope). null with fewer than 2 members.",
+   "required": ["height_m", "crown_base_m", "crown_radius_m", "trunk_xy_m", "dbh_cm", "wood_volume_5cm_m3",
+                "shadow_day_m2h", "envelope_leaf_on", "envelope_wood"],
+   "additionalProperties": {"type": ["number", "null"]}
+  },
+  "resample": {"type": "object", "description": "arm M: the drawable returns (unit, segments, buffer, counts)"},
+  "varied": {"type": "array", "items": {"type": "string"}},
+  "fixed": {"type": "array", "items": {"type": "string"}}
+ }
+}

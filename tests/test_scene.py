@@ -99,7 +99,7 @@ def test_schemas(synthetic_scene):
 def test_uncertainty(synthetic_scene):
     from arborama import uncertainty
     out = uncertainty.ensemble(synthetic_scene, members=3, workers=2, log=lambda *a: None)
-    docs = [json.loads(f.read_text()) for f in out.glob("*.json")]
+    docs = [json.loads(f.read_text()) for f in out.glob("t*.json")]
     assert len(docs) == 3
     for d in docs:
         assert len(d["members"]) == 3 and not any("error" in m for m in d["members"])

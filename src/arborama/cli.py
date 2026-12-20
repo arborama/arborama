@@ -123,7 +123,9 @@ def cmd_export(a):
 def cmd_uncertainty(a):
     from . import uncertainty
     sc = config.load(a.scene)
-    out = uncertainty.ensemble(sc, members=a.members, limit=a.limit, keys_file=a.keys, workers=a.workers)
+    out = uncertainty.ensemble(sc, members=a.members, limit=a.limit, keys_file=a.keys, workers=a.workers, arm=a.arm,
+                               seed=a.seed, dbh_height_m=a.dbh_height_m, trunk_height_m=a.trunk_height_m,
+                               unit=a.unit, segments=a.segments, surfaces=a.surfaces)
     print(f"written to {out}")
 
 
@@ -183,9 +185,25 @@ def main(argv=None):
     s.add_argument("scene")
     s.add_argument("--format", default="3dtiles,cityjson", help="3dtiles, cityjson or both, comma-separated (default both)")
     s.set_defaults(fn=cmd_export)
-    s = sub.add_parser("uncertainty", help="error bars: rebuild trees N times, varying only their guessed parts")
+    s = sub.add_parser("uncertainty", help="error bars: rebuild trees N times, varying their guessed parts (arm G) "
+                                           "or also resampling their airborne returns (arm M)")
     s.add_argument("scene")
-    s.add_argument("--members", type=int, default=8, help="rebuilds per tree (default 8)")
+    s.add_argument("--arm", default="G", choices=("G", "M"),
+                   help="G: vary the guessed parts only (default, as in 0.1); M: also resample the airborne pulses "
+                        "within 10 m of each crown and rebuild the crown from them")
+    s.add_argument("--members", type=int, default=32, help="rebuilds per tree (default 32)")
+    s.add_argument("--seed", type=int, default=0, help="seed of every member's random draws (default 0)")
+    s.add_argument("--dbh-height-m", type=float, default=1.3,
+                   help="height at which the model stem's diameter is reported in 'scored' (default 1.3)")
+    s.add_argument("--trunk-height-m", type=float, default=1.3,
+                   help="height of the model stem centre reported as the trunk position (default 1.3; 0: stem base)")
+    s.add_argument("--unit", default="pulse", choices=("pulse", "strip"),
+                   help="arm M: resample pulses (default) or whole flight strips (trees seen from 3 or more strips)")
+    s.add_argument("--segments", default="own", choices=("own", "given"),
+                   help="arm M: own (rebuild the segmentation, default) or given (resample the tree's own returns "
+                        "only and skip segmentation)")
+    s.add_argument("--surfaces", action="store_true",
+                   help="also write each member's leaf cards and wood cylinders (surfaces/<key>/mNN.npz)")
     s.add_argument("--limit", type=int, help="only the N tallest trees")
     s.add_argument("--keys", help="file of tree keys: only these trees")
     s.add_argument("--workers", type=int, help="parallel tree builds")

@@ -77,8 +77,10 @@ def stage_surfaces(scene, force=False, log=print):
     st = Stage(scene, "surfaces", [f[0] for f in files], {"cell": cell, "box": box, "veg": veg_classes,
                                                            "keep": keep, "classifier": 2,
                                                            "src_crs": scene.lidar.get("crs")}, force, log)
+    # veg_gps.npy and veg_psid.npy (GPS time and flight strip of each vegetation return, in veg_xyz order) are read
+    # only by arm M of `arborama uncertainty`, which resamples whole pulses or strips
     out = [scene.path("work", n) for n in ("grid.json", "dem.npy", "chm.npy", "bld.npy", "veg_xyz.npy",
-                                            "veg_attr.npy")]
+                                            "veg_attr.npy", "veg_gps.npy", "veg_psid.npy")]
     if st.done():
         return
     st.status(f"reading ground returns from {len(files)} files")
@@ -100,12 +102,14 @@ def stage_surfaces(scene, force=False, log=print):
         st.status(f"vegetation_classes auto: {n} returns in classes 3-5, so "
                   + ("the survey's own classes" if veg_classes else "Arborama's rule"))
     if veg_classes:
-        v = lidar.read_points(files, box, classes=veg_classes, fields=("x", "y", "z", "cls", "rn"), keep=keep)
+        v = lidar.read_points(files, box, classes=veg_classes, fields=("x", "y", "z", "cls", "rn", "gps", "psid"),
+                              keep=keep)
         hag = v["z"] - lidar.bilinear(dem, box[0], box[1], cell, v["x"], v["y"])
         ok = (hag > 0.3) & (hag < 120)
         vegetation = f"the survey's own vegetation classes {list(veg_classes)}"
     else:
-        v = lidar.read_points(files, box, classes=(0, 1), fields=("x", "y", "z", "cls", "rn", "nr"), keep=keep)
+        v = lidar.read_points(files, box, classes=(0, 1), fields=("x", "y", "z", "cls", "rn", "nr", "gps", "psid"),
+                              keep=keep)
         hag = v["z"] - lidar.bilinear(dem, box[0], box[1], cell, v["x"], v["y"])
         bxy = lidar.read_points(files, box, classes=(lidar.BUILDING,), fields=("x", "y"), keep=keep)
         ok = lidar.classify_vegetation(v["x"], v["y"], hag, v["cls"], v["rn"], v["nr"], box,
@@ -122,6 +126,7 @@ def stage_surfaces(scene, force=False, log=print):
     xyz = np.c_[v["x"][ok] - origin[0], v["y"][ok] - origin[1], v["z"][ok] - origin[2]].astype(np.float32)
     attr = np.c_[hag[ok].astype(np.float32), v["cls"][ok].astype(np.float32), v["rn"][ok].astype(np.float32)]
     chm = lidar.canopy_height_model(v["x"][ok], v["y"][ok], hag[ok], box, float(scene.build["chm_cell_m"]))
+    gps, psid = v["gps"][ok].astype(np.float64), v["psid"][ok].astype(np.uint16)
     n_veg = int(ok.sum())
     del v
     st.status("reading building returns")
@@ -133,6 +138,8 @@ def stage_surfaces(scene, force=False, log=print):
     np.save(out[3], bld)
     np.save(out[4], xyz)
     np.save(out[5], attr)
+    np.save(out[6], gps)
+    np.save(out[7], psid)
     area = (box[2] - box[0]) * (box[3] - box[1])
     grid = {"box": box, "cell": cell, "chm_cell": float(scene.build["chm_cell_m"]), "origin": origin,
             "shape": list(dem.shape), "ground_cover_share": round(float(have.mean()), 3),
@@ -209,7 +216,9 @@ def stage_crowns(scene, force=False, log=print):
     xyz = np.load(w / "veg_xyz.npy")
     attr = np.load(w / "veg_attr.npy")
     hag = attr[:, 0]
-    wx, wy = xyz[:, 0] + origin[0], xyz[:, 1] + origin[1]
+    # world coordinates in float64: float32 local values plus an integer origin stay float32 in NumPy 2, which at
+    # national grid coordinates puts returns up to half a metre off and into the wrong cell
+    wx, wy = xyz[:, 0].astype(np.float64) + origin[0], xyz[:, 1].astype(np.float64) + origin[1]
     r, c, ok = lidar.cell_index(wx, wy, box, ccell, lab.shape)
     owner = np.zeros(len(xyz), np.int32)
     owner[ok] = lab[r[ok], c[ok]]
@@ -241,13 +250,14 @@ def stage_crowns(scene, force=False, log=print):
         rr, cc = t["top_rc"]
         x = box[0] + (cc + 0.5) * ccell
         y = box[1] + (rr + 0.5) * ccell
+        seed = [round(x - origin[0], 3), round(y - origin[1], 3)]      # the crown's top in the CHM
         if not (inner[0] <= x <= inner[2] and inner[1] <= y <= inner[3]):
             continue
         z = float(lidar.bilinear(dem, box[0], box[1], grid["cell"], np.array([x]), np.array([y]))[0])
         P = xyz[order[starts[i]:starts[i + 1]]]
         pos_basis = None
         if stem_rule == "centroid" and len(P) >= 30:
-            x, y = float(P[:, 0].mean() + origin[0]), float(P[:, 1].mean() + origin[1])
+            x, y = float(P[:, 0].mean(dtype=np.float64) + origin[0]), float(P[:, 1].mean(dtype=np.float64) + origin[1])
             z = float(lidar.bilinear(dem, box[0], box[1], grid["cell"], np.array([x]), np.array([y]))[0])
             pos_basis = ("centroid of the crown's own airborne returns; the real stem may stand elsewhere under "
                          "the crown")
@@ -260,7 +270,7 @@ def stage_crowns(scene, force=False, log=print):
                        "crown_radius": t["radius_m"], "returns": int(starts[i + 1] - starts[i]),
                        "form": form, "form_basis": fbasis, "photo": col,
                        "photo_colour": col.get("lit_mean_srgb"),
-                       "outline": np.round(ring - [origin[0], origin[1]], 2).tolist(),
+                       "outline": np.round(ring - [origin[0], origin[1]], 2).tolist(), "seed": seed,
                        **({"position_basis": pos_basis} if pos_basis else {})})
     np.save(out[1], lab)
     _write_json(out[0], {"schema": "arborama.crowns/1", "method": crowns_mod.__doc__.strip().split("\n")[0],

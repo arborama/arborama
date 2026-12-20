@@ -1,0 +1,28 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:arborama:schema:uncertainty-spread-gate:1",
+ "title": "spread_gate.json (arborama uncertainty)",
+ "description": "The spread gate of docs/calibration/PREREGISTRATION.md, section 5, over the trees of one run of one arm: a quantity is scored in the arm only if its member spread (on the quantity's scale) is above zero on every tree; otherwise it is zero-width in that arm.",
+ "type": "object",
+ "required": ["arm", "run", "rule", "trees", "quantities"],
+ "properties": {
+  "arm": {"enum": ["G", "M"]},
+  "run": {"type": "object"},
+  "rule": {"type": "string"},
+  "trees": {"type": "array", "items": {"type": "string"}},
+  "quantities": {
+   "type": "object",
+   "required": ["height_m", "crown_base_m", "crown_radius_m", "trunk_xy_m", "dbh_cm", "wood_volume_5cm_m3",
+                "shadow_day_m2h", "envelope_leaf_on", "envelope_wood"],
+   "additionalProperties": {
+    "type": "object",
+    "required": ["scale", "spread", "scored"],
+    "properties": {
+     "scale": {"type": "string"},
+     "spread": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+     "scored": {"type": "boolean"}
+    }
+   }
+  }
+ }
+}

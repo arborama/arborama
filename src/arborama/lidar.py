@@ -108,6 +108,7 @@ def read_points(files, box, classes=None, chunk: int = 4_000_000, fields=("x", "
         with laspy.open(path) as r:
             for ch in r.chunk_iterator(chunk):
                 cls = np.asarray(ch.classification)
+                dims = set(ch.point_format.dimension_names)
                 m = np.isin(cls, classes) if classes is not None else np.ones(len(cls), bool)
                 if hasattr(ch, "withheld"):
                     m &= ~np.asarray(ch.withheld, bool)
@@ -127,7 +128,12 @@ def read_points(files, box, classes=None, chunk: int = 4_000_000, fields=("x", "
                        "cls": lambda: cls[m][k].astype(np.uint8),
                        "rn": lambda: np.asarray(ch.return_number)[m][k].astype(np.uint8),
                        "nr": lambda: np.asarray(ch.number_of_returns)[m][k].astype(np.uint8),
-                       "intensity": lambda: np.asarray(ch.intensity)[m][k].astype(np.uint16)}
+                       "intensity": lambda: np.asarray(ch.intensity)[m][k].astype(np.uint16),
+                       # GPS time (NaN where the point format has none) and point source ID (flight strip):
+                       # arm M of `arborama uncertainty` resamples whole pulses or strips
+                       "gps": lambda: (np.asarray(ch.gps_time, np.float64)[m][k] if "gps_time" in dims
+                                       else np.full(int(k.sum()), np.nan)),
+                       "psid": lambda: np.asarray(ch.point_source_id)[m][k].astype(np.uint16)}
                 for f in fields:
                     parts[f].append(src[f]())
     return {k: (np.concatenate(v) if v else np.zeros(0)) for k, v in parts.items()}
@@ -238,7 +244,12 @@ def max_grid(x, y, v, box, cell, fill=np.nan):
 def canopy_height_model(x, y, hag, box, cell: float = 0.5, close_m: float = 1.0):
     """CHM: the highest vegetation return above ground per cell; single empty cells inside the canopy are filled by
     a grey closing (pits between returns, not real gaps), then a light Gaussian (sigma half a cell) evens the top."""
-    chm = max_grid(x, y, hag, box, cell, fill=0.0)
+    return finish_chm(max_grid(x, y, hag, box, cell, fill=0.0), cell, close_m)
+
+
+def finish_chm(chm, cell: float = 0.5, close_m: float = 1.0):
+    """The canopy height model from a grid of the highest return per cell (0 where empty): canopy_height_model's
+    pit filling and smoothing."""
     chm = np.maximum(chm, 0)
     k = max(1, int(round(close_m / cell)))
     closed = ndimage.grey_closing(chm, size=(k, k))
