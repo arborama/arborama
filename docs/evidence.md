@@ -39,8 +39,11 @@ volume, shade and sky-through:
   member's model: height, crown base, overall crown radius, trunk position (stem centre at `--trunk-height-m`), DBH
   (model stem diameter at `--dbh-height-m`), wood volume of segments of 5 cm or more, and the one-day shadow area at
   the local summer solstice (m² h).
-- `labels`: the evidence label each of those received in that member. In arm M a member's crown base can be
-  estimated in one member and guessed in another (fewer than 40 returns).
+- `labels`: the evidence label each of those received in that member, as section 3 of the pre-registration sets
+  them: height measured, or guessed with fewer than 20 usable returns (more than 0.5 m above the stem's ground);
+  crown base estimated (5th percentile of the returns above 1 m), or guessed (the growth-form default) with fewer
+  than 40 returns; crown radius measured (outline, else the returns' 95th-percentile radius), guessed only with
+  neither. In arm M a label can differ between members.
 - `envelope`: the model envelope's bands and sectors, with a class per band-sector: **measured** (the sector's own
   95th-percentile radius, from 3 or more returns, in a band of 20 or more returns), **blended** (a band of fewer than
   20 returns, blended towards the growth-form profile with weight count / 20, or a sector filled by circular
@@ -52,7 +55,7 @@ volume, shade and sky-through:
   area and wood cylinders, and wood alone), their count, and the class most of them carry.
 
 In arm G height, crown base, crown radius, envelope and position are the tree's own (measured or estimated from its
-returns) and fixed; the spread comes from the guessed parts. In arm M they are estimated afresh in every member from
+returns) and fixed, a guessed trunk lean included; the spread comes from the guessed parts. In arm M they are estimated afresh in every member from
 resampled returns, so their spread includes how much the same estimators move with the returns they are given.
 `spread_gate.json` lists which quantities have a member spread above zero on every tree of the run.
 

@@ -205,7 +205,11 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
     "inventory": "City tree register 2024"}."""
     key = entry["key"]
     seed = seed_of(key)
-    rng = np.random.default_rng(seed)
+    # the guessed trunk lean is drawn from the tree's own key, not the growth model's: `arborama uncertainty` gives
+    # each member a growth key of its own ("tree_key" keeps the tree's), and arm G holds trunk position fixed while
+    # it redraws only the growth-model seed, leaf texture, DBH residual and guessed foliage density
+    # (docs/calibration/PREREGISTRATION.md, section 5)
+    rng = np.random.default_rng(seed_of(entry.get("tree_key") or key))
     src = {"lidar": "airborne LiDAR", "inventory": "inventory record", **(sources or {})}
     lidar = src["lidar"]
     base = np.array([entry["x"], entry["y"], entry["z"]], float)
@@ -232,10 +236,13 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
         B["height"] = _p("measured", f"{lidar}, 99th percentile of the tree's {len(good)} returns "
                                      "above the stem's ground", value=round(H, 2), crown_height_m=entry.get("height"))
     else:
+        # fewer than 20 usable returns: the height is guessed (docs/calibration/PREREGISTRATION.md, section 3:
+        # "measured (guessed if fewer than 20 usable returns)"), whatever stands in for it
         H = float(entry.get("height") or 8.0)
-        B["height"] = _p("measured" if entry.get("height") else "guessed",
-                         "crown height in the canopy height model" if entry.get("height") else
-                         "no height on record: 8 m", value=H)
+        B["height"] = _p("guessed", (f"only {len(good)} usable returns (fewer than 20): the crown's height in the "
+                                     "canopy height model" if entry.get("height") else
+                                     f"only {len(good)} usable returns (fewer than 20) and no height on record: 8 m"),
+                         value=H)
     H = max(H, 2.0)
     # crown radius
     cd = _num(inv.get("crown_diameter_m"))
@@ -245,7 +252,9 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
     elif R:
         B["crown_radius"] = _p("measured", "crown outline area in the canopy height model (circle of equal area)",
                                value=round(R, 2))
-    elif n_pts >= 20:
+    elif n_pts >= 1:
+        # section 3: "CHM crown outline (circle of equal area), else the 95th percentile radius of returns ...
+        # (guessed fallback when there is neither outline nor returns: a quarter of the height)"
         R = float(np.percentile(np.hypot(pts[:, 0], pts[:, 1]), 95))
         B["crown_radius"] = _p("measured", "95th percentile radius of the tree's airborne returns", value=round(R, 2))
     else:
@@ -259,18 +268,24 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
     if ch is not None and 0 < ch <= H:
         cb = H - ch
         B["crown_base"] = _p("measured", f"{src['inventory']}: total height minus crown height", value=round(cb, 2))
-    elif n_pts >= 40:
-        low = good[good[:, 2] >= 1.0]
+    elif n_pts >= 40 and (pts[:, 2] > 1.0).any():
+        # section 3: "5th percentile height of returns above 1 m; growth-form default if fewer than 40 returns",
+        # labelled "estimated, or guessed when returns are sparse". With 40 or more returns the percentile is taken
+        # however few lie above 1 m.
+        low = pts[pts[:, 2] > 1.0]
         lowest = entry.get("crown_base_rule") == "lowest"
-        cb = (float(low[:, 2].min()) if lowest else float(np.percentile(low[:, 2], 5))) if len(low) >= 20 \
-            else gp["crown_base_share"] * H
+        cb = float(low[:, 2].min()) if lowest else float(np.percentile(low[:, 2], 5))
         B["crown_base"] = _p("estimated", ("lowest" if lowest else "5th percentile") +
-                             f" height of the tree's {lidar} returns above 1 m",
+                             f" height of the tree's {len(low)} {lidar} returns above 1 m",
                              value=round(cb, 2))
     else:
+        # fewer than 40 returns (or, with 40 or more, none above 1 m, where no percentile exists): the default
         cb = gp["crown_base_share"] * H
-        B["crown_base"] = _p("guessed", f"default crown base share for {grp} trees ({gp['crown_base_share']:.2f} of "
-                                        f"the height; {gp.get('crown_base_source', 'default')})", value=round(cb, 2))
+        why = (f"only {n_pts} returns (fewer than 40)" if n_pts < 40 else
+               f"none of the tree's {n_pts} returns lies more than 1 m above the stem's ground")
+        B["crown_base"] = _p("guessed", f"{why}: default crown base share for {grp} trees "
+                                        f"({gp['crown_base_share']:.2f} of the height; "
+                                        f"{gp.get('crown_base_source', 'default')})", value=round(cb, 2))
     cb = float(np.clip(cb, 0.3, 0.8 * H))
     # DBH
     dbh_cm = _num(inv.get("dbh_cm"))

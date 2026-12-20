@@ -77,14 +77,17 @@ def stage_surfaces(scene, force=False, log=print):
     st = Stage(scene, "surfaces", [f[0] for f in files], {"cell": cell, "box": box, "veg": veg_classes,
                                                            "keep": keep, "classifier": 2,
                                                            "src_crs": scene.lidar.get("crs")}, force, log)
-    # veg_gps.npy and veg_psid.npy (GPS time and flight strip of each vegetation return, in veg_xyz order) are read
-    # only by arm M of `arborama uncertainty`, which resamples whole pulses or strips
+    # veg_gps.npy and veg_psid.npy (GPS time and flight strip of each vegetation return, in veg_xyz order) and the
+    # other_*.npy arrays (every return in the box that is not a vegetation return: position, class, GPS time and
+    # strip) are read only by `arborama uncertainty`: arm M resamples every pulse near a tree, ground-only pulses
+    # included, and given segments drawn as masks take every return inside the mask
     out = [scene.path("work", n) for n in ("grid.json", "dem.npy", "chm.npy", "bld.npy", "veg_xyz.npy",
-                                            "veg_attr.npy", "veg_gps.npy", "veg_psid.npy")]
+                                            "veg_attr.npy", "veg_gps.npy", "veg_psid.npy", "other_xyz.npy",
+                                            "other_cls.npy", "other_gps.npy", "other_psid.npy")]
     if st.done():
         return
     st.status(f"reading ground returns from {len(files)} files")
-    g = lidar.read_points(files, box, classes=(lidar.GROUND,), fields=("x", "y", "z"), keep=keep)
+    g = lidar.read_points(files, box, classes=(lidar.GROUND,), fields=("x", "y", "z", "gps", "psid"), keep=keep)
     if len(g["x"]) < 1000:
         inside = [f for f in files if not (f[1][2] < box[0] or f[1][0] > box[2] or f[1][3] < box[1] or f[1][1] > box[3])]
         if not inside:
@@ -93,8 +96,15 @@ def stage_surfaces(scene, force=False, log=print):
         raise RuntimeError(f"almost no ground returns (class 2) in the box ({len(g['x'])} from {len(inside)} files): "
                            "is the LiDAR classified?")
     dem, have = lidar.ground_grid(g["x"], g["y"], g["z"], box, cell)
-    del g
     origin = [math.floor(box[0] / 10) * 10, math.floor(box[1] / 10) * 10, math.floor(float(dem.min()))]
+    other = []                     # (xyz local float32, class, GPS time, strip) of every non-vegetation return
+
+    def _other(x, y, z, cls, gps, psid):
+        other.append((np.c_[x - origin[0], y - origin[1], z - origin[2]].astype(np.float32),
+                      np.asarray(cls, np.uint8), np.asarray(gps, np.float64), np.asarray(psid, np.uint16)))
+
+    ground_other = (g["x"], g["y"], g["z"], np.full(len(g["x"]), lidar.GROUND), g["gps"], g["psid"])
+    del g
     st.status("reading vegetation returns")
     if veg_classes == "auto":
         n = len(lidar.read_points(files, box, classes=lidar.VEG, fields=("x",), keep=keep)["x"])
@@ -123,6 +133,11 @@ def stage_surfaces(scene, force=False, log=print):
             "vegetation class, set [lidar] vegetation_classes = [] (Arborama then classifies)" if veg_classes else
             "no vegetation returns in the box: Arborama's rule found no unclassified points above the ground that look "
             "like vegetation (is there any tree in the box?)")
+    veg_read = tuple(veg_classes) if veg_classes else (0, 1)
+    if lidar.GROUND not in veg_read:
+        _other(*ground_other)
+    del ground_other
+    _other(v["x"][~ok], v["y"][~ok], v["z"][~ok], v["cls"][~ok], v["gps"][~ok], v["psid"][~ok])
     xyz = np.c_[v["x"][ok] - origin[0], v["y"][ok] - origin[1], v["z"][ok] - origin[2]].astype(np.float32)
     attr = np.c_[hag[ok].astype(np.float32), v["cls"][ok].astype(np.float32), v["rn"][ok].astype(np.float32)]
     chm = lidar.canopy_height_model(v["x"][ok], v["y"][ok], hag[ok], box, float(scene.build["chm_cell_m"]))
@@ -130,9 +145,19 @@ def stage_surfaces(scene, force=False, log=print):
     n_veg = int(ok.sum())
     del v
     st.status("reading building returns")
-    b = lidar.read_points(files, box, classes=(lidar.BUILDING,), fields=("x", "y", "z"), keep=keep)
+    b = lidar.read_points(files, box, classes=(lidar.BUILDING,), fields=("x", "y", "z", "gps", "psid"), keep=keep)
     bld = lidar.max_grid(b["x"], b["y"], b["z"], box, cell) if len(b["x"]) else np.full(dem.shape, np.nan, np.float32)
     n_bld = int(len(b["x"]))
+    if lidar.BUILDING not in veg_read:
+        _other(b["x"], b["y"], b["z"], np.full(len(b["x"]), lidar.BUILDING), b["gps"], b["psid"])
+    del b
+    st.status("reading the other returns (every class not read above)")
+    rest = [c for c in range(256) if c not in (lidar.GROUND, lidar.BUILDING) + veg_read]
+    o = lidar.read_points(files, box, classes=rest, fields=("x", "y", "z", "cls", "gps", "psid"), keep=keep)
+    _other(o["x"], o["y"], o["z"], o["cls"], o["gps"], o["psid"])
+    del o
+    oxyz, ocls, ogps, opsid = (np.concatenate(a) for a in zip(*other))
+    other.clear()
     np.save(out[1], dem)
     np.save(out[2], chm)
     np.save(out[3], bld)
@@ -140,6 +165,10 @@ def stage_surfaces(scene, force=False, log=print):
     np.save(out[5], attr)
     np.save(out[6], gps)
     np.save(out[7], psid)
+    np.save(out[8], oxyz)
+    np.save(out[9], ocls)
+    np.save(out[10], ogps)
+    np.save(out[11], opsid)
     area = (box[2] - box[0]) * (box[3] - box[1])
     grid = {"box": box, "cell": cell, "chm_cell": float(scene.build["chm_cell_m"]), "origin": origin,
             "shape": list(dem.shape), "ground_cover_share": round(float(have.mean()), 3),
@@ -202,6 +231,9 @@ def stage_crowns(scene, force=False, log=print):
     prm["stem_rule"] = stem_rule
     merge = float(scene.build.get("crown_merge_drop_m", 0.0))   # > 0: join crowns split by a rough canopy model
     prm["crown_merge_drop_m"] = merge
+    # 2: world coordinates in float64 (Arborama 0.2). Part of the stage's key, so a scene built with 0.1, whose
+    # crowns were assigned in float32, rebuilds its crowns (and, through crowns.json, its trees)
+    prm["world_xy"] = 2
     st = Stage(scene, "crowns", ins, prm, force, log)
     out = [w / "crowns.json", w / "crown_labels.npy", w / "crown_xyz.npy", w / "crown_starts.npy"]
     if st.done():

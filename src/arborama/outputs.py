@@ -210,8 +210,9 @@ def roof_mesh(have, roof, ground, x0, y0, cell):
 def stage_buildings(scene, force=False, log=print, min_area_m2: float = 12.0, cell_out: float = 1.0):
     from .trees import gltf
     w = scene.path("work", "x").parent
+    # "colour_xy": 2, the photo-colour lookup in float64 (Arborama 0.2); part of the key, so 0.1 scenes rebuild
     st = Stage(scene, "buildings", [w / "bld.npy", w / "dem.npy", w / "ortho.tif"],
-               {"min_area": min_area_m2, "cell": cell_out}, force, log)
+               {"min_area": min_area_m2, "cell": cell_out, "colour_xy": 2}, force, log)
     out_dir = scene.path("out", "buildings", "x").parent
     if st.done():
         return
@@ -255,8 +256,11 @@ def stage_buildings(scene, force=False, log=print, min_area_m2: float = 12.0, ce
                          "colour": "measured", "colour_basis": "orthophoto colour under each roof corner (walls: a "
                          "lighter copy of the roof colour, guessed)"}}
     if len(T):
-        orr = np.clip(((V[:, 1] + origin[1] - obox[1]) / ocell).astype(int), 0, rgb.shape[0] - 1)
-        occ = np.clip(((V[:, 0] + origin[0] - obox[0]) / ocell).astype(int), 0, rgb.shape[1] - 1)
+        # world coordinates in float64: V is float32, and float32 plus an integer origin stays float32 in NumPy 2,
+        # which at national grid coordinates puts a corner up to half a metre off and on the wrong photo pixel
+        vx, vy = V[:, 0].astype(np.float64) + origin[0], V[:, 1].astype(np.float64) + origin[1]
+        orr = np.clip(((vy - obox[1]) / ocell).astype(int), 0, rgb.shape[0] - 1)
+        occ = np.clip(((vx - obox[0]) / ocell).astype(int), 0, rgb.shape[1] - 1)
         C = ndimage.uniform_filter(rgb.astype(np.float32), size=(5, 5, 1))[orr, occ] / 255
         C[kind == 1] = np.clip(C[kind == 1] * 0.85 + 0.08, 0, 1)
         np.savez_compressed(out_dir / "buildings.npz", verts=V, tris=T, colors=C.astype(np.float16))

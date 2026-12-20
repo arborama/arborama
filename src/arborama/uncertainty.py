@@ -9,8 +9,9 @@ with a wide spread for single trees (Jucker et al. 2017 report a residual spread
 trees). Each member draws the guessed parts afresh.
 
 Arm M (guessed parts and measurement noise). Each member also resamples the airborne returns around the tree (every
-pulse within 10 m of the crown outline, with replacement, a pulse's returns together) and rebuilds the local canopy
-height model, crown outline, seed and segmentation from them (arborama.resample); height, crown base, crown radius,
+pulse within 10 m of the crown outline, ground-only pulses included, with replacement, a pulse's returns together)
+and rebuilds the local canopy height model, crown outline, seed and segmentation from them (arborama.resample; with
+given segments, only the segment's pulses, and no segmentation); height, crown base, crown radius,
 envelope and trunk position are then estimated afresh from the member's own returns, and the stem diameter follows
 from the member's height and crown diameter plus the allometry residual. Arm M is defined in
 docs/calibration/PREREGISTRATION.md, section 5.
@@ -39,7 +40,8 @@ stream number: 0 guessed parts, 1 resampling, 2 surface samples), so a member is
 and M draw the same guessed parts for the same member. The growth model's seed is the tree key plus "~k" (plus the
 seed when it is not 0).
 
-Writes <data>/out/uncertainty/<key>.json (arm G) or <data>/out/uncertainty/M/<key>.json (arm M), schema
+Writes <data>/out/uncertainty/<key>.json (arm G) or <data>/out/uncertainty/M/<key>.json (arm M), in given/ below
+them with --segments given, schema
 arborama.tree-uncertainty/2 (schemas/tree-uncertainty-2.schema.json), a summary.csv and spread_gate.json beside
 them. Bands use the Weibull plotting-position quantile (Hyndman and Fan 1996, type 6). The spread shows what the
 varied parts can change; whether it covers the real tree at the stated rate is what the calibration study tests.
@@ -170,6 +172,7 @@ def member(entry, P, allom, sources, tint_ref, lib, k: int, rng, *, opts: dict |
     from .trees import procedural
     e = dict(entry)
     e["key"] = growth_key(entry["key"], k, (opts or {}).get("seed", 0))   # growth model and leaf layout
+    e["tree_key"] = entry["key"]          # the guessed trunk lean stays the tree's own (section 5: arm G holds it)
     atl = [r for r in lib.get("leaves", []) if ("conifer" if entry["form"] == "conifer" else "broadleaf")
            in r.get("forms", []) and (lib.get("built", {}).get(r["id"]) or {}).get("path")]
     e["atlas"] = library.atlas_for(lib, None, entry["form"], e["key"]) if atl else entry.get("atlas")
@@ -302,8 +305,18 @@ def summarise(rows) -> dict:
                 out[q] = {"n": len(sc), **trunk_bands([r["scored"][q] for r in sc])}
                 continue
             v = np.array([r["scored"][q] for r in sc], float)
+            failed = 0
+            if SCALE[q] == "log":
+                # "a member value of 0 or less counts as a failed member" (PREREGISTRATION.md, section 6)
+                failed = int((v <= 0).sum())
+                v = v[v > 0]
+            if not len(v):
+                out[q] = {"n": 0, "failed_members": failed}
+                continue
             out[q] = {"n": int(len(v)), "median": round(float(np.median(v)), 6), "mean": round(float(v.mean()), 6),
                       "sd": round(float(v.std(ddof=1)) if len(v) > 1 else 0.0, 6), "bands": _bands(v)}
+            if failed:
+                out[q]["failed_members"] = failed
         summ["scored"] = out
     n_clamped = sum(1 for r in good if r.get("dbh_clamped"))
     if n_clamped:
@@ -319,26 +332,36 @@ VARIED = {
           "stem diameter (allometry residual, individual trees)", "foliage density where guessed"],
     "M": ["branching and leaf layout (growth-model seed)", "leaf texture",
           "stem diameter (allometry residual, individual trees)", "foliage density where guessed",
-          "airborne returns: every pulse within 10 m of the crown outline resampled with replacement (strip variant: "
-          "whole flight strips)", "canopy height model, crown outline, crown seed and segmentation rebuilt from them",
+          "airborne returns: every pulse within 10 m of the crown outline, ground-only pulses included, resampled "
+          "with replacement (strip variant: whole flight strips; given segments: the segment's pulses only)",
+          "canopy height model, crown outline, crown seed and segmentation rebuilt from them (given segments: no "
+          "segmentation)",
           "height, crown base, crown radius, envelope and trunk position estimated from the member's returns"],
 }
 FIXED = {
-    "G": ["height", "spread", "crown base", "envelope (the tree's own returns)", "position"],
-    "M": ["ground model", "growth-form guess", "crown-top photo colour"],
+    "G": ["height", "spread", "crown base", "envelope (the tree's own returns)",
+          "position (stem and guessed trunk lean)"],
+    "M": ["ground model (the full-data build's; section 5 does not list it among the parts a member rebuilds)",
+          "growth-form guess", "crown-top photo colour", "guessed trunk lean (the tree's own draw)"],
 }
 
 
 def _one(job):
     from . import build, library, resample
     entry, allom, sources, tint_ref, run, opts, out = job
-    i = entry["id"]
-    P = np.asarray(build._W["xyz"][build._W["starts"][i]:build._W["starts"][i + 1]], float)
     lib = library.load()
     key, seed, arm = entry["key"], run["seed"], run["arm"]
     ctx = None
-    if arm == "M":
-        ctx = resample.context(entry, build._W, run["crown_params"], unit=run["unit"], segments=run["segments"])
+    if run["segments"] == "given":
+        seg = resample.load_given(Path(run["given_dir"]) / f"{key}.npz", build._W["work"])
+        P = seg.xyz[~seg.ground_ret]
+        if arm == "M":
+            ctx = resample.given_context(seg, entry, build._W["work"]["grid"], run["crown_params"], unit=run["unit"])
+    else:
+        i = entry["id"]
+        P = np.asarray(build._W["xyz"][build._W["starts"][i]:build._W["starts"][i + 1]], float)
+        if arm == "M":
+            ctx = resample.context(entry, build._W["work"], run["crown_params"], unit=run["unit"])
     rows = []
     for k in range(run["members"]):
         g = np.random.default_rng(member_seed(seed, key, k, STREAM_GUESSED))
@@ -369,31 +392,30 @@ def _one(job):
            "members_failed": sum(1 for r in rows if "error" in r or "failed" in r),
            "members": rows, "summary": summ, "spread": spreads([r for r in rows if "scored" in r]),
            "varied": VARIED[arm], "fixed": FIXED[arm]}
+    if entry.get("given_segment"):
+        doc["given_segment"] = entry["given_segment"]
     if ctx is not None:
         doc["resample"] = {"unit": ctx.unit_name, "segments": run["segments"], **ctx.info}
     Path(out, f"{key}.json").write_text(json.dumps(doc, indent=1))
     return key, summ
 
 
+RUN_KEYS = ("arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments", "surfaces",
+            "crown_params", "crown_base_rule", "allometry", "library", "inputs")
+
+
 def run_record(run: dict) -> dict:
+    """Everything that changes a tree's output: a tree already written with the same record is skipped. "inputs"
+    fingerprints the scene's work files a member reads (and the given segments), so a rebuilt scene runs again."""
     from . import __version__
-    return {k: run[k] for k in ("arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments")} | \
-        {"arborama": __version__}
+    return {k: run[k] for k in RUN_KEYS if k in run} | {"arborama": __version__}
 
 
-def _init_worker(scene_root, data_dir, arm):
-    from . import build
+def _init_worker(scene_root, data_dir, arm, segments="own"):
+    from . import build, resample
     build._init_worker(scene_root, data_dir)
-    if arm == "M":
-        w = build._W["scene"].path("work", "x").parent
-        W = build._W
-        W["veg_xyz"] = np.load(w / "veg_xyz.npy", mmap_mode="r")
-        W["veg_hag"] = np.load(w / "veg_attr.npy", mmap_mode="r")[:, 0]
-        W["veg_gps"] = np.load(w / "veg_gps.npy", mmap_mode="r")
-        W["veg_psid"] = np.load(w / "veg_psid.npy", mmap_mode="r")
-        W["crown_labels"] = np.load(w / "crown_labels.npy", mmap_mode="r")
-        W["dem"] = np.load(w / "dem.npy")
-        W["grid"] = json.loads((w / "grid.json").read_text())
+    if arm == "M" or segments == "given":
+        build._W["work"] = resample.work_arrays(build._W["scene"].path("work", "x").parent)
 
 
 def out_dir(scene, arm: str = "G") -> Path:
@@ -403,31 +425,52 @@ def out_dir(scene, arm: str = "G") -> Path:
 
 def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str | None = None,
              workers: int | None = None, log=print, arm: str = "G", seed: int = 0, dbh_height_m: float = 1.3,
-             trunk_height_m: float = 1.3, unit: str = "pulse", segments: str = "own", surfaces: bool = False):
+             trunk_height_m: float = 1.3, unit: str = "pulse", segments: str = "own", surfaces: bool = False,
+             given: str | None = None):
     from concurrent.futures import ProcessPoolExecutor, as_completed
     from pyproj import Transformer
-    from . import build, library, outputs
+    from . import build, library, outputs, resample, stages
     from .trees import allometry
     arm = arm.upper()
     if arm not in ("G", "M"):
         raise ValueError(f"--arm {arm}: G (guessed parts only) or M (guessed parts and resampled returns)")
     if unit not in ("pulse", "strip") or segments not in ("own", "given"):
         raise ValueError("--unit is pulse or strip; --segments is own or given")
-    if arm == "G" and (unit != "pulse" or segments != "own"):
-        raise ValueError("--unit and --segments apply to arm M only")
+    if arm == "G" and unit != "pulse":
+        raise ValueError("--unit applies to arm M only")
+    if (segments == "given") != bool(given):
+        raise ValueError("--segments given needs --given FOLDER (one <key>.npz a tree), and --given needs "
+                         "--segments given")
     if members < 2:
         raise ValueError("--members needs 2 or more")
     w = scene.path("work", "x").parent
     cj = json.loads((w / "crowns.json").read_text())
     crowns, origin = cj["crowns"], cj["origin"]
-    if arm == "M":
-        missing = [n for n in ("veg_gps.npy", "veg_psid.npy", "crown_labels.npy") if not (w / n).exists()]
+    if arm == "M" or segments == "given":
+        missing = resample.missing_work(w)
         if missing:
-            raise RuntimeError(f"arm M needs {', '.join(missing)}, which builds before Arborama 0.2 do not write: "
-                               f"run `arborama build {scene.root} --stage surfaces,crowns --force` first")
-        if scene.build.get("stem_rule", "top") != "top" and crowns and "seed" not in crowns[0]:
+            raise RuntimeError(f"arm M and given segments need {', '.join(missing)}, which builds before Arborama "
+                               f"0.2 do not write: run `arborama build {scene.root} --stage surfaces,crowns --force` "
+                               "first")
+        if arm == "M" and scene.build.get("stem_rule", "top") != "top" and crowns and "seed" not in crowns[0]:
             raise RuntimeError("arm M needs each crown's seed in crowns.json: run "
                                f"`arborama build {scene.root} --stage crowns --force` first")
+    crown_params = {"min_tree_height_m": scene.build["min_tree_height_m"],
+                    "min_crown_area_m2": scene.build["min_crown_area_m2"],
+                    "crown_merge_drop_m": float(scene.build.get("crown_merge_drop_m", 0.0)),
+                    "stem_rule": scene.build.get("stem_rule", "top")}
+    inputs = {n: stages.file_hash(w / n) for n in ("grid.json", "dem.npy", "crowns.json", "crown_xyz.npy",
+                                                   "crown_starts.npy", "crown_labels.npy", "veg_xyz.npy",
+                                                   "veg_gps.npy", "veg_psid.npy", "other_xyz.npy", "other_gps.npy",
+                                                   "other_psid.npy", "other_cls.npy") if (w / n).exists()}
+    if segments == "given":
+        files = resample.given_files(given)
+        inputs["given_segments"] = resample.given_fingerprint(files)
+        W = resample.work_arrays(w)
+        crowns = []
+        for f in files:
+            e, _ = resample.given_entry(resample.load_given(f, W), W["grid"], crown_params)
+            crowns.append(e)
     if keys_file:
         txt = Path(keys_file).read_text()
         want = set(json.loads(txt)) if txt.lstrip().startswith("[") else set(txt.split())
@@ -437,13 +480,14 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
     lib = library.load()
     allom = allometry.params(scene.build.get("allometry", "global"))
     sources = build.scene_sources(scene)
-    out = out_dir(scene, arm)
+    out = out_dir(scene, arm) if segments == "own" else out_dir(scene, arm) / "given"
+    out.mkdir(parents=True, exist_ok=True)
     run = {"arm": arm, "members": int(members), "seed": int(seed), "dbh_height_m": float(dbh_height_m),
            "trunk_height_m": float(trunk_height_m), "unit": unit, "segments": segments, "surfaces": bool(surfaces),
-           "crown_params": {"min_tree_height_m": scene.build["min_tree_height_m"],
-                            "min_crown_area_m2": scene.build["min_crown_area_m2"],
-                            "crown_merge_drop_m": float(scene.build.get("crown_merge_drop_m", 0.0)),
-                            "stem_rule": scene.build.get("stem_rule", "top")}}
+           "crown_params": crown_params, "crown_base_rule": scene.build.get("crown_base_rule", "p5"),
+           "allometry": scene.build.get("allometry", "global"), "library": lib.get("version"), "inputs": inputs}
+    if given:
+        run["given_dir"] = str(Path(given).resolve())
     to_ll = Transformer.from_crs(scene.crs, "EPSG:4326", always_xy=True)
     lon0, lat0 = scene.centre_lonlat()
     conv = outputs.grid_convergence(scene.crs, lon0, lat0)
@@ -470,7 +514,8 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
     log(f"[uncertainty] arm {arm}: {len(todo)} trees x {members} members")
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=workers or int(scene.build.get("workers") or 4), initializer=_init_worker,
-                             initargs=(str(scene.root), str(scene.data_dir) if scene.data_dir else None, arm)) as ex:
+                             initargs=(str(scene.root), str(scene.data_dir) if scene.data_dir else None, arm,
+                                       segments)) as ex:
         futs = [ex.submit(_one, j) for j in todo]
         for n, f in enumerate(as_completed(futs), 1):
             f.result()
@@ -492,7 +537,7 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
                     if sq == "trunk_xy_m":
                         row.update({"scored_trunk_x": ss["centre"][0], "scored_trunk_y": ss["centre"][1],
                                     "scored_trunk_r90": ss["disc_radius_m"]["90"]})
-                    else:
+                    elif ss.get("n"):
                         row.update({f"scored_{sq}_median": ss["median"], f"scored_{sq}_lo90": ss["bands"]["90"][0],
                                     f"scored_{sq}_hi90": ss["bands"]["90"][1]})
                 continue

@@ -125,7 +125,7 @@ def cmd_uncertainty(a):
     sc = config.load(a.scene)
     out = uncertainty.ensemble(sc, members=a.members, limit=a.limit, keys_file=a.keys, workers=a.workers, arm=a.arm,
                                seed=a.seed, dbh_height_m=a.dbh_height_m, trunk_height_m=a.trunk_height_m,
-                               unit=a.unit, segments=a.segments, surfaces=a.surfaces)
+                               unit=a.unit, segments=a.segments, surfaces=a.surfaces, given=a.given)
     print(f"written to {out}")
 
 
@@ -200,8 +200,12 @@ def main(argv=None):
     s.add_argument("--unit", default="pulse", choices=("pulse", "strip"),
                    help="arm M: resample pulses (default) or whole flight strips (trees seen from 3 or more strips)")
     s.add_argument("--segments", default="own", choices=("own", "given"),
-                   help="arm M: own (rebuild the segmentation, default) or given (resample the tree's own returns "
-                        "only and skip segmentation)")
+                   help="own (the scene's crowns; arm M rebuilds the segmentation, default) or given (trees from "
+                        "supplied segments, --given; arm M resamples only the segment's pulses and skips "
+                        "segmentation)")
+    s.add_argument("--given", metavar="FOLDER",
+                   help="with --segments given: a folder of given segments, one <key>.npz a tree (the tree's points, "
+                        "or a mask over the scene's returns; see docs/options.md)")
     s.add_argument("--surfaces", action="store_true",
                    help="also write each member's leaf cards and wood cylinders (surfaces/<key>/mNN.npz)")
     s.add_argument("--limit", type=int, help="only the N tallest trees")

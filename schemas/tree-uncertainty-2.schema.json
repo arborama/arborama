@@ -104,15 +104,18 @@
    "description": "Arm M: what this member drew.",
    "properties": {
     "units_drawn": {"type": "integer"}, "returns_drawn": {"type": "integer"}, "crowns_in_buffer": {"type": "integer"},
+    "vegetation_returns_drawn": {"type": "integer", "description": "own segments: the drawn vegetation returns (the rest reached only the ground or other surfaces)"},
     "seed_offset_m": {"type": "number", "description": "distance from the member crown's seed to the full-data seed"},
-    "returns": {"type": "integer", "description": "the member crown's own returns (with repeats)"},
+    "returns": {"type": "integer", "description": "the member crown's own returns (with repeats); given segments: the drawn returns of the tree"},
     "failed": {"type": "string"}
    }
   },
   "scalar_summary": {
-   "type": "object", "required": ["n", "median", "mean", "sd", "bands"],
+   "type": "object", "required": ["n"],
+   "if": {"properties": {"n": {"minimum": 1}}}, "then": {"required": ["n", "median", "mean", "sd", "bands"]},
    "properties": {"n": {"type": "integer"}, "median": {"type": "number"}, "mean": {"type": "number"},
                   "sd": {"type": "number"},
+                  "failed_members": {"type": "integer", "minimum": 0, "description": "log-scale quantities (DBH, wood volume, shadow): members whose value is 0 or less; they count as failed (PREREGISTRATION.md, section 6) and are left out of n and the bands"},
                   "bands": {"type": "object", "required": ["50", "80", "90"],
                             "additionalProperties": {"$ref": "#/$defs/band"}}}
   }
@@ -123,7 +126,9 @@
   "arm": {"enum": ["G", "M"]},
   "run": {
    "type": "object",
-   "required": ["arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments", "arborama"],
+   "description": "Everything that changes a tree's output: a later run skips a tree already written with the same record.",
+   "required": ["arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments", "surfaces",
+                "crown_params", "crown_base_rule", "inputs", "arborama"],
    "properties": {
     "arm": {"enum": ["G", "M"]},
     "members": {"type": "integer", "minimum": 2},
@@ -132,6 +137,13 @@
     "trunk_height_m": {"type": "number"},
     "unit": {"enum": ["pulse", "strip"]},
     "segments": {"enum": ["own", "given"]},
+    "surfaces": {"type": "boolean", "description": "each member's leaf cards and wood cylinders were written (surfaces/<key>/mNN.npz)"},
+    "crown_params": {"type": "object", "description": "the scene's crown settings (min_tree_height_m, min_crown_area_m2, crown_merge_drop_m, stem_rule)"},
+    "crown_base_rule": {"enum": ["p5", "lowest"]},
+    "allometry": {"type": "string"},
+    "library": {"type": ["string", "null"], "description": "the texture library's version"},
+    "inputs": {"type": "object", "additionalProperties": {"type": "string"},
+               "description": "fingerprints (size, time, first and last MB) of the scene's work files a member reads, and of the given segments"},
     "arborama": {"type": "string"}
    }
   },
@@ -166,6 +178,7 @@
    "additionalProperties": {"type": ["number", "null"]}
   },
   "resample": {"type": "object", "description": "arm M: the drawable returns (unit, segments, buffer, counts)"},
+  "given_segment": {"type": "object", "description": "--segments given: the segment file (name, sha256), its form (points or mask), where its ground comes from and its return counts"},
   "varied": {"type": "array", "items": {"type": "string"}},
   "fixed": {"type": "array", "items": {"type": "string"}}
  }

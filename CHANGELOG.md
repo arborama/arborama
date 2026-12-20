@@ -8,9 +8,13 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   10 m of the crown outline, with replacement, a pulse's returns together; returns without a GPS time one by one),
   rebuilds the local canopy height model, crown outline, seed and segmentation from them, and takes the crown whose
   seed is nearest the full-data seed (none within 5 m: the member fails). Height, crown base, crown radius, envelope
-  and trunk position are then estimated from the member's own returns. `--unit strip` resamples whole flight strips
-  instead; `--segments given` resamples the tree's own returns only and skips segmentation. Arm G (`--arm G`, the
-  default) varies the guessed parts only, as in 0.1.
+  and trunk position are then estimated from the member's own returns. Pulses that reached only the ground (or any
+  other surface) are drawn too, so the number of vegetation pulses in a member is random; the ground model stays the
+  full-data build's. `--unit strip` resamples whole flight strips instead. Arm G (`--arm G`, the default) varies the
+  guessed parts only, as in 0.1.
+- Given segments: `--segments given --given FOLDER` builds each tree from a supplied segment (`<key>.npz`: the tree's
+  points with optional provider ground, or a polygon or raster mask over the scene's returns; docs/options.md). Arm M
+  resamples only the segment's pulses and skips segmentation: no 1 m return floor, 2 m canopy floor or 5 m seed rule.
 - Every member records the study's quantities (`scored`: height, crown base, crown radius, trunk position at
   `--trunk-height-m`, DBH at `--dbh-height-m` (default 1.3 m), wood volume of segments of 5 cm or more, one-day
   shadow area at the summer solstice), their evidence labels, the model envelope with a class per band-sector
@@ -23,15 +27,32 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   reproduced on its own and both arms draw the same guessed parts for the same member. Draws therefore differ from
   0.1's.
 - `arborama uncertainty` builds with the scene's `crown_base_rule`, as `arborama build` does (0.1 used the default).
+- A tree is skipped only when its file was written with the same run record, which now holds every option that
+  changes the output (`--surfaces` included), the scene's crown settings, `crown_base_rule`, `allometry`, the texture
+  library's version and fingerprints of the scene's work files. Before, adding `--surfaces` to a finished run wrote
+  no surfaces.
+- Evidence labels and rules now follow section 3 of the pre-registration (fixes under its section 9, rule 4): a
+  height from fewer than 20 usable returns is guessed (was measured when the canopy height model gave it); the crown
+  base is the 5th percentile of the returns above 1 m whenever a tree has 40 or more returns (0.1 used the
+  growth-form default, labelled estimated, when fewer than 20 of them were above 1 m), and the default, guessed,
+  only with fewer than 40; with no outline the crown radius is the returns' 95th-percentile radius from any number
+  of returns (was 20 or more).
+- A guessed trunk lean is drawn from the tree's own key, so the members of `arborama uncertainty` share it and arm G
+  holds trunk position fixed (0.1 redrew it with each member's growth seed). A normal build draws as before.
+- Log-scale quantities (DBH, wood volume, shadow area): summary bands leave out members of 0 or less and count them
+  (`failed_members`), as section 6 of the pre-registration counts them failed.
 - 32 members by default (was 8). Summary bands use the Weibull plotting-position quantile (type 6), including the
   existing 5th and 95th percentiles; scored quantities get central 50%, 80% and 90% bands, trunk position a disc from
   leave-one-out distances.
 - The surfaces stage keeps each vegetation return's GPS time and point source ID (`work/veg_gps.npy`,
-  `work/veg_psid.npy`), and `crowns.json` each crown's seed. Arm M on a scene built with 0.1 asks for
+  `work/veg_psid.npy`) and every other return in the box with its class (`work/other_*.npy`), and `crowns.json`
+  each crown's seed. Arm M on a scene built with 0.1 asks for
   `arborama build <scene> --stage surfaces,crowns --force`.
 - Fix: the crowns stage computed world coordinates in single precision (NumPy 2 keeps float32 when an integer origin
   is added), so at national grid coordinates some returns near a cell edge went to the wrong cell or crown. They are
-  now computed in double precision; a rebuilt crowns stage can assign a few edge returns differently.
+  now computed in double precision; a rebuilt crowns stage can assign a few edge returns differently. The crowns
+  stage's key changes with the fix, so a scene built with 0.1 rebuilds its crowns (and trees) on the next build.
+- Fix: the same single-precision error in the buildings stage's roof photo-colour lookup; its key changes too.
 
 ## 0.1.1 (20 December 2026)
 
