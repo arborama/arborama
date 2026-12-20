@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arborama"
-version = "0.1.0"
+version = "0.1.1"
 description = "3D outdoor scenes from open airborne LiDAR and orthophotos, every tree grown inside its own LiDAR returns, every part labelled measured, estimated or guessed"
 readme = "README.md"
 license = "MIT"

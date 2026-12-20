@@ -5,7 +5,7 @@
 bl_info = {
     "name": "Arborama scene",
     "author": "Tim Welch",
-    "version": (0, 1, 0),
+    "version": (0, 1, 1),
     "blender": (4, 2, 0),
     "location": "File > Import > Arborama scene (manifest.json)",
     "description": "Terrain, buildings and every tree of an Arborama scene, with evidence labels",

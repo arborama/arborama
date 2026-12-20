@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.1 (20 December 2026)
+
+Fixes from a test by new users building scenes in New Zealand, the United States, the Netherlands and England.
+
+- 3D Tiles heights: `arborama export` switches PROJ's network on through pyproj (setting `PROJ_NETWORK` inside the
+  program came too late), so the geoid grid is applied without any setting; if the grid cannot be applied it stops
+  and writes no tileset rather than one placed tens of metres off. Each provider has a height datum (linz NZVD2016,
+  ahn NAP, uk_ea ODN, usgs NAVD88, denmark DVR90), written by `init`; with none, export warns.
+- `arborama init` writes each provider's real defaults (dataset, vegetation classes, height datum), a `files` block
+  for the photo where there is no open one (uk_ea, denmark), and a `[render] when` in midsummer for the hemisphere.
+  A key set to `""` now counts as unset. `fetch` checks `scene.toml` before downloading anything.
+- `arborama find --bbox` lists the LINZ surveys (from OpenTopography's catalogue: name, DOI, dates, height datum),
+  LINZ elevation collections and aerial photos for a place, or the 3DEP projects for `usgs`. For linz, `init` and
+  `fetch` look up the survey's `stac` path, DOI and datum, so the credit names the survey's licensor; both warn when
+  they cannot. docs/providers.md explains finding datasets by hand.
+- usgs: NAIP photos come from the Microsoft Planetary Computer (anonymous token, only the scene's window read);
+  TNM Access returned none. LiDAR uses the newest 3DEP project unless `[lidar] project` names one; `init` sets the
+  box's NAD83(2011) UTM zone and `vegetation_classes = "auto"`.
+- Vegetation classes default to the provider's (none for AHN), with a clear error when the box has no vegetation
+  returns; the crown colour step no longer fails on empty input.
+- LAZ files whose coordinate system is only a name in their GeoTIFF text (many 3DEP tiles) are read; a file with
+  no readable CRS that misses the box stops with its name and bounds and asks for `[lidar] crs`.
+- uk_ea streams the LAZ out of the zip (not into memory), deletes the zip (`keep_zip` keeps it) and credits the
+  product and survey year.
+- Credits: the 3D Tiles `asset.extras` and the CityJSON file list the textures, and the tileset lists the PROJ grids
+  that placed it (NZGeoid2016: LINZ, CC BY 4.0).
+- CityJSON: `translate` at the data's lower corner, and the root `+arborama` property declared as an Extension
+  (`schemas/arborama.ext.json`).
+- Tree models: tangents for normal-mapped meshes (the 3D Tiles validator's tangent-space warnings).
+- Uncertainty: allometry draws held at the 5 cm or 3 m stem limit are marked (`dbh_clamped`) and counted; the
+  build's own evidence records a clamped stem diameter.
+- The viewer and `arborama render` start at the scene's `[render] when`, else early afternoon in midsummer.
+- Progress lines show as they happen when output goes to a file; build stops (no LiDAR, no vegetation, the geoid)
+  are one-line errors (`ARBORAMA_DEBUG=1` shows the traceback).
+- README: the quick start's worker count and memory per worker, and `ARBORAMA_LIBRARY` for the texture cache.
+
 ## 0.1.0 (20 December 2026)
 
 - Providers: LINZ (New Zealand) and local files; experimental USGS 3DEP, AHN, Environment Agency, Denmark.
