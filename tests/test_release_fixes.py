@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import io
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -288,27 +289,34 @@ def _tree_inputs(scene):
         build.scene_sources(scene), lib
 
 
-def test_make_spec_records_a_clamped_dbh(synthetic_scene, monkeypatch):
+def test_make_spec_keeps_an_allometric_dbh_and_limits_a_recorded_one(synthetic_scene, monkeypatch):
+    """An allometric stem diameter is built as estimated (no 5 cm to 3 m hold); a recorded one outside that range is
+    taken as a recording error: the stem is built at the limit, the record stays the value, the evidence says so."""
     from arborama.trees import allometry, procedural
     c, P, allom, sources, _ = _tree_inputs(synthetic_scene)
     monkeypatch.setattr(allometry, "dbh_cm", lambda *a, **kw: 500.0)
     spec = procedural.make_spec(c, P, None, allom, sources=sources)
-    assert spec.dbh == 3.0 and spec.basis["dbh"]["clamped_from_m"] == 5.0 and "3 m" in spec.basis["dbh"]["basis"]
+    assert spec.dbh == 5.0 and spec.estimates["dbh"] == 5.0 and "built_value" not in spec.basis["dbh"]
+    spec = procedural.make_spec(c, P, {"dbh_cm": 500.0}, allom, sources=sources)
+    assert spec.dbh == 3.0 and spec.basis["dbh"]["value"] == 5.0 and spec.basis["dbh"]["built_value"] == 3.0
+    assert "recording error" in spec.basis["dbh"]["built_limit"]
 
 
-def test_uncertainty_records_clamped_draws(synthetic_scene):
+def test_uncertainty_does_not_truncate_large_draws(synthetic_scene, monkeypatch):
     from arborama import uncertainty
+    from arborama.trees import allometry
     c, P, allom, sources, lib = _tree_inputs(synthetic_scene)
+    monkeypatch.setattr(allometry, "dbh_cm", lambda *a, **kw: 100.0)
 
-    class Rng:                                   # a draw far out in the allometry's tail
+    class Rng:                                   # a draw in the allometry's upper tail: 1 m x exp(1.2) = 3.32 m
         def normal(self, mu, sd):
-            return 8.0
+            return 1.2
 
         def uniform(self, a, b):
             return (a + b) / 2
 
     r = uncertainty.member(c, P, allom, sources, None, lib, 0, Rng())
-    assert r["dbh_clamped"] is True and r["dbh_drawn_cm"] > 300 and r["dbh_cm"] <= 300.5
+    assert "dbh_clamped" not in r and r["dbh_cm"] == pytest.approx(100 * math.exp(1.2), abs=0.06)
 
 
 # ------------------------------------------------------------------ render time and output

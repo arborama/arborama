@@ -32,8 +32,10 @@ Each member reports (all on the model it built):
   envelope_cells    the envelope scoring operator about the full-data stem: leaf cards and wood ('leaf_on') and wood
                     only ('wood'), sampled at 400 points per m^2
 
-A drawn stem diameter outside 5 cm to 3 m is held at the limit (as the build does); such members carry
-"dbh_clamped": true and the summary counts them in "dbh_clamped_members".
+The scored height, crown base and crown radius are the estimators' own values (procedural.Spec.estimates), not the
+values the geometry is built with where a physical limit applies (procedural.GEOMETRY_LIMITS; the build's evidence
+records each such limit). The stem diameter draw is the allometric estimate times exp(N(0, s)), s = 0.45 for single
+trees, with no truncation (PREREGISTRATION.md, section 5); the stem is built at the drawn diameter, whatever it is.
 
 Every random draw comes from numpy generators seeded by (--seed, the tree key's CRC-32, the member's number, a
 stream number: 0 guessed parts, 1 resampling, 2 surface samples), so a member is reproduced on its own and arms G
@@ -130,8 +132,9 @@ def scored(spec, parts: dict, base, opts: dict, ref: dict, rng) -> dict:
     multi = spec.stems > 1
     txy, _ = Q.stem_at(sk.pos, sk.parent, r, opts["trunk_height_m"], multi)
     _, dbh = Q.stem_at(sk.pos, sk.parent, r, opts["dbh_height_m"], multi)
-    out = {"height_m": _r6(spec.height), "crown_base_m": _r6(spec.crown_base),
-           "crown_radius_m": _r6(spec.crown_radius),
+    est = spec.estimates          # the section 3 estimators, before the geometry's limits
+    out = {"height_m": _r6(est["height"]), "crown_base_m": _r6(est["crown_base"]),
+           "crown_radius_m": _r6(est["crown_radius"]),
            "trunk_xy_m": [_r6(base[0] + txy[0]), _r6(base[1] + txy[1])],
            "dbh_cm": _r6(dbh * 100), "wood_volume_5cm_m3": _r6(Q.wood_volume_over(sk.pos, sk.parent, r, 0.05)),
            "shadow_day_m2h": _r6(Q.shadow_day(cards, opaque, sk.pos, sk.parent, r, opts["lat_deg"],
@@ -164,6 +167,12 @@ def scored(spec, parts: dict, base, opts: dict, ref: dict, rng) -> dict:
     return {"scored": out, "labels": labels, "envelope": envelope, "envelope_cells": cells}
 
 
+def draw_dbh(estimate_m: float, s: float, rng) -> float:
+    """One member's stem diameter: the allometric estimate times exp(N(0, s)) (s in log units; 0.45 for single
+    trees, Jucker et al. 2017; PREREGISTRATION.md, section 5). No truncation."""
+    return float(estimate_m * math.exp(rng.normal(0, s)))
+
+
 def member(entry, P, allom, sources, tint_ref, lib, k: int, rng, *, opts: dict | None = None,
            ref: dict | None = None, sample_rng=None) -> dict:
     """One member of one tree: draw the guessed parts (rng), build, measure. entry and P are the crown and its
@@ -178,12 +187,10 @@ def member(entry, P, allom, sources, tint_ref, lib, k: int, rng, *, opts: dict |
     e["atlas"] = library.atlas_for(lib, None, entry["form"], e["key"]) if atl else entry.get("atlas")
     spec = procedural.make_spec(e, P, None, allom, tint_ref=tint_ref, sources=sources,
                                 outline_world=np.asarray(entry["outline"]) if entry.get("outline") else None)
-    clamped = None
     if spec.basis["dbh"]["status"] != "measured":
         s_trees = (allom.get(procedural.allometry.group_of(spec.form)) or {}).get("s_trees", 0.45)
-        raw = spec.dbh * math.exp(rng.normal(0, s_trees))
-        clamped = not 0.05 <= raw <= 3.0
-        spec.dbh = float(np.clip(raw, 0.05, 3.0))
+        spec.dbh = draw_dbh(spec.estimates["dbh"], s_trees, rng)
+        spec.estimates["dbh"] = spec.dbh
     if spec.basis["transparency"]["status"] == "guessed":
         spec.transparency = float(rng.uniform(0.15, 0.35))
     parts = {}
@@ -191,10 +198,11 @@ def member(entry, P, allom, sources, tint_ref, lib, k: int, rng, *, opts: dict |
     try:
         st = procedural.build_tree(spec, tmp, log=lambda *a: None, render_debug=False, parts=parts)
         out = {"member": int(k), "growth_key": e["key"], **measures(parts, st)}
-        if clamped is not None:
-            out["dbh_clamped"] = bool(clamped)
-        if clamped:
-            out["dbh_drawn_cm"] = round(raw * 100, 1)
+        built = {q: spec.basis[p]["built_value"] for q, p in (("height_m", "height"), ("crown_base_m", "crown_base"),
+                                                              ("crown_radius_m", "crown_radius"))
+                 if "built_value" in spec.basis[p]}
+        if built:                       # the geometry used a limited value; the scored value is the estimate
+            out["geometry_limits"] = built
         if opts is not None:
             out.update(scored(spec, parts, (entry["x"], entry["y"], entry["z"]), {**opts, "k": k}, ref or entry,
                               sample_rng or np.random.default_rng(0)))
@@ -318,10 +326,12 @@ def summarise(rows) -> dict:
             if failed:
                 out[q]["failed_members"] = failed
         summ["scored"] = out
-    n_clamped = sum(1 for r in good if r.get("dbh_clamped"))
-    if n_clamped:
-        summ["dbh_clamped_members"] = {"n": n_clamped, "of": len(good),
-                                       "note": "stem diameter draws outside 5 cm to 3 m were held at the limit"}
+    n_limited = sum(1 for r in good if r.get("geometry_limits"))
+    if n_limited:
+        summ["geometry_limited_members"] = {
+            "n": n_limited, "of": len(good),
+            "note": "members whose geometry was built with a limited height, crown base or crown radius "
+                    "(arborama.trees.procedural.GEOMETRY_LIMITS); their scored values are the estimates"}
     return summ
 
 
@@ -404,11 +414,31 @@ RUN_KEYS = ("arm", "members", "seed", "dbh_height_m", "trunk_height_m", "unit", 
             "crown_params", "crown_base_rule", "allometry", "library", "inputs")
 
 
+_SRC_HASH = None
+
+
+def source_hash() -> str:
+    """sha256 of Arborama's own source (every file of the arborama package but caches, by relative path and
+    content), so outputs written by other code under the same version number are not taken as current."""
+    global _SRC_HASH
+    if _SRC_HASH is None:
+        import hashlib
+        root = Path(__file__).resolve().parent
+        h = hashlib.sha256()
+        for f in sorted(root.rglob("*")):
+            if f.is_file() and "__pycache__" not in f.parts and f.suffix not in (".pyc", ".pyo"):
+                h.update(f.relative_to(root).as_posix().encode() + b"\0")
+                h.update(f.read_bytes() + b"\0")
+        _SRC_HASH = h.hexdigest()
+    return _SRC_HASH
+
+
 def run_record(run: dict) -> dict:
     """Everything that changes a tree's output: a tree already written with the same record is skipped. "inputs"
-    fingerprints the scene's work files a member reads (and the given segments), so a rebuilt scene runs again."""
+    fingerprints the scene's work files a member reads (and the given segments), so a rebuilt scene runs again;
+    "arborama" is the version plus a hash of the package source, so changed code runs again too."""
     from . import __version__
-    return {k: run[k] for k in RUN_KEYS if k in run} | {"arborama": __version__}
+    return {k: run[k] for k in RUN_KEYS if k in run} | {"arborama": f"{__version__}+src.{source_hash()[:16]}"}
 
 
 def _init_worker(scene_root, data_dir, arm, segments="own"):
@@ -461,8 +491,9 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
                     "stem_rule": scene.build.get("stem_rule", "top")}
     inputs = {n: stages.file_hash(w / n) for n in ("grid.json", "dem.npy", "crowns.json", "crown_xyz.npy",
                                                    "crown_starts.npy", "crown_labels.npy", "veg_xyz.npy",
-                                                   "veg_gps.npy", "veg_psid.npy", "other_xyz.npy", "other_gps.npy",
-                                                   "other_psid.npy", "other_cls.npy") if (w / n).exists()}
+                                                   "veg_attr.npy", "veg_gps.npy", "veg_psid.npy", "other_xyz.npy",
+                                                   "other_gps.npy", "other_psid.npy", "other_cls.npy")
+              if (w / n).exists()}
     if segments == "given":
         files = resample.given_files(given)
         inputs["given_segments"] = resample.given_fingerprint(files)
@@ -541,7 +572,7 @@ def ensemble(scene, members: int = 32, limit: int | None = None, keys_file: str 
                         row.update({f"scored_{sq}_median": ss["median"], f"scored_{sq}_lo90": ss["bands"]["90"][0],
                                     f"scored_{sq}_hi90": ss["bands"]["90"][1]})
                 continue
-            if "mean" not in s:                 # dbh_clamped_members: a count, not a quantity
+            if "mean" not in s:                 # geometry_limited_members: a count, not a quantity
                 row[q] = s.get("n")
                 continue
             row.update({f"{q}_mean": s["mean"], f"{q}_p5": s["p5"], f"{q}_p95": s["p95"], f"{q}_cv": s["cv"]})

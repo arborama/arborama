@@ -182,6 +182,10 @@ class Spec:
     inventory: dict = field(default_factory=dict)
     sources: dict = field(default_factory=dict)
     atlas_meta: dict = field(default_factory=dict)
+    # the estimators' own values (height, crown_base, crown_radius in m, dbh in m), before the geometry's limits:
+    # height, crown_base and crown_radius above are the values the geometry is built with (GEOMETRY_LIMITS), which
+    # differ from these only where a limit applies (each such part's evidence carries built_value and built_limit)
+    estimates: dict = field(default_factory=dict)
 
 
 def _num(v):
@@ -194,6 +198,24 @@ def _num(v):
 
 def _p(status, basis, **kw):
     return {"status": status, "basis": basis, **kw}
+
+
+# The geometry's physical limits. The envelope, growth model and stem need a tree at least 2 m tall, a crown at
+# least 0.6 m in radius and a crown base between 0.3 m and 0.8 of the height; a stem diameter from an inventory record
+# outside 5 cm to 3 m is taken as a recording error. These limits shape the built model only: the estimate stays
+# the part's evidence value (and the value `arborama uncertainty` scores, docs/calibration/PREREGISTRATION.md,
+# section 3), and the evidence records the built value and why. A stem diameter from allometry has no limit: the
+# pipe model builds a stem of any diameter, and the scored DBH is read from that stem.
+GEOMETRY_LIMITS = {"height_min_m": 2.0, "crown_radius_min_m": 0.6, "crown_base_min_m": 0.3,
+                   "crown_base_max_share": 0.8, "inventory_dbh_m": (0.05, 3.0)}
+
+
+def _built(B: dict, part: str, est: float, built: float, why: str) -> float:
+    """Record in the part's evidence that the geometry is built with a limited value (the estimate stays 'value')."""
+    if abs(built - est) > 1e-12:
+        B[part]["built_value"] = round(float(built), 3)
+        B[part]["built_limit"] = why
+    return float(built)
 
 
 def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict, out_root: str | None = None,
@@ -243,7 +265,6 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
                                      "canopy height model" if entry.get("height") else
                                      f"only {len(good)} usable returns (fewer than 20) and no height on record: 8 m"),
                          value=H)
-    H = max(H, 2.0)
     # crown radius
     cd = _num(inv.get("crown_diameter_m"))
     R = cd / 2 if cd else _num(entry.get("crown_radius"))
@@ -260,7 +281,7 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
     else:
         R = 0.25 * H
         B["crown_radius"] = _p("guessed", "a quarter of the height", value=round(R, 2))
-    R = float(max(R, 0.6))
+    R = float(R)
     grp = allometry.group_of(form)
     gp = allom.get(grp) or allometry.DEFAULTS[grp]
     # crown base
@@ -286,20 +307,35 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
         B["crown_base"] = _p("guessed", f"{why}: default crown base share for {grp} trees "
                                         f"({gp['crown_base_share']:.2f} of the height; "
                                         f"{gp.get('crown_base_source', 'default')})", value=round(cb, 2))
-    cb = float(np.clip(cb, 0.3, 0.8 * H))
+    cb = float(cb)
     # DBH
     dbh_cm = _num(inv.get("dbh_cm"))
     if dbh_cm:
         dbh = dbh_cm / 100
         B["dbh"] = _p("measured", f"{src['inventory']}: DBH", value=dbh)
     else:
+        # from the estimated height and crown diameter (section 5: "DBH follows from the member's height and crown
+        # diameter"), not from the geometry's limited values
         dbh = allometry.dbh_cm(allom, form, H, 2 * R) / 100
         B["dbh"] = _p("estimated", f"allometry D = a (H x CD)^b exp(s^2/2), {gp.get('source')}",
                       value=round(dbh, 3), group=grp)
-    if not 0.05 <= dbh <= 3.0:            # outside 5 cm to 3 m: held at the limit, and the evidence says so
-        B["dbh"]["clamped_from_m"] = round(float(dbh), 3)
-        B["dbh"]["basis"] += f"; held to {'5 cm' if dbh < 0.05 else '3 m'} (the model's limit)"
-    dbh = float(np.clip(dbh, 0.05, 3.0))
+    dbh = float(dbh)
+    est = {"height": float(H), "crown_base": cb, "crown_radius": R, "dbh": dbh}
+    # the geometry's limits (GEOMETRY_LIMITS): the built values; the estimates above stay the evidence values
+    L = GEOMETRY_LIMITS
+    H = _built(B, "height", H, max(H, L["height_min_m"]),
+               f"the geometry needs a tree at least {L['height_min_m']:g} m tall; the estimate is the value")
+    R = _built(B, "crown_radius", R, max(R, L["crown_radius_min_m"]),
+               f"the geometry needs a crown radius of at least {L['crown_radius_min_m']:g} m; "
+               "the estimate is the value")
+    cb = _built(B, "crown_base", cb, float(np.clip(cb, L["crown_base_min_m"], L["crown_base_max_share"] * H)),
+                f"the geometry needs a crown base between {L['crown_base_min_m']:g} m and "
+                f"{L['crown_base_max_share']:g} of the built height ({H:.2f} m); the estimate is the value")
+    if B["dbh"]["status"] == "measured":
+        lo, hi = L["inventory_dbh_m"]
+        dbh = _built(B, "dbh", dbh, float(np.clip(dbh, lo, hi)),
+                     f"a recorded stem diameter outside {lo * 100:g} cm to {hi:g} m is taken as a recording error: "
+                     f"the stem is built at the limit")
     # trunk height to the first fork
     th = _num(inv.get("trunk_height_m"))
     if th:
@@ -380,7 +416,7 @@ def make_spec(entry: dict, pts_world: np.ndarray, inv: dict | None, allom: dict,
                 atlas_evidence=atlas.get("texture_evidence") or atlas.get("evidence", "guessed"),
                 atlas_colour_evidence=atlas.get("colour_evidence") or atlas.get("evidence", "guessed"),
                 atlas_basis=atlas.get("basis", ""),
-                height_air=h_air, stretch=stretch, inventory=inv, sources=src, atlas_meta=dict(atlas))
+                height_air=h_air, stretch=stretch, inventory=inv, sources=src, atlas_meta=dict(atlas), estimates=est)
 
 
 def arch_for(spec: Spec) -> tuple[str, dict]:

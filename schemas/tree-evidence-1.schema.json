@@ -8,7 +8,10 @@
  "$defs": {
   "label": {"enum": ["measured", "estimated", "guessed"]},
   "part": {"type": "object", "required": ["status", "basis"],
-           "properties": {"status": {"$ref": "#/$defs/label"}, "basis": {"type": "string"}}}
+           "properties": {"status": {"$ref": "#/$defs/label"}, "basis": {"type": "string"},
+                          "value": {"description": "the estimate (or record) this part rests on"},
+                          "built_value": {"type": "number", "description": "present when the geometry was built with a limited value instead of 'value'"},
+                          "built_limit": {"type": "string", "description": "which physical limit of the geometry applied, and why"}}}
  },
  "properties": {
   "schema": {"const": "arborama.tree-evidence/1"},

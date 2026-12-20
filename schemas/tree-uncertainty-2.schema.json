@@ -53,8 +53,8 @@
     "shade_m2_el70": {"type": "number"},
     "sky_through": {"type": ["number", "null"]},
     "dbh_cm": {"type": ["number", "null"], "description": "the stem diameter the build was given (at 1.4 m)"},
-    "dbh_clamped": {"type": "boolean"},
-    "dbh_drawn_cm": {"type": "number"},
+    "geometry_limits": {"type": "object", "additionalProperties": {"type": "number"},
+                        "description": "scored quantities the geometry was built with at a limited value, and that value (procedural.GEOMETRY_LIMITS); the scored value stays the estimate"},
     "scored": {"$ref": "#/$defs/scored"},
     "labels": {"type": "object", "description": "the evidence label each scored quantity received in this member",
                "additionalProperties": {"$ref": "#/$defs/label"}},
@@ -144,7 +144,7 @@
     "library": {"type": ["string", "null"], "description": "the texture library's version"},
     "inputs": {"type": "object", "additionalProperties": {"type": "string"},
                "description": "fingerprints (size, time, first and last MB) of the scene's work files a member reads, and of the given segments"},
-    "arborama": {"type": "string"}
+    "arborama": {"type": "string", "description": "the version plus '+src.' and the first 16 hex digits of the sha256 of the package source"}
    }
   },
   "frame": {"type": "string"},
@@ -167,7 +167,7 @@
      },
      "additionalProperties": {"$ref": "#/$defs/scalar_summary"}
     },
-    "dbh_clamped_members": {"type": "object"}
+    "geometry_limited_members": {"type": "object"}
    }
   },
   "spread": {

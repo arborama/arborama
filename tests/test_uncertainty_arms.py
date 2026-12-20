@@ -529,4 +529,5 @@ def test_surfaces_and_scene_inputs_are_part_of_the_skip_key(synthetic_scene):
     assert sorted(p.name for p in sdir.glob("*.npz")) == ["m00.npz", "m01.npz"]
     doc = json.loads((uncertainty.out_dir(synthetic_scene, "G") / f"{c['key']}.json").read_text())
     assert doc["run"]["surfaces"] is True and doc["run"]["crown_params"]["stem_rule"] == "top"
-    assert {"crowns.json", "crown_xyz.npy", "dem.npy"} <= set(doc["run"]["inputs"])
+    assert {"crowns.json", "crown_xyz.npy", "dem.npy", "veg_attr.npy"} <= set(doc["run"]["inputs"])
+    assert doc["run"]["arborama"] == uncertainty.run_record({})["arborama"]

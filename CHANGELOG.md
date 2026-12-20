@@ -41,6 +41,22 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   holds trunk position fixed (0.1 redrew it with each member's growth seed). A normal build draws as before.
 - Log-scale quantities (DBH, wood volume, shadow area): summary bands leave out members of 0 or less and count them
   (`failed_members`), as section 6 of the pre-registration counts them failed.
+- The scored height, crown base and crown radius are the section 3 estimators' own values (`Spec.estimates`), and
+  each part's evidence `value` is that estimate (fix under section 9, rule 4). The geometry still needs a tree at
+  least 2 m tall, a crown radius of at least 0.6 m and a crown base between 0.3 m and 0.8 of the height
+  (`procedural.GEOMETRY_LIMITS`); where one of these applies, the model is built at the limit and the part's
+  evidence records `built_value` and `built_limit`, and an uncertainty member records `geometry_limits`. Before,
+  the limited value was scored: a 99th percentile height of 1.74 m scored 2.0 m, a 0.34 m radius 0.6 m, and a crown
+  base at the 5th percentile of a dense top layer was cut to 0.8 of the height.
+- DBH from allometry now follows from the estimated height and crown diameter, not the limited ones, and has no
+  limit: each member's draw is the estimate times exp(N(0, 0.45)) with no truncation (section 5), and the stem is
+  built at the drawn diameter (`uncertainty.draw_dbh`). Before, draws were held to 5 cm to 3 m (about 15% of draws
+  at an 8 cm estimate). `dbh_clamped`, `dbh_drawn_cm` and `dbh_clamped_members` are gone. A stem diameter from an
+  inventory record outside 5 cm to 3 m is still taken as a recording error and built at the limit, with the record
+  as the evidence value.
+- The run record's `arborama` field is the version plus a hash of the package source (`0.2.0.dev0+src.<16 hex>`),
+  so outputs from older code under the same version run again, and `inputs` fingerprints `work/veg_attr.npy` (the
+  heights above ground arm M reads) too.
 - 32 members by default (was 8). Summary bands use the Weibull plotting-position quantile (type 6), including the
   existing 5th and 95th percentiles; scored quantities get central 50%, 80% and 90% bands, trunk position a disc from
   leave-one-out distances.
