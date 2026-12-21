@@ -193,3 +193,39 @@ strip runs, diagnostics, scripts, environment locks and failure logs.
 Its compressed SHA-256 is
 `075a2174fa29f7659985e4e5032bd8d76ddbf01c5e91b074d264e2dbc4489ed0`.
 Keep it separate from a public release. No held-out trees were built.
+
+### Repeat at 0.23 mrad
+
+The [input addendum](A0_DEVELOPMENT.md) at 63ef6c6 records the scanner
+identification and nominal divergence found after the initial proxy run.
+We repeated both primary arms using 0.23 mrad. The two flight records
+for each tree agreed after removing the different scanner hash. All input
+meshes matched by hash. Random seeds are paired, although the pulses
+and noise draws can differ once a beam hits a different set of surfaces.
+
+| Tree | Returns/m² | M height median and 90% interval (m) | Stem error / radius (m) |
+| --- | ---: | ---: | ---: |
+| 927e | 15.272 | 25.986 [25.799, 26.329] | 0.611 / 0.560 |
+| 416a | 15.283 | 19.077 [18.688, 19.546] | 2.347 / 2.618 |
+| 1390b | 15.121 | 13.540 [13.437, 13.667] | 3.018 / 0.869 |
+| 1179 | 15.141 | 20.115 [19.988, 20.434] | 3.038 / 0.622 |
+| 727 | 15.104 | 18.212 [18.056, 18.322] | 2.034 / 0.486 |
+
+All 320 members built. Using the original code for comparability meant
+one cold pine atlas writer needed a restart. The first attempt to score
+stopped on the pending tree. Two later checks on all ten outputs agreed.
+G again had positive spread on five quantities and M on all nine. The
+reference inclusion pattern was unchanged for every tree. The median
+height error across five M medians changed from −0.389 to −0.405 m.
+Median stem distance changed from 2.177 to 2.347 m. A narrower beam
+alone did not address either systematic difference on these trees.
+
+The repeats share reference trees. They do not double the sample size.
+The flight geometry remains a simplification and the contractual
+relative accuracy still needs checking. A useful next development
+diagnostic is to separate estimator bias from pulse variability using
+independent simulated flights per tree. Keep the registered primary
+estimator, interval and scoring definitions unchanged.
+
+SHA-256 of the separate sensitivity archive is
+`9c390d10a84cbb318b7a7858684b2ed6dff167c7a8e8123b2101488df0edfd41`.
