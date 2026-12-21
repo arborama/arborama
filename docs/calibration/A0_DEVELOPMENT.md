@@ -54,3 +54,34 @@ Scanner SHA-256 for `linz_mid.xml` is `7fe1590713237ca117c5fdb186f5240c39706258e
     scanAngleEffectiveMax_deg="20" scanFreqMin_Hz="20" scanFreqMax_Hz="300" maxNOR="7"/>
 </document>
 ```
+
+## Addendum before the second run, 21 December 2026 NZDT
+
+[Woolpert's Auckland Part 1 report, p. 5](https://object.cloud.sdsc.edu/v1/AUTH_opentopography/www/metadata/NZ24_Auckland_metadata.pdf#page=5)
+identifies TerrainMapper2 unit 527 on all seven listed flights.
+[Leica's TerrainMapper-2 specifications, p. 2](https://leica-geosystems.com/-/media/files/leicageosystems/products/datasheets/leica%20terrainmapper-2-ds.ashx?hash=734AAE55A85FF67D2A43AB1F38FFEF4C&la=en#page=2)
+give nominal 0.23 mrad divergence at 1/e², up to 2 MHz depending on
+height, up to 300 scan lines/s and an oblique pattern. The sensor is
+now identified. The report does not certify the exact pulse rate,
+beam shape, scan trajectory or strip error used by this proxy.
+
+Repeat the same five development flights with only the divergence
+changed from 0.25 to 0.23 mrad. Use the same source archive, trees,
+mesh, scanner settings otherwise, noise and ensemble seeds, and both
+32-member primary arms. Recheck the spread gate and the same four
+reference diagnostics. The whole-strip secondary is retained on the
+initial configuration only. This comparison was planned after the
+initial results. Keep both sets. An oblique survey is still approximated
+by rotating scan lines. No held-out cases or A0 freeze are involved.
+
+Sensitivity scanner SHA-256 is `80c806959b6677aa3f895b44a38dce7a7fc5829f008719499308154b560d426d`.
+
+```xml
+<?xml version="1.0"?>
+<document>
+  <scanner id="linz_dev" name="LINZ-mid development proxy" optics="rotating"
+    accuracy_m="0" beamDivergence_rad="0.00023" pulseFreqs_Hz="1500000"
+    pulseLength_ns="4" rangeMin_m="100" scanAngleMax_deg="20"
+    scanAngleEffectiveMax_deg="20" scanFreqMin_Hz="20" scanFreqMax_Hz="300" maxNOR="7"/>
+</document>
+```
