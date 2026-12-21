@@ -93,3 +93,103 @@ This work uses the [Calders et al. Wytham data](https://doi.org/10.5281/zenodo.7
 with [LeafGen v1.0.0](https://doi.org/10.5281/zenodo.15518679). No
 confirmatory model was built. No simulation, arm spread verdict, release
 tag or A0 filing follows from these development results.
+
+## LINZ-mid development simulation and uncertainty, 21 December 2026
+
+**The five-tree development run completed.** The primary resampling arm
+had non-zero spread for all nine quantities. Its nominal 90% intervals
+missed the reference height of all five trees. This is a reason to
+investigate sensitivity to the height estimator. It provides no
+confirmatory coverage estimate.
+
+### Inputs and audit
+
+[The development input annex](A0_DEVELOPMENT.md) was committed at
+61a9f5a before tracing. The five simulations used the same validated
+F1 trees above with explicit two-sided leaves. The scanner is a proxy.
+The relative accuracy fallback and sensor match still need confirmation
+for the final A0 settings. Each tree had one crown and exactly three
+strips. No match or member was excluded. The LAS check reconstructed
+the return groups by GPS time, checked return order and strip membership
+and verified the combined ground and vegetation pulse times after import.
+All ten primary member files passed the paired spread checker twice.
+The second output was byte identical.
+
+| Tree | Returns/m² | Tree hits | Pulses | Multiple-return pulses | Seed to foot (m) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 927e | 15.300 | 1,189 | 54,170 | 398 | 1.06 |
+| 416a | 15.331 | 1,212 | 54,349 | 474 | 2.26 |
+| 1390b | 15.164 | 488 | 54,277 | 247 | 4.14 |
+| 1179 | 15.149 | 492 | 54,185 | 208 | 3.26 |
+| 727 | 15.114 | 638 | 54,003 | 259 | 1.77 |
+
+The runs used the dedicated Nectar instance, Ubuntu 24.04.5 LTS,
+16 vCPUs, Python 3.12.15, HELIOS++ 2.2.2 as a separate process and
+the Arborama source from 7c61f2a. The recorded implementation identifier
+is `0.2.0.dev0+src.0e9bcceb49971690`. The initial XML loader required an
+explicit declaration. Three workers collided while creating a shared
+fallback atlas before any of their members ran. They restarted with
+the existing complete atlas and identical inputs. The separate cache
+fix at 5ad9b93 was tested after this issue and was not substituted into
+the benchmark. No scoring rules changed.
+
+### Section 5 spread check
+
+Each column used 32 members on each of five trees. The whole-strip
+column is a separate sensitivity run. All 480 builds succeeded. Entries
+show the minimum and maximum spread over the five trees on the registered
+scales. A zero in G means point error only. Trunk spread is RMS distance
+from the coordinate-wise median. Envelope spread averages cell SDs.
+
+| Quantity and scale | G | M, pulse | M, strip |
+| --- | ---: | ---: | ---: |
+| Height, m | 0 | 0.065–0.199 | 0.047–0.216 |
+| Crown base, m | 0 | 0.480–2.568 | 0.425–4.439 |
+| Crown radius, log(r + 0.1 m) | 0 | 0.011–0.173 | 0.012–0.277 |
+| Trunk position, m | 0 | 0.320–1.335 | 0.217–1.350 |
+| DBH, log | 0.458 | 0.452–0.527 | 0.458–0.479 |
+| Wood volume ≥5 cm, log | 0.932–1.007 | 0.943–1.264 | 0.946–1.062 |
+| Shadow, log | 0.019–0.064 | 0.071–0.239 | 0.083–0.448 |
+| Leaf-on envelope, log(r + 0.1 m) | 0.267–0.398 | 0.613–0.805 | 0.581–0.890 |
+| Wood envelope, log(r + 0.1 m) | 0.339–0.436 | 0.693–0.839 | 0.587–0.907 |
+
+The scenes all have key t00001 and the same ensemble seed. This gives
+the same multiplicative residual draws for log DBH in G. The trees have
+distinct reference IDs and inputs. Whole strips gave smaller height
+spread on four trees and larger crown-base spread on four. With just
+three strips, the bootstrap has few distinct combinations.
+
+### Reference diagnostics
+
+The following checks use primary M, type-6 intervals and the leave-one-out
+trunk disc from section 6. The reference top includes leaf vertices and
+the upper extent of the capped wood cylinders. The stem cylinder crossing
+1.3 m was unique in each tree. The last column gives the distance of the
+reference stem from the ensemble centre and the radius of the 90% disc.
+
+| Tree | Top (m) | Highest simulated hit before added noise (m) | Crown p99 (m) | M median and 90% interval (m) | Stem error / radius (m) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 927e | 26.863 | 26.656 | 26.143 | 26.125 [25.783, 26.300] | 0.884 / 0.599 |
+| 416a | 19.811 | 19.698 | 18.996 | 18.961 [18.781, 19.404] | 2.177 / 2.268 |
+| 1390b | 13.727 | 13.682 | 13.535 | 13.520 [13.389, 13.608] | 3.446 / 0.603 |
+| 1179 | 20.519 | 20.418 | 20.104 | 20.131 [20.047, 20.325] | 2.806 / 0.904 |
+| 727 | 18.576 | 18.479 | 18.200 | 18.193 [18.084, 18.358] | 1.672 / 0.441 |
+
+The highest traced returns were 0.045–0.207 m below the reference
+tops. The 99th percentile of the ground-normalised returns was another
+source of downward displacement. Computing it across all usable tree
+hits instead of those assigned to the crown changed it by under 5 mm.
+Pulse resampling measures variability around the observed crown and
+does little about a systematic gap to the reference maximum. Similarly,
+a stable crown top can be horizontally distant from the stem. Only
+416a's disc included the stem. The DBH and wood volume intervals
+included their respective QSM references in all five examples.
+These four reference checks are developmental. Neither tuning to these
+cases nor a change to the registered estimator follows from them.
+
+The private reproducibility bundle includes the source archive, scanner,
+flight XML, per-file hashes, LAS, scene inputs, raw and paired outputs,
+strip runs, diagnostics, scripts, environment locks and failure logs.
+Its compressed SHA-256 is
+`075a2174fa29f7659985e4e5032bd8d76ddbf01c5e91b074d264e2dbc4489ed0`.
+Keep it separate from a public release. No held-out trees were built.
