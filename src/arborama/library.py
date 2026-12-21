@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -47,9 +48,14 @@ def _drawn(kind: str, colour) -> dict:
     p = cache_dir() / f"drawn_{kind}.png"
     if not p.exists():
         a = drawn_atlas.draw_atlas(kind, colour, seed=7)
-        tmp = p.with_suffix(".partial.png")
-        Image.fromarray(a, "RGBA").save(tmp, optimize=True)
-        os.replace(tmp, p)
+        # Different scenes can initialise the same atlas concurrently.
+        with tempfile.NamedTemporaryFile(dir=p.parent, suffix=".png", delete=False) as f:
+            tmp = Path(f.name)
+        try:
+            Image.fromarray(a).save(tmp, optimize=True)
+            os.replace(tmp, p)
+        finally:
+            tmp.unlink(missing_ok=True)
     return {"path": str(p), "id": f"drawn_{kind}", "texture_evidence": "guessed", "colour_evidence": "guessed",
             "basis": f"drawn {drawn_atlas.TYPES[kind]['label']} leaf texture (Arborama, CC0)",
             "licence": "CC0-1.0", "source": "Arborama drawn_atlas"}
