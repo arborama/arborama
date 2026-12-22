@@ -135,3 +135,38 @@ def test_the_christchurch_sample(tmp_path, monkeypatch):
     assert sum(t["in_sample"] == "1" for t in T) == 500 and all(float(t["height_m"]) >= 5 and int(t["id"]) % 7 for t in s)
     tall = [t for t in T if float(t["height_m"]) >= 5 and int(t["id"]) % 7 and t["survey_accurate"] == "1"]
     assert tall and all(t["scored"] == "1" for t in tall) and len(s) == d["counts"]["scored"] >= 500
+
+
+def test_treeml_clouds_are_turned_thinned_and_read_in_blocks():
+    import hashlib
+
+    import treeml_clouds as tc
+    from pyproj import Transformer
+    from arborama.quantities import voxel_thin
+    g = np.random.default_rng(0)
+    p = g.uniform(-3, 3, (5000, 3))
+    text = "".join(f"{a:.6f} {b:.6f} {c:.6f} {9.0:.1f}\n" for a, b, c in p).encode()
+    for size in (97, 5000, 1 << 20):
+        sha = hashlib.sha256()
+        q = np.concatenate(list(tc.numbers(io.BytesIO(text), sha, size)))
+        assert np.abs(q - p).max() < 1e-6 and sha.hexdigest() == hashlib.sha256(text).hexdigest()
+    assert len(np.concatenate(list(tc.numbers(io.BytesIO(text.rstrip(b"\n")), hashlib.sha256(), 500)))) == 5000
+    # a stream thinned in pieces is the cloud thinned at once
+    t = tc.Thin(0.5)
+    for a in np.array_split(p, 57):
+        t.add(a)
+    got, want = t.done() + t.o, p[voxel_thin(p, 0.5)]
+    assert got[np.lexsort(got.T)] == pytest.approx(want[np.lexsort(want.T)])
+    # a local east-north-up frame at a known place comes out as grid offsets, turned by the convergence
+    lon, lat, h = 11.56, 48.15, 515.0
+    o = np.array(Transformer.from_crs("EPSG:4979", "EPSG:4978", always_xy=True).transform(lon, lat, h))
+    a, b = math.radians(lon), math.radians(lat)
+    R = np.array([[-math.sin(a), -math.sin(b) * math.cos(a), math.cos(b) * math.cos(a)],
+                  [math.cos(a), -math.sin(b) * math.sin(a), math.cos(b) * math.sin(a)], [0, math.cos(b), math.sin(b)]])
+    m = np.block([[R, o[:, None]], [np.zeros((1, 3)), np.ones((1, 1))]])
+    e = tc.to_grid(np.array([[0, 0, 0], [0, 10, 0], [0, 0, 7.0]]), m)
+    x, y = Transformer.from_crs("EPSG:4258", "EPSG:25832", always_xy=True).transform(lon, lat)
+    assert e[0] == pytest.approx([x, y, h], abs=1e-3) and e[2] - e[0] == pytest.approx([0, 0, 7], abs=1e-3)
+    turn = math.degrees(math.atan2(*(e[1] - e[0])[:2]))
+    assert np.hypot(*(e[1] - e[0])[:2]) == pytest.approx(10, abs=0.01) and turn == pytest.approx(
+        -math.degrees(math.atan(math.tan(math.radians(lon - 9)) * math.sin(b))), abs=0.01)

@@ -45,27 +45,35 @@ def main():
     meta, item = get(LAYER + "?f=json"), get(ITEM)
     oid = next(f["name"] for f in meta["fields"] if f["type"] == "esriFieldTypeOID")
     count = get(LAYER + "/query", where="1=1", returnCountOnly="true")["count"]
-    rows, last, step = [], -1, min(2000, meta.get("maxRecordCount", 1000))
+    # Tree ids can repeat, so each page starts at the last id again and the rows of it already held are left out
+    rows, last, held, step = [], -1, [], min(2000, meta.get("maxRecordCount", 1000))
     while True:
-        page = get(LAYER + "/query", where=f"{oid}>{last}", outFields="*", outSR=2193, orderByFields=oid,
+        page = get(LAYER + "/query", where=f"{oid}>={last}", outFields="*", outSR=2193, orderByFields=oid,
                    resultRecordCount=step, returnGeometry="true")["features"]
-        if not page:
-            break
         ids = [r["attributes"][oid] for r in page]
-        if ids != sorted(ids) or ids[0] <= last:
+        if ids != sorted(ids) or ids and ids[0] < last:
             raise SystemExit("pages out of order")
-        rows += page
+        new = list(page)
+        for r in held:
+            if r in new:
+                new.remove(r)
+        if not new:
+            break
+        rows += new
         last = ids[-1]
+        held = [r for r in rows[-step:] if r["attributes"][oid] == last]
         print(len(rows), "of", count, flush=True)
         time.sleep(0.1)
     after = get(LAYER + "/query", where="1=1", returnCountOnly="true")["count"]
     if len(rows) not in (count, after):
+        (out / "incomplete.json").write_text(json.dumps(rows))
         raise SystemExit(f"{len(rows)} rows read, {count} before and {after} after: run again")
     p = out / f"ccc_tree_{now:%Y%m%dT%H%MZ}.jsonl.gz"
     with open(p, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as z:
         for r in rows:
             z.write(json.dumps(r, separators=(",", ":"), sort_keys=True).encode() + b"\n")
-    rec = {"file": p.name, "url": LAYER, "rows": len(rows), "count_before": count, "count_after": after,
+    rec = {"file": p.name, "url": LAYER, "rows": len(rows),
+           "repeated_ids": len(rows) - len({r["attributes"][oid] for r in rows}), "count_before": count, "count_after": after,
            "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "licence": "CC BY 4.0",
            "source": "Christchurch City Council, Tree (OpenData), CC BY 4.0, ArcGIS item "
                      "0c557c04453e435ba1e50389db0ede90", "licence_text": item.get("licenseInfo"),

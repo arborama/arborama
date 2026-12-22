@@ -28,7 +28,7 @@ def main():
         files=[dict(name=k, url=f"{rec}/files/{k}/content", size=files[k]["size"], md5=files[k]["checksum"][4:])
                for k in ("analysis_and_figures.zip", "DATA_clouds_ply.zip", "DATA_QSM_opt.zip")])}
     fs = []
-    for a in (23943078, 23943069, 23943072, 23943066, 23943063, 23943195, 23947230):
+    for a in (23943078, 23943069, 23943072, 23943066, 23943063, 23943195):          # the clouds: treeml_clouds.py
         d = get(f"https://api.figshare.com/v2/articles/{a}")
         if d["license"]["name"] != "CC0":
             raise SystemExit(f"{a}: licence is now {d['license']['name']}")
