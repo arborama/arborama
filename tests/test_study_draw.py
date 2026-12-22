@@ -45,9 +45,9 @@ def test_the_models_list_is_the_one_drawn_from():
 
 
 def test_the_rule_on_a_small_pool():
-    pool = [(float(i), f"t{i:04d}") for i in range(1000)]
+    pool = [(i + 1.0, f"t{i:04d}") for i in range(1000)]
     a = draw.draw(pool[::-1])
     assert a == draw.draw(pool) and len(a) == 230                    # the order of the table does not matter
-    assert {x["third"] for x in a if x["height_m"] >= 667} == {"tallest"}
+    assert {x["third"] for x in a if x["height_m"] > 667} == {"tallest"}
     with pytest.raises(ValueError):
-        draw.draw(pool + [(3.0, "t0000")])
+        draw.draw([*pool, (3.0, "t0000")])

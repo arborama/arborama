@@ -5,7 +5,7 @@
 
     python christchurch_trees.py OUT
 
-The layer changes daily, so its record count and object ids are read before and after, and the pages must add up. Keeps
+The layer changes daily, so its record count is read before and after, and the rows must match one of them. Keeps
 the raw pages in one gzip file of JSON lines, in object-id order, in NZTM (EPSG:2193)."""
 import datetime
 import gzip
@@ -44,25 +44,28 @@ def main():
     now = datetime.datetime.now(datetime.timezone.utc)
     meta, item = get(LAYER + "?f=json"), get(ITEM)
     oid = next(f["name"] for f in meta["fields"] if f["type"] == "esriFieldTypeOID")
-    before = sorted(get(LAYER + "/query", where="1=1", returnIdsOnly="true")["objectIds"])
-    rows, step = [], min(1000, meta.get("maxRecordCount", 1000))
-    for i in range(0, len(before), step):
-        a, b = before[i], before[min(i + step, len(before)) - 1]
-        p = get(LAYER + "/query", where=f"{oid}>={a} AND {oid}<={b}", outFields="*", outSR=2193, orderByFields=oid,
-                returnGeometry="true")
-        if p.get("exceededTransferLimit"):
-            raise SystemExit("a page was cut short")
-        rows += p["features"]
-        time.sleep(0.15)
-    after = set(get(LAYER + "/query", where="1=1", returnIdsOnly="true")["objectIds"])
-    ids = [r["attributes"][oid] for r in rows]
-    if len(ids) != len(set(ids)) or set(ids) ^ set(before) and set(ids) ^ after:
-        raise SystemExit("the layer changed while it was read: run again")
+    count = get(LAYER + "/query", where="1=1", returnCountOnly="true")["count"]
+    rows, last, step = [], -1, min(2000, meta.get("maxRecordCount", 1000))
+    while True:
+        page = get(LAYER + "/query", where=f"{oid}>{last}", outFields="*", outSR=2193, orderByFields=oid,
+                   resultRecordCount=step, returnGeometry="true")["features"]
+        if not page:
+            break
+        ids = [r["attributes"][oid] for r in page]
+        if ids != sorted(ids) or ids[0] <= last:
+            raise SystemExit("pages out of order")
+        rows += page
+        last = ids[-1]
+        print(len(rows), "of", count, flush=True)
+        time.sleep(0.1)
+    after = get(LAYER + "/query", where="1=1", returnCountOnly="true")["count"]
+    if len(rows) not in (count, after):
+        raise SystemExit(f"{len(rows)} rows read, {count} before and {after} after: run again")
     p = out / f"ccc_tree_{now:%Y%m%dT%H%MZ}.jsonl.gz"
     with open(p, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as z:
         for r in rows:
             z.write(json.dumps(r, separators=(",", ":"), sort_keys=True).encode() + b"\n")
-    rec = {"file": p.name, "url": LAYER, "rows": len(rows), "ids_changed_during_read": len(after ^ set(before)),
+    rec = {"file": p.name, "url": LAYER, "rows": len(rows), "count_before": count, "count_after": after,
            "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "licence": "CC BY 4.0",
            "source": "Christchurch City Council, Tree (OpenData), CC BY 4.0, ArcGIS item "
                      "0c557c04453e435ba1e50389db0ede90", "licence_text": item.get("licenseInfo"),

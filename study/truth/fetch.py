@@ -1,38 +1,109 @@
+#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Tim Welch
-"""Fetch files one after another for one host; record url, size, Last-Modified, licence, md5, sha256, time. Resumes with Range."""
-import sys,json,time,hashlib,os,urllib.request,datetime
+"""Fetch one source's files in resumable pieces and pin them.
+
+    python fetch.py JOB.json [--streams 4]          (JOB.json from sources.py)
+
+Each file is read in 32 MB ranges, a few at a time, and a piece is kept only when it is whole. The finished file must have
+the published size and MD5 where the source gives them. Its URL, size, Last-Modified, MD5, sha256, licence and time go
+into manifest.jsonl beside it. An HTML answer (a login page) stops the job."""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-job=json.load(open(sys.argv[1])); out=Path(job["folder"]); out.mkdir(parents=True,exist_ok=True); man=out/"manifest.jsonl"
-have={json.loads(l)["file"] for l in open(man)} if man.exists() else set()
-for f in job["files"]:
-    if f["name"] in have: continue
-    p=out/f["name"]; part=p.with_name(p.name+".part"); H={"User-Agent":"research-download/1.0"}; lm=None; total=None
-    for attempt in range(40):
+
+PIECE = 32 << 20
+AGENT = {"User-Agent": "research-download/1.0"}
+
+
+def ask(url, rng):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={**AGENT, "Range": rng}), timeout=90)
+
+
+def head(url):
+    for k in range(10):
         try:
-            n=part.stat().st_size if part.exists() else 0
-            r=urllib.request.Request(f["url"],headers={**H,**({"Range":f"bytes={n}-"} if n else {})})
-            with urllib.request.urlopen(r,timeout=120) as u:
-                if n and u.status!=206: part.unlink(); n=0; raise OSError("no range support, starting again")
-                lm=u.headers.get("Last-Modified"); L=u.headers.get("Content-Length"); total=n+int(L) if L else None
-                ct=u.headers.get("Content-Type","")
-                if "text/html" in ct: raise SystemExit(f["name"] + ": an HTML page, not a file (login?)")
-                with open(part,"ab") as w:
-                    while True:
-                        b=u.read(1<<22)
-                        if not b: break
-                        w.write(b)
-            if total is None or part.stat().st_size==total: break
-        except SystemExit: raise
-        except Exception as e:
-            print(f["name"],"retry",attempt,e,flush=True); time.sleep(min(300,10*(attempt+1)))
-    else: raise SystemExit("gave up on "+f["name"])
-    s,m=hashlib.sha256(),hashlib.md5()
-    with open(part,"rb") as fh:
-        for b in iter(lambda:fh.read(1<<24),b""): s.update(b); m.update(b)
-    if f.get("md5") and f["md5"]!=m.hexdigest(): raise SystemExit("md5 mismatch "+f["name"])
-    if f.get("size") and f["size"]!=part.stat().st_size: raise SystemExit("size mismatch "+f["name"])
-    part.rename(p)
-    with open(man,"a") as w: w.write(json.dumps({"file":f["name"],"url":f["url"],"size":p.stat().st_size,"last_modified":lm,"md5":m.hexdigest(),"md5_published":bool(f.get("md5")),"sha256":s.hexdigest(),"licence":job["licence"],"source":job["source"],"fetched_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")})+"\n")
-    print("ok",f["name"],p.stat().st_size,flush=True)
-print("JOBDONE",flush=True)
+            with ask(url, "bytes=0-0") as u:
+                if "text/html" in u.headers.get("Content-Type", ""):
+                    raise SystemExit(f"{url}: a web page, not a file (login?)")
+                if u.status != 206:
+                    raise SystemExit(f"{url}: no byte ranges")
+                return int(u.headers["Content-Range"].split("/")[1]), u.headers.get("Last-Modified")
+        except OSError as e:
+            print("retry", e, flush=True)
+            time.sleep(15 * (k + 1))
+    raise SystemExit(f"gave up on {url}")
+
+
+def piece(url, path, a, b):
+    if path.exists() and path.stat().st_size == b - a:
+        return
+    for k in range(60):
+        try:
+            with ask(url, f"bytes={a}-{b - 1}") as u:
+                data = u.read()
+            if len(data) == b - a:
+                path.write_bytes(data)
+                return
+        except OSError:
+            pass
+        time.sleep(min(120, 5 * (k + 1)))
+    raise RuntimeError(f"gave up on bytes {a}-{b}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("job", type=Path)
+    ap.add_argument("--streams", type=int, default=4)
+    a = ap.parse_args()
+    job = json.loads(a.job.read_text())
+    out = Path(job["folder"])
+    out.mkdir(parents=True, exist_ok=True)
+    man = out / "manifest.jsonl"
+    have = {json.loads(r)["file"] for r in open(man)} if man.exists() else set()
+    for f in job["files"]:
+        if f["name"] in have:
+            continue
+        size, modified = head(f["url"])
+        if f.get("size") and size != f["size"]:
+            raise SystemExit(f"{f['name']}: {size} bytes, published {f['size']}")
+        tmp = out / (f["name"] + ".pieces")
+        tmp.mkdir(exist_ok=True)
+        spans = [(i, min(size, i + PIECE)) for i in range(0, size, PIECE)]
+        paths = [tmp / f"{i:06d}" for i in range(len(spans))]
+        t = time.time()
+        with ThreadPoolExecutor(a.streams) as ex:
+            for n, _ in enumerate(ex.map(lambda x: piece(f["url"], x[0], *x[1]), zip(paths, spans)), 1):
+                if n % 25 == 0:
+                    print(f["name"], f"{n}/{len(spans)} pieces, {time.time() - t:.0f} s", flush=True)
+        md5, sha, dest = hashlib.md5(), hashlib.sha256(), out / f["name"]
+        with open(dest, "wb") as w:
+            for p in paths:
+                data = p.read_bytes()
+                md5.update(data)
+                sha.update(data)
+                w.write(data)
+        if dest.stat().st_size != size or f.get("md5") and f["md5"] != md5.hexdigest():
+            raise SystemExit(f"{f['name']}: wrong size or MD5, pieces kept in {tmp.name}")
+        with open(man, "a") as w:
+            w.write(json.dumps({
+                "file": f["name"], "url": f["url"], "size": size, "last_modified": modified, "md5": md5.hexdigest(),
+                "md5_published": bool(f.get("md5")), "sha256": sha.hexdigest(), "licence": job["licence"],
+                "source": job["source"],
+                "fetched_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}) + "\n")
+        for p in paths:
+            p.unlink()
+        tmp.rmdir()
+        print("ok", f["name"], size, flush=True)
+    print("JOBDONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()
