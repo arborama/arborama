@@ -1498,9 +1498,10 @@ def build_tree(spec: Spec, out_dir: str, bark=None, log=print, render_debug: boo
                                atlas, extras, shared=shared, tint=ratio if shared else None)
     if shared:
         stats["shared_textures"] = shared
-    _write_json(os.path.join(out_dir, "stats.json"), stats)
     _write_json(os.path.join(out_dir, "evidence.json"), evidence)
     write_skeleton(os.path.join(out_dir, "skeleton.json"), sk.pos, sk.parent, r)
+    # last: the trees stage takes a tree with its stats.json as finished
+    _write_json(os.path.join(out_dir, "stats.json"), stats)
     if render_debug:
         debug_views(os.path.join(out_dir, "debug.png"), spec, env, attract, air, sk, r, cards, rasters, checks)
     log(f"[{spec.key}] {len(cards.pos)} cards, wood {wm.triangles} tris, checks {checks['passed']}/{checks['of']} "
@@ -1871,9 +1872,10 @@ def build_palm_like(spec: Spec, out_dir: str, log=print, parts: dict | None = No
              "triangles": {"wood": wm.triangles, "fronds": sum(e[1].triangles for e in extra),
                            "total": wm.triangles + sum(e[1].triangles for e in extra)},
              "leaf_cards": 0, "glb_bytes": size, "seconds": round(time.time() - t0, 1)}
-    _write_json(os.path.join(out_dir, "stats.json"), stats)
     _write_json(os.path.join(out_dir, "evidence.json"), evidence)
     write_skeleton(os.path.join(out_dir, "skeleton.json"), P, par, r)
+    # last: the trees stage takes a tree with its stats.json as finished
+    _write_json(os.path.join(out_dir, "stats.json"), stats)
     log(f"[{spec.key}] {arch_name}: checks {checks['passed']}/{checks['of']} failed {checks['failed']}")
     if parts is not None:           # the model itself, for measures over it (arborama.uncertainty)
         wp, wpar, wr = wood

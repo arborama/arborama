@@ -376,14 +376,20 @@ def stage_trees(scene, force=False, log=print, limit: int | None = None, workers
     tint_ref = {k: (np.median([v for v in vs if v], axis=0).tolist() if any(vs) else None) for k, vs in groups.items()}
     prm = {"n": len(crowns), "allometry": allom, "library": lib.get("version"), "code": _code_version(),
            "crown_base_rule": scene.build.get("crown_base_rule", "p5")}
-    # no whole-stage skip: each tree is skipped on its own when its model exists (delete a tree's folder, or use
-    # --force, to rebuild it)
+    # no whole-stage skip: each tree is skipped on its own when its model exists and is not older than the crowns it was
+    # grown from (delete a tree's folder, or use --force, to rebuild it)
     st = Stage(scene, "trees", [w / "crowns.json", w / "crown_xyz.npy"], prm, force, log)
     out_root = scene.path("out", "trees", "x").parent
+    crowns_at = (w / "crowns.json").stat().st_mtime_ns
+
+    def current(d):
+        f = d / "stats.json"
+        return f.exists() and (d / "lod0.glb").exists() and f.stat().st_mtime_ns >= crowns_at
+
     todo = []
     for c in crowns:
         d = out_root / c["key"]
-        if not force and (d / "stats.json").exists() and (d / "lod0.glb").exists():
+        if not force and current(d):
             continue
         todo.append((c, allom, sources, tint_ref[c["atlas"]["path"]], str(d), bool(scene.build.get("debug_png"))))
     workers = workers or int(scene.build.get("workers") or 4)

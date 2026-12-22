@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
+import uuid
 from pathlib import Path
 
 import numpy as np
@@ -48,9 +48,9 @@ def _drawn(kind: str, colour) -> dict:
     p = cache_dir() / f"drawn_{kind}.png"
     if not p.exists():
         a = drawn_atlas.draw_atlas(kind, colour, seed=7)
-        # Different scenes can initialise the same atlas concurrently.
-        with tempfile.NamedTemporaryFile(dir=p.parent, suffix=".png", delete=False) as f:
-            tmp = Path(f.name)
+        # Different scenes can initialise the same atlas concurrently: each writes a file of its own name. (A
+        # NamedTemporaryFile would leave the atlas readable by its owner only.)
+        tmp = p.with_name(f"{p.stem}.{uuid.uuid4().hex}.partial.png")
         try:
             Image.fromarray(a).save(tmp, optimize=True)
             os.replace(tmp, p)

@@ -2,7 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
-For the calibration study in `docs/calibration/PREREGISTRATION.md`.
+For the calibration study in `docs/calibration/PREREGISTRATION.md`. Includes the fixes of 0.1.2.
 
 - The 4 mm twig radius floor now drops as needed to preserve the stem diameter at 1.4 m, including
   small trees that fork below breast height. The mesh retains the root chain even inside dense foliage.
@@ -71,13 +71,6 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   `work/veg_psid.npy`) and every other return in the box with its class (`work/other_*.npy`), and `crowns.json`
   each crown's seed. Arm M on a scene built with 0.1 asks for
   `arborama build <scene> --stage surfaces,crowns --force`.
-- Fix: the crowns stage computed world coordinates in single precision (NumPy 2 keeps float32 when an integer origin
-  is added), so at national grid coordinates some returns near a cell edge went to the wrong cell or crown. They are
-  now computed in double precision; a rebuilt crowns stage can assign a few edge returns differently. The crowns
-  stage's key changes with the fix, so a scene built with 0.1 rebuilds its crowns (and trees) on the next build.
-- Fix: the same single-precision error in the buildings stage's roof photo-colour lookup; its key changes too.
-- Fix: several workers drawing the same missing leaf atlas at once could read or delete each other's half-written
-  file. Each now writes a private temporary file and renames it into place (5ad9b93).
 - Fix: palms are built at their estimated stem diameter (or, in `arborama uncertainty`, the member's drawn one). Before,
   a palm with no recorded diameter always took its template's stem (84 cm for *Phoenix*, 60 cm for an unnamed palm)
   and was labelled guessed. The allometry is a fit to branched trees and usually makes a palm stem too thin: the
@@ -92,6 +85,20 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
 - With `--surfaces` each member records the name and sha256 of its surfaces file (`surfaces_file`).
 - The run record's source hash reads the package's `.py` files only, so a stray file such as `.DS_Store` no longer
   makes finished trees run again.
+
+## 0.1.2 (23 December 2026)
+
+- Fix: LiDAR returns were assigned to crowns in single precision. In a national grid whose northings run to millions
+  of metres (New Zealand, UTM zones), that moved returns by up to 0.25 m, and many went to the wrong cell or crown. In a
+  Wellington scene of 8,142 trees, 9% of the vegetation returns changed crown and 19% of the tree heights changed by
+  more than 0.5 m. In an Amsterdam scene (northings near 485,000 m) the figures were 0.2% and 0.1%.
+  **Rebuild scenes made with 0.1.0 or 0.1.1:** run `arborama build <scene>`. The crowns and every tree are built again.
+  Then run `arborama export`, `arborama uncertainty` and `arborama serve --build-only` again if you use their output.
+- Fix: a tree's model and its error bars are made again when the scene's crowns are newer than them. Before, they were
+  kept even after the crown had changed.
+- Fix: the same error in the lookup of roof colours in the orthophoto.
+- Fix: several builds drawing the same missing leaf texture at once could read or delete each other's half-written
+  file.
 
 ## 0.1.1 (20 December 2026)
 
