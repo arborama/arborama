@@ -1,0 +1,3701 @@
+{
+"seed": 20261220,
+"rule": "\"Each pool is split into thirds by height. Within each third the trees are put in a random order with the seed. The first 10 in each third are development trees. The next 67, 67 and 66 trees (from tallest third to lowest) are confirmatory.\" Trees are sorted by height, then id. numpy.array_split makes the thirds, and one default_rng(20261220) a source orders the tallest, the middle and the lowest third, in that order. This is the procedure recorded for Wytham on 20 December 2026 before its first run (leafgen-py validation/WYTHAM.md). models.txt lists the names of the TreeML models in Dataset_QSM.zip, one a line.",
+"inputs": {
+"analysis_and_figures.zip": "3a9d502cd2d367e7b76a085821d1d42a4efcc756dfd40a4449440dc9f9a89b74",
+"231025_TreeML_Dataset.csv": "5bbe4b9bb7b3638c99b3ff48eb4b939108511fd119c042b06c5297e340a6653f",
+"treeml_models.txt": "78adedd7f39e6571af505ddfab53006dcb17c1b191adea11ad84fd722cabfdee"
+},
+"sources": {
+"Wytham": {
+"eligible": 588,
+"trees": [
+{
+"id": "927e",
+"third": "tallest",
+"rank": 1,
+"height_m": 26.798556,
+"group": "development",
+"lai": 2.943352594698256
+},
+{
+"id": "1179",
+"third": "tallest",
+"rank": 2,
+"height_m": 20.52704383,
+"group": "development",
+"lai": 3.6899106319763084
+},
+{
+"id": "250a",
+"third": "tallest",
+"rank": 3,
+"height_m": 21.600521,
+"group": "development",
+"lai": 5.868923501098093
+},
+{
+"id": "853",
+"third": "tallest",
+"rank": 4,
+"height_m": 22.0192735,
+"group": "development",
+"lai": 3.1797419641946116
+},
+{
+"id": "70",
+"third": "tallest",
+"rank": 5,
+"height_m": 22.7475282,
+"group": "development",
+"lai": 4.518784994516615
+},
+{
+"id": "353",
+"third": "tallest",
+"rank": 6,
+"height_m": 21.7507086,
+"group": "development",
+"lai": 5.009987574327272
+},
+{
+"id": "1776",
+"third": "tallest",
+"rank": 7,
+"height_m": 22.4325335,
+"group": "development",
+"lai": 5.51562958970414
+},
+{
+"id": "1055",
+"third": "tallest",
+"rank": 8,
+"height_m": 21.8839519,
+"group": "development",
+"lai": 5.047806987807805
+},
+{
+"id": "81",
+"third": "tallest",
+"rank": 9,
+"height_m": 22.482936,
+"group": "development",
+"lai": 4.295912339288662
+},
+{
+"id": "712b",
+"third": "tallest",
+"rank": 10,
+"height_m": 20.614984,
+"group": "development",
+"lai": 3.4015096025367706
+},
+{
+"id": "9",
+"third": "tallest",
+"rank": 11,
+"height_m": 25.226797,
+"group": "confirmatory",
+"lai": 4.446653880195081
+},
+{
+"id": "330d",
+"third": "tallest",
+"rank": 12,
+"height_m": 21.2058802,
+"group": "confirmatory",
+"lai": 4.640586927148755
+},
+{
+"id": "163",
+"third": "tallest",
+"rank": 13,
+"height_m": 23.6708434,
+"group": "confirmatory",
+"lai": 4.172589662303965
+},
+{
+"id": "62",
+"third": "tallest",
+"rank": 14,
+"height_m": 20.9443054,
+"group": "confirmatory",
+"lai": 5.206015581174428
+},
+{
+"id": "834",
+"third": "tallest",
+"rank": 15,
+"height_m": 20.6423351,
+"group": "confirmatory",
+"lai": 4.712818137984048
+},
+{
+"id": "521a",
+"third": "tallest",
+"rank": 16,
+"height_m": 21.7062162,
+"group": "confirmatory",
+"lai": 5.6069898313009
+},
+{
+"id": "221",
+"third": "tallest",
+"rank": 17,
+"height_m": 23.808663,
+"group": "confirmatory",
+"lai": 3.241781416236471
+},
+{
+"id": "174a",
+"third": "tallest",
+"rank": 18,
+"height_m": 21.9614641,
+"group": "confirmatory",
+"lai": 4.502035486211696
+},
+{
+"id": "220c",
+"third": "tallest",
+"rank": 19,
+"height_m": 21.7155397,
+"group": "confirmatory",
+"lai": 5.567349323167639
+},
+{
+"id": "1317",
+"third": "tallest",
+"rank": 20,
+"height_m": 21.272587,
+"group": "confirmatory",
+"lai": 3.637098962625241
+},
+{
+"id": "1567",
+"third": "tallest",
+"rank": 21,
+"height_m": 20.8241054,
+"group": "confirmatory",
+"lai": 3.590402086802649
+},
+{
+"id": "595",
+"third": "tallest",
+"rank": 22,
+"height_m": 22.4844351,
+"group": "confirmatory",
+"lai": 4.5196886993304615
+},
+{
+"id": "555",
+"third": "tallest",
+"rank": 23,
+"height_m": 21.2267564,
+"group": "confirmatory",
+"lai": 3.2352847987473727
+},
+{
+"id": "1604",
+"third": "tallest",
+"rank": 24,
+"height_m": 25.250972,
+"group": "confirmatory",
+"lai": 5.221112061898612
+},
+{
+"id": "8b",
+"third": "tallest",
+"rank": 25,
+"height_m": 27.34024524,
+"group": "confirmatory",
+"lai": 3.298600858793168
+},
+{
+"id": "794",
+"third": "tallest",
+"rank": 26,
+"height_m": 20.5051884,
+"group": "confirmatory",
+"lai": 2.8041565741040166
+},
+{
+"id": "702",
+"third": "tallest",
+"rank": 27,
+"height_m": 24.553604,
+"group": "confirmatory",
+"lai": 3.626552647206639
+},
+{
+"id": "60",
+"third": "tallest",
+"rank": 28,
+"height_m": 21.7405273,
+"group": "confirmatory",
+"lai": 4.743632588635845
+},
+{
+"id": "799",
+"third": "tallest",
+"rank": 29,
+"height_m": 22.2215423,
+"group": "confirmatory",
+"lai": 3.3023474455332043
+},
+{
+"id": "712a",
+"third": "tallest",
+"rank": 30,
+"height_m": 20.7248157,
+"group": "confirmatory",
+"lai": 3.574801589225223
+},
+{
+"id": "240",
+"third": "tallest",
+"rank": 31,
+"height_m": 23.0430003,
+"group": "confirmatory",
+"lai": 2.996177859831227
+},
+{
+"id": "154",
+"third": "tallest",
+"rank": 32,
+"height_m": 22.360755,
+"group": "confirmatory",
+"lai": 4.574671240314341
+},
+{
+"id": "118",
+"third": "tallest",
+"rank": 33,
+"height_m": 21.6166894,
+"group": "confirmatory",
+"lai": 4.826959653675657
+},
+{
+"id": "940",
+"third": "tallest",
+"rank": 34,
+"height_m": 23.667377,
+"group": "confirmatory",
+"lai": 5.322064098778685
+},
+{
+"id": "269",
+"third": "tallest",
+"rank": 35,
+"height_m": 21.670502,
+"group": "confirmatory",
+"lai": 3.395994998881224
+},
+{
+"id": "8027",
+"third": "tallest",
+"rank": 36,
+"height_m": 22.801548,
+"group": "confirmatory",
+"lai": 3.383454653415606
+},
+{
+"id": "1016",
+"third": "tallest",
+"rank": 37,
+"height_m": 21.3762809,
+"group": "confirmatory",
+"lai": 4.174865674917552
+},
+{
+"id": "180a",
+"third": "tallest",
+"rank": 38,
+"height_m": 25.456307,
+"group": "confirmatory",
+"lai": 3.6444683067324646
+},
+{
+"id": "446",
+"third": "tallest",
+"rank": 39,
+"height_m": 30.564069,
+"group": "confirmatory",
+"lai": 5.401304768506502
+},
+{
+"id": "5b",
+"third": "tallest",
+"rank": 40,
+"height_m": 21.6486847,
+"group": "confirmatory",
+"lai": 5.155734427514232
+},
+{
+"id": "203",
+"third": "tallest",
+"rank": 41,
+"height_m": 21.7525592,
+"group": "confirmatory",
+"lai": 3.3859424446665347
+},
+{
+"id": "386",
+"third": "tallest",
+"rank": 42,
+"height_m": 25.103537,
+"group": "confirmatory",
+"lai": 4.032048260861745
+},
+{
+"id": "1328",
+"third": "tallest",
+"rank": 43,
+"height_m": 20.6700384,
+"group": "confirmatory",
+"lai": 3.354347967666415
+},
+{
+"id": "1808",
+"third": "tallest",
+"rank": 44,
+"height_m": 22.331709,
+"group": "confirmatory",
+"lai": 5.075538496971002
+},
+{
+"id": "827",
+"third": "tallest",
+"rank": 45,
+"height_m": 24.667463,
+"group": "confirmatory",
+"lai": 3.0262481072627603
+},
+{
+"id": "186",
+"third": "tallest",
+"rank": 46,
+"height_m": 20.7904814,
+"group": "confirmatory",
+"lai": 5.703373445797414
+},
+{
+"id": "450",
+"third": "tallest",
+"rank": 47,
+"height_m": 22.209722,
+"group": "confirmatory",
+"lai": 4.890723896928731
+},
+{
+"id": "1747",
+"third": "tallest",
+"rank": 48,
+"height_m": 21.2801528,
+"group": "confirmatory",
+"lai": 5.659750084010669
+},
+{
+"id": "197a",
+"third": "tallest",
+"rank": 49,
+"height_m": 22.4575631,
+"group": "confirmatory",
+"lai": 3.900488023551849
+},
+{
+"id": "223",
+"third": "tallest",
+"rank": 50,
+"height_m": 21.9419216,
+"group": "confirmatory",
+"lai": 4.040804969454395
+},
+{
+"id": "350",
+"third": "tallest",
+"rank": 51,
+"height_m": 21.250594,
+"group": "confirmatory",
+"lai": 4.52776893699614
+},
+{
+"id": "469",
+"third": "tallest",
+"rank": 52,
+"height_m": 22.9145609,
+"group": "confirmatory",
+"lai": 4.596003310098328
+},
+{
+"id": "36",
+"third": "tallest",
+"rank": 53,
+"height_m": 26.610309,
+"group": "confirmatory",
+"lai": 5.333464186016141
+},
+{
+"id": "354b",
+"third": "tallest",
+"rank": 54,
+"height_m": 21.2273021,
+"group": "confirmatory",
+"lai": 5.861332267050525
+},
+{
+"id": "484",
+"third": "tallest",
+"rank": 55,
+"height_m": 21.6179291,
+"group": "confirmatory",
+"lai": 4.373632560463708
+},
+{
+"id": "8a",
+"third": "tallest",
+"rank": 56,
+"height_m": 28.81708622,
+"group": "confirmatory",
+"lai": 5.273171615329464
+},
+{
+"id": "1364",
+"third": "tallest",
+"rank": 57,
+"height_m": 21.5916044,
+"group": "confirmatory",
+"lai": 4.007278190091358
+},
+{
+"id": "675",
+"third": "tallest",
+"rank": 58,
+"height_m": 25.143898,
+"group": "confirmatory",
+"lai": 5.221902106334802
+},
+{
+"id": "838",
+"third": "tallest",
+"rank": 59,
+"height_m": 21.28912,
+"group": "confirmatory",
+"lai": 3.7761218528946614
+},
+{
+"id": "410",
+"third": "tallest",
+"rank": 60,
+"height_m": 23.4797493,
+"group": "confirmatory",
+"lai": 2.8565845857448773
+},
+{
+"id": "236",
+"third": "tallest",
+"rank": 61,
+"height_m": 21.4405096,
+"group": "confirmatory",
+"lai": 3.146870351130906
+},
+{
+"id": "255d",
+"third": "tallest",
+"rank": 62,
+"height_m": 25.994488,
+"group": "confirmatory",
+"lai": 4.418610384153868
+},
+{
+"id": "29",
+"third": "tallest",
+"rank": 63,
+"height_m": 25.030025,
+"group": "confirmatory",
+"lai": 4.835549028378701
+},
+{
+"id": "1395",
+"third": "tallest",
+"rank": 64,
+"height_m": 21.750547,
+"group": "confirmatory",
+"lai": 3.6941876551333737
+},
+{
+"id": "1807",
+"third": "tallest",
+"rank": 65,
+"height_m": 22.428035,
+"group": "confirmatory",
+"lai": 5.295811609430228
+},
+{
+"id": "1296",
+"third": "tallest",
+"rank": 66,
+"height_m": 23.009657,
+"group": "confirmatory",
+"lai": 4.020434335633856
+},
+{
+"id": "184a",
+"third": "tallest",
+"rank": 67,
+"height_m": 26.392242,
+"group": "confirmatory",
+"lai": 3.1419917477253403
+},
+{
+"id": "1391",
+"third": "tallest",
+"rank": 68,
+"height_m": 22.4583483,
+"group": "confirmatory",
+"lai": 2.8466487270781045
+},
+{
+"id": "1800a",
+"third": "tallest",
+"rank": 69,
+"height_m": 21.8488686,
+"group": "confirmatory",
+"lai": 5.408670083136146
+},
+{
+"id": "387b",
+"third": "tallest",
+"rank": 70,
+"height_m": 23.839627,
+"group": "confirmatory",
+"lai": 5.717093316709875
+},
+{
+"id": "1570b",
+"third": "tallest",
+"rank": 71,
+"height_m": 23.47443,
+"group": "confirmatory",
+"lai": 3.4681481197723096
+},
+{
+"id": "434",
+"third": "tallest",
+"rank": 72,
+"height_m": 20.5888099,
+"group": "confirmatory",
+"lai": 5.613240014028195
+},
+{
+"id": "1859",
+"third": "tallest",
+"rank": 73,
+"height_m": 23.096744,
+"group": "confirmatory",
+"lai": 3.0697645465805317
+},
+{
+"id": "1366",
+"third": "tallest",
+"rank": 74,
+"height_m": 23.260276,
+"group": "confirmatory",
+"lai": 4.866122774894726
+},
+{
+"id": "213b",
+"third": "tallest",
+"rank": 75,
+"height_m": 25.1603813,
+"group": "confirmatory",
+"lai": 4.175072310693215
+},
+{
+"id": "255c",
+"third": "tallest",
+"rank": 76,
+"height_m": 25.781874,
+"group": "confirmatory",
+"lai": 3.275696883484017
+},
+{
+"id": "640a",
+"third": "tallest",
+"rank": 77,
+"height_m": 21.5119912,
+"group": "confirmatory",
+"lai": 5.083824003327366
+},
+{
+"id": "416a",
+"third": "middle",
+"rank": 1,
+"height_m": 19.7044495,
+"group": "development",
+"lai": 4.762976919011951
+},
+{
+"id": "727",
+"third": "middle",
+"rank": 2,
+"height_m": 18.6285992,
+"group": "development",
+"lai": 4.366516107738945
+},
+{
+"id": "1768",
+"third": "middle",
+"rank": 3,
+"height_m": 16.8283228,
+"group": "development",
+"lai": 4.170385182155037
+},
+{
+"id": "893b",
+"third": "middle",
+"rank": 4,
+"height_m": 18.6349237,
+"group": "development",
+"lai": 4.932422692133623
+},
+{
+"id": "1436b",
+"third": "middle",
+"rank": 5,
+"height_m": 15.4718032,
+"group": "development",
+"lai": 4.7724397147680735
+},
+{
+"id": "1514",
+"third": "middle",
+"rank": 6,
+"height_m": 17.858689,
+"group": "development",
+"lai": 4.476980115240464
+},
+{
+"id": "1210a",
+"third": "middle",
+"rank": 7,
+"height_m": 20.1815916,
+"group": "development",
+"lai": 3.2341544115985603
+},
+{
+"id": "1972",
+"third": "middle",
+"rank": 8,
+"height_m": 17.2838992,
+"group": "development",
+"lai": 5.0986644557927505
+},
+{
+"id": "1501a",
+"third": "middle",
+"rank": 9,
+"height_m": 18.0763005,
+"group": "development",
+"lai": 4.00432402596214
+},
+{
+"id": "914d",
+"third": "middle",
+"rank": 10,
+"height_m": 20.3040001,
+"group": "development",
+"lai": 3.793759162033318
+},
+{
+"id": "1240",
+"third": "middle",
+"rank": 11,
+"height_m": 18.0895125,
+"group": "confirmatory",
+"lai": 3.6298347933922313
+},
+{
+"id": "638",
+"third": "middle",
+"rank": 12,
+"height_m": 18.0456204,
+"group": "confirmatory",
+"lai": 3.764910338000531
+},
+{
+"id": "255b",
+"third": "middle",
+"rank": 13,
+"height_m": 18.3989862,
+"group": "confirmatory",
+"lai": 3.079659356198955
+},
+{
+"id": "9098",
+"third": "middle",
+"rank": 14,
+"height_m": 17.3854196,
+"group": "confirmatory",
+"lai": 5.704025223193144
+},
+{
+"id": "20b",
+"third": "middle",
+"rank": 15,
+"height_m": 16.17465583,
+"group": "confirmatory",
+"lai": 5.53842858177876
+},
+{
+"id": "1271",
+"third": "middle",
+"rank": 16,
+"height_m": 15.6003747,
+"group": "confirmatory",
+"lai": 3.8394128306088815
+},
+{
+"id": "122f",
+"third": "middle",
+"rank": 17,
+"height_m": 18.0243,
+"group": "confirmatory",
+"lai": 5.201230184265017
+},
+{
+"id": "122i",
+"third": "middle",
+"rank": 18,
+"height_m": 17.3029069,
+"group": "confirmatory",
+"lai": 5.385071398194235
+},
+{
+"id": "2049a",
+"third": "middle",
+"rank": 19,
+"height_m": 15.5903102,
+"group": "confirmatory",
+"lai": 3.3233217246375086
+},
+{
+"id": "818a",
+"third": "middle",
+"rank": 20,
+"height_m": 15.88158656,
+"group": "confirmatory",
+"lai": 2.9857172795728903
+},
+{
+"id": "562",
+"third": "middle",
+"rank": 21,
+"height_m": 17.78754206,
+"group": "confirmatory",
+"lai": 5.134784764841372
+},
+{
+"id": "1278b",
+"third": "middle",
+"rank": 22,
+"height_m": 17.8859291,
+"group": "confirmatory",
+"lai": 3.9754719885659973
+},
+{
+"id": "945b",
+"third": "middle",
+"rank": 23,
+"height_m": 19.9695405,
+"group": "confirmatory",
+"lai": 5.605074365035814
+},
+{
+"id": "1370",
+"third": "middle",
+"rank": 24,
+"height_m": 19.9672032,
+"group": "confirmatory",
+"lai": 5.596335912794722
+},
+{
+"id": "709",
+"third": "middle",
+"rank": 25,
+"height_m": 18.9259954,
+"group": "confirmatory",
+"lai": 5.145601621059949
+},
+{
+"id": "2063",
+"third": "middle",
+"rank": 26,
+"height_m": 18.306923,
+"group": "confirmatory",
+"lai": 4.810677368967106
+},
+{
+"id": "1788",
+"third": "middle",
+"rank": 27,
+"height_m": 17.1045985,
+"group": "confirmatory",
+"lai": 4.549044509770373
+},
+{
+"id": "145a",
+"third": "middle",
+"rank": 28,
+"height_m": 19.9647708,
+"group": "confirmatory",
+"lai": 4.0272453803871615
+},
+{
+"id": "122b",
+"third": "middle",
+"rank": 29,
+"height_m": 17.4646144,
+"group": "confirmatory",
+"lai": 5.648225208280311
+},
+{
+"id": "1520",
+"third": "middle",
+"rank": 30,
+"height_m": 16.0518927,
+"group": "confirmatory",
+"lai": 5.87970635834655
+},
+{
+"id": "344a",
+"third": "middle",
+"rank": 31,
+"height_m": 19.4057801,
+"group": "confirmatory",
+"lai": 2.9152957701058675
+},
+{
+"id": "1093",
+"third": "middle",
+"rank": 32,
+"height_m": 19.0007133,
+"group": "confirmatory",
+"lai": 4.942279391212137
+},
+{
+"id": "958",
+"third": "middle",
+"rank": 33,
+"height_m": 17.3769018,
+"group": "confirmatory",
+"lai": 4.101324073410358
+},
+{
+"id": "809b",
+"third": "middle",
+"rank": 34,
+"height_m": 19.0034406,
+"group": "confirmatory",
+"lai": 3.2937998441004535
+},
+{
+"id": "291",
+"third": "middle",
+"rank": 35,
+"height_m": 19.9257893,
+"group": "confirmatory",
+"lai": 5.44220729316424
+},
+{
+"id": "541",
+"third": "middle",
+"rank": 36,
+"height_m": 19.5474122,
+"group": "confirmatory",
+"lai": 5.501523177982336
+},
+{
+"id": "438b",
+"third": "middle",
+"rank": 37,
+"height_m": 20.0448008,
+"group": "confirmatory",
+"lai": 3.061045209577886
+},
+{
+"id": "1043",
+"third": "middle",
+"rank": 38,
+"height_m": 17.147352,
+"group": "confirmatory",
+"lai": 3.2312762656113416
+},
+{
+"id": "513",
+"third": "middle",
+"rank": 39,
+"height_m": 19.8314807,
+"group": "confirmatory",
+"lai": 4.478072074051809
+},
+{
+"id": "1393",
+"third": "middle",
+"rank": 40,
+"height_m": 16.2869473,
+"group": "confirmatory",
+"lai": 4.4928598979232435
+},
+{
+"id": "718a",
+"third": "middle",
+"rank": 41,
+"height_m": 19.2601021,
+"group": "confirmatory",
+"lai": 3.5037434302644583
+},
+{
+"id": "654b",
+"third": "middle",
+"rank": 42,
+"height_m": 20.1330032,
+"group": "confirmatory",
+"lai": 5.53061485792951
+},
+{
+"id": "1480c",
+"third": "middle",
+"rank": 43,
+"height_m": 20.3932802,
+"group": "confirmatory",
+"lai": 4.373156001229976
+},
+{
+"id": "654a",
+"third": "middle",
+"rank": 44,
+"height_m": 19.27003,
+"group": "confirmatory",
+"lai": 2.8238809749048026
+},
+{
+"id": "8074",
+"third": "middle",
+"rank": 45,
+"height_m": 15.7062556,
+"group": "confirmatory",
+"lai": 5.294814919318257
+},
+{
+"id": "332",
+"third": "middle",
+"rank": 46,
+"height_m": 17.81063413,
+"group": "confirmatory",
+"lai": 5.682847397720908
+},
+{
+"id": "264a",
+"third": "middle",
+"rank": 47,
+"height_m": 17.8011938,
+"group": "confirmatory",
+"lai": 3.1328040046822196
+},
+{
+"id": "196",
+"third": "middle",
+"rank": 48,
+"height_m": 17.4729193,
+"group": "confirmatory",
+"lai": 2.8059534733443696
+},
+{
+"id": "1923",
+"third": "middle",
+"rank": 49,
+"height_m": 15.5274745,
+"group": "confirmatory",
+"lai": 3.04467955054965
+},
+{
+"id": "857a",
+"third": "middle",
+"rank": 50,
+"height_m": 18.6322773,
+"group": "confirmatory",
+"lai": 5.851435761911068
+},
+{
+"id": "893a",
+"third": "middle",
+"rank": 51,
+"height_m": 18.3694764,
+"group": "confirmatory",
+"lai": 3.60832173910157
+},
+{
+"id": "8399",
+"third": "middle",
+"rank": 52,
+"height_m": 19.0111496,
+"group": "confirmatory",
+"lai": 5.838243592947235
+},
+{
+"id": "1986",
+"third": "middle",
+"rank": 53,
+"height_m": 17.2744732,
+"group": "confirmatory",
+"lai": 2.8279605013424263
+},
+{
+"id": "807",
+"third": "middle",
+"rank": 54,
+"height_m": 17.743972,
+"group": "confirmatory",
+"lai": 4.687067590031136
+},
+{
+"id": "33a",
+"third": "middle",
+"rank": 55,
+"height_m": 16.4763015,
+"group": "confirmatory",
+"lai": 4.608943706686833
+},
+{
+"id": "700",
+"third": "middle",
+"rank": 56,
+"height_m": 17.8829394,
+"group": "confirmatory",
+"lai": 3.3149805649831627
+},
+{
+"id": "990",
+"third": "middle",
+"rank": 57,
+"height_m": 17.1628056,
+"group": "confirmatory",
+"lai": 3.37070172817806
+},
+{
+"id": "1466",
+"third": "middle",
+"rank": 58,
+"height_m": 19.5195465,
+"group": "confirmatory",
+"lai": 5.233633608207244
+},
+{
+"id": "602",
+"third": "middle",
+"rank": 59,
+"height_m": 19.440323,
+"group": "confirmatory",
+"lai": 4.263456602774317
+},
+{
+"id": "1544",
+"third": "middle",
+"rank": 60,
+"height_m": 18.71341677,
+"group": "confirmatory",
+"lai": 2.817740767944381
+},
+{
+"id": "1339",
+"third": "middle",
+"rank": 61,
+"height_m": 15.7320457,
+"group": "confirmatory",
+"lai": 3.518593069181699
+},
+{
+"id": "901",
+"third": "middle",
+"rank": 62,
+"height_m": 19.0493633,
+"group": "confirmatory",
+"lai": 4.546852697917234
+},
+{
+"id": "538",
+"third": "middle",
+"rank": 63,
+"height_m": 20.1967924,
+"group": "confirmatory",
+"lai": 5.599276083583319
+},
+{
+"id": "122a",
+"third": "middle",
+"rank": 64,
+"height_m": 19.2249264,
+"group": "confirmatory",
+"lai": 2.945351390124352
+},
+{
+"id": "1377a",
+"third": "middle",
+"rank": 65,
+"height_m": 16.4356419,
+"group": "confirmatory",
+"lai": 5.488838343139251
+},
+{
+"id": "162",
+"third": "middle",
+"rank": 66,
+"height_m": 18.25462189,
+"group": "confirmatory",
+"lai": 3.2993598511406734
+},
+{
+"id": "1750",
+"third": "middle",
+"rank": 67,
+"height_m": 18.5290327,
+"group": "confirmatory",
+"lai": 5.322533442071645
+},
+{
+"id": "1118",
+"third": "middle",
+"rank": 68,
+"height_m": 19.2951258,
+"group": "confirmatory",
+"lai": 5.237120152476553
+},
+{
+"id": "1670",
+"third": "middle",
+"rank": 69,
+"height_m": 20.4142224,
+"group": "confirmatory",
+"lai": 3.909220430484945
+},
+{
+"id": "599c",
+"third": "middle",
+"rank": 70,
+"height_m": 19.6978672,
+"group": "confirmatory",
+"lai": 4.872907820329591
+},
+{
+"id": "580",
+"third": "middle",
+"rank": 71,
+"height_m": 17.1800447,
+"group": "confirmatory",
+"lai": 5.4334399936854
+},
+{
+"id": "1268a",
+"third": "middle",
+"rank": 72,
+"height_m": 19.9404514,
+"group": "confirmatory",
+"lai": 4.998171151695407
+},
+{
+"id": "1436a",
+"third": "middle",
+"rank": 73,
+"height_m": 16.4149217,
+"group": "confirmatory",
+"lai": 4.818754025425869
+},
+{
+"id": "1101",
+"third": "middle",
+"rank": 74,
+"height_m": 16.3525638,
+"group": "confirmatory",
+"lai": 3.6503778036721335
+},
+{
+"id": "253",
+"third": "middle",
+"rank": 75,
+"height_m": 15.88140419,
+"group": "confirmatory",
+"lai": 5.473253919857711
+},
+{
+"id": "8012a",
+"third": "middle",
+"rank": 76,
+"height_m": 15.526,
+"group": "confirmatory",
+"lai": 4.352925363760886
+},
+{
+"id": "201b",
+"third": "middle",
+"rank": 77,
+"height_m": 19.0634079,
+"group": "confirmatory",
+"lai": 3.3017527362888908
+},
+{
+"id": "1390b",
+"third": "lowest",
+"rank": 1,
+"height_m": 13.8149186,
+"group": "development",
+"lai": 4.466020224133621
+},
+{
+"id": "2351",
+"third": "lowest",
+"rank": 2,
+"height_m": 13.3424455,
+"group": "development",
+"lai": 4.487676363838621
+},
+{
+"id": "8084",
+"third": "lowest",
+"rank": 3,
+"height_m": 7.4094174,
+"group": "development",
+"lai": 2.843791748116469
+},
+{
+"id": "8139",
+"third": "lowest",
+"rank": 4,
+"height_m": 10.3909054,
+"group": "development",
+"lai": 3.1614190919086953
+},
+{
+"id": "9096",
+"third": "lowest",
+"rank": 5,
+"height_m": 14.45156287,
+"group": "development",
+"lai": 5.81913598879348
+},
+{
+"id": "8011",
+"third": "lowest",
+"rank": 6,
+"height_m": 10.207344,
+"group": "development",
+"lai": 3.1410973898725807
+},
+{
+"id": "8406b",
+"third": "lowest",
+"rank": 7,
+"height_m": 12.5448773,
+"group": "development",
+"lai": 3.1212844531707797
+},
+{
+"id": "225",
+"third": "lowest",
+"rank": 8,
+"height_m": 10.8767772,
+"group": "development",
+"lai": 5.544311061788265
+},
+{
+"id": "1847",
+"third": "lowest",
+"rank": 9,
+"height_m": 12.3184755,
+"group": "development",
+"lai": 4.574811062059697
+},
+{
+"id": "1821",
+"third": "lowest",
+"rank": 10,
+"height_m": 12.8406923,
+"group": "development",
+"lai": 5.863679073556937
+},
+{
+"id": "8367",
+"third": "lowest",
+"rank": 11,
+"height_m": 10.8824597,
+"group": "confirmatory",
+"lai": 5.113395516096744
+},
+{
+"id": "2115",
+"third": "lowest",
+"rank": 12,
+"height_m": 14.4186539,
+"group": "confirmatory",
+"lai": 4.764053635527779
+},
+{
+"id": "1657a",
+"third": "lowest",
+"rank": 13,
+"height_m": 11.91758978,
+"group": "confirmatory",
+"lai": 4.035192761535018
+},
+{
+"id": "1685",
+"third": "lowest",
+"rank": 14,
+"height_m": 15.2361324,
+"group": "confirmatory",
+"lai": 2.9796308139454366
+},
+{
+"id": "8206",
+"third": "lowest",
+"rank": 15,
+"height_m": 7.4703179,
+"group": "confirmatory",
+"lai": 5.391480335945949
+},
+{
+"id": "8035",
+"third": "lowest",
+"rank": 16,
+"height_m": 12.37170827,
+"group": "confirmatory",
+"lai": 5.016923164078642
+},
+{
+"id": "9106",
+"third": "lowest",
+"rank": 17,
+"height_m": 9.412258,
+"group": "confirmatory",
+"lai": 2.9642969019587326
+},
+{
+"id": "2284",
+"third": "lowest",
+"rank": 18,
+"height_m": 14.1922394,
+"group": "confirmatory",
+"lai": 3.30684896393837
+},
+{
+"id": "9111",
+"third": "lowest",
+"rank": 19,
+"height_m": 10.2228166,
+"group": "confirmatory",
+"lai": 4.535809120036205
+},
+{
+"id": "1593a",
+"third": "lowest",
+"rank": 20,
+"height_m": 14.5615245,
+"group": "confirmatory",
+"lai": 3.2026765283106844
+},
+{
+"id": "1596",
+"third": "lowest",
+"rank": 21,
+"height_m": 9.3756666,
+"group": "confirmatory",
+"lai": 5.798767309016569
+},
+{
+"id": "220a",
+"third": "lowest",
+"rank": 22,
+"height_m": 13.9707296,
+"group": "confirmatory",
+"lai": 4.296665159863079
+},
+{
+"id": "2184",
+"third": "lowest",
+"rank": 23,
+"height_m": 9.134826,
+"group": "confirmatory",
+"lai": 3.0116792453006846
+},
+{
+"id": "255a",
+"third": "lowest",
+"rank": 24,
+"height_m": 12.59281454,
+"group": "confirmatory",
+"lai": 3.8472360955077884
+},
+{
+"id": "2067",
+"third": "lowest",
+"rank": 25,
+"height_m": 13.79559458,
+"group": "confirmatory",
+"lai": 5.489163045898984
+},
+{
+"id": "1720",
+"third": "lowest",
+"rank": 26,
+"height_m": 10.6561278,
+"group": "confirmatory",
+"lai": 5.538663970059771
+},
+{
+"id": "438a",
+"third": "lowest",
+"rank": 27,
+"height_m": 11.7103989,
+"group": "confirmatory",
+"lai": 3.042388938834723
+},
+{
+"id": "2070a",
+"third": "lowest",
+"rank": 28,
+"height_m": 10.9524706,
+"group": "confirmatory",
+"lai": 2.984470618635295
+},
+{
+"id": "8138a",
+"third": "lowest",
+"rank": 29,
+"height_m": 8.2833708,
+"group": "confirmatory",
+"lai": 3.0911887620515945
+},
+{
+"id": "1390a",
+"third": "lowest",
+"rank": 30,
+"height_m": 15.2921539,
+"group": "confirmatory",
+"lai": 5.585482957318254
+},
+{
+"id": "8303",
+"third": "lowest",
+"rank": 31,
+"height_m": 13.7848353,
+"group": "confirmatory",
+"lai": 4.863783519928859
+},
+{
+"id": "2227",
+"third": "lowest",
+"rank": 32,
+"height_m": 14.7508579,
+"group": "confirmatory",
+"lai": 5.8978678121989265
+},
+{
+"id": "1914",
+"third": "lowest",
+"rank": 33,
+"height_m": 11.1137245,
+"group": "confirmatory",
+"lai": 3.240681415631782
+},
+{
+"id": "8304",
+"third": "lowest",
+"rank": 34,
+"height_m": 12.8248502,
+"group": "confirmatory",
+"lai": 5.3707452147340025
+},
+{
+"id": "735",
+"third": "lowest",
+"rank": 35,
+"height_m": 13.9578331,
+"group": "confirmatory",
+"lai": 3.4358005464392156
+},
+{
+"id": "2280b",
+"third": "lowest",
+"rank": 36,
+"height_m": 14.795266,
+"group": "confirmatory",
+"lai": 5.256445725632391
+},
+{
+"id": "9102a",
+"third": "lowest",
+"rank": 37,
+"height_m": 11.7759268,
+"group": "confirmatory",
+"lai": 5.568610217342113
+},
+{
+"id": "8371",
+"third": "lowest",
+"rank": 38,
+"height_m": 9.7094189,
+"group": "confirmatory",
+"lai": 4.3423860711008295
+},
+{
+"id": "1532b",
+"third": "lowest",
+"rank": 39,
+"height_m": 10.4006332,
+"group": "confirmatory",
+"lai": 5.394463637618438
+},
+{
+"id": "8115b",
+"third": "lowest",
+"rank": 40,
+"height_m": 11.2296782,
+"group": "confirmatory",
+"lai": 5.797385583452927
+},
+{
+"id": "1968",
+"third": "lowest",
+"rank": 41,
+"height_m": 9.0958529,
+"group": "confirmatory",
+"lai": 3.2619097276096474
+},
+{
+"id": "8339",
+"third": "lowest",
+"rank": 42,
+"height_m": 8.9124479,
+"group": "confirmatory",
+"lai": 4.587789522879556
+},
+{
+"id": "8389",
+"third": "lowest",
+"rank": 43,
+"height_m": 7.454275,
+"group": "confirmatory",
+"lai": 5.361339357941567
+},
+{
+"id": "1661",
+"third": "lowest",
+"rank": 44,
+"height_m": 11.5760359,
+"group": "confirmatory",
+"lai": 4.4847719438420235
+},
+{
+"id": "8117",
+"third": "lowest",
+"rank": 45,
+"height_m": 12.8905299,
+"group": "confirmatory",
+"lai": 4.5268882636931
+},
+{
+"id": "8414",
+"third": "lowest",
+"rank": 46,
+"height_m": 8.364865,
+"group": "confirmatory",
+"lai": 3.507319550980421
+},
+{
+"id": "8207",
+"third": "lowest",
+"rank": 47,
+"height_m": 10.9084978,
+"group": "confirmatory",
+"lai": 5.713520826318455
+},
+{
+"id": "2366",
+"third": "lowest",
+"rank": 48,
+"height_m": 8.3393563,
+"group": "confirmatory",
+"lai": 4.822839993384045
+},
+{
+"id": "1862",
+"third": "lowest",
+"rank": 49,
+"height_m": 7.331341,
+"group": "confirmatory",
+"lai": 2.981950159877097
+},
+{
+"id": "8157",
+"third": "lowest",
+"rank": 50,
+"height_m": 10.94648774,
+"group": "confirmatory",
+"lai": 5.5001438053019935
+},
+{
+"id": "8057b",
+"third": "lowest",
+"rank": 51,
+"height_m": 9.0901732,
+"group": "confirmatory",
+"lai": 5.212812381779436
+},
+{
+"id": "8190",
+"third": "lowest",
+"rank": 52,
+"height_m": 13.39478378,
+"group": "confirmatory",
+"lai": 4.623521065929871
+},
+{
+"id": "973",
+"third": "lowest",
+"rank": 53,
+"height_m": 14.86433379,
+"group": "confirmatory",
+"lai": 4.046318770522193
+},
+{
+"id": "8321",
+"third": "lowest",
+"rank": 54,
+"height_m": 8.6729158,
+"group": "confirmatory",
+"lai": 3.8970695933404627
+},
+{
+"id": "2290",
+"third": "lowest",
+"rank": 55,
+"height_m": 13.2023783,
+"group": "confirmatory",
+"lai": 5.097653192321523
+},
+{
+"id": "9093",
+"third": "lowest",
+"rank": 56,
+"height_m": 10.6491943,
+"group": "confirmatory",
+"lai": 4.115222618761982
+},
+{
+"id": "33b",
+"third": "lowest",
+"rank": 57,
+"height_m": 15.1168105,
+"group": "confirmatory",
+"lai": 4.699899630582722
+},
+{
+"id": "1324",
+"third": "lowest",
+"rank": 58,
+"height_m": 13.9630952,
+"group": "confirmatory",
+"lai": 5.05444309838305
+},
+{
+"id": "2040",
+"third": "lowest",
+"rank": 59,
+"height_m": 14.4232194,
+"group": "confirmatory",
+"lai": 4.467012454607621
+},
+{
+"id": "640b",
+"third": "lowest",
+"rank": 60,
+"height_m": 12.75813955,
+"group": "confirmatory",
+"lai": 3.753732473485767
+},
+{
+"id": "8018",
+"third": "lowest",
+"rank": 61,
+"height_m": 9.8243426,
+"group": "confirmatory",
+"lai": 3.104999295432327
+},
+{
+"id": "8073",
+"third": "lowest",
+"rank": 62,
+"height_m": 6.5525963,
+"group": "confirmatory",
+"lai": 4.390902405998419
+},
+{
+"id": "2077",
+"third": "lowest",
+"rank": 63,
+"height_m": 11.5519472,
+"group": "confirmatory",
+"lai": 2.9247251633183904
+},
+{
+"id": "8324",
+"third": "lowest",
+"rank": 64,
+"height_m": 11.7233544,
+"group": "confirmatory",
+"lai": 4.2677273819242085
+},
+{
+"id": "264b",
+"third": "lowest",
+"rank": 65,
+"height_m": 11.5506523,
+"group": "confirmatory",
+"lai": 4.106705208769643
+},
+{
+"id": "1517",
+"third": "lowest",
+"rank": 66,
+"height_m": 14.70043206,
+"group": "confirmatory",
+"lai": 3.3419035710460707
+},
+{
+"id": "8388",
+"third": "lowest",
+"rank": 67,
+"height_m": 10.3770344,
+"group": "confirmatory",
+"lai": 4.247799670708426
+},
+{
+"id": "2225",
+"third": "lowest",
+"rank": 68,
+"height_m": 14.605717,
+"group": "confirmatory",
+"lai": 2.9624372060630506
+},
+{
+"id": "8118c",
+"third": "lowest",
+"rank": 69,
+"height_m": 10.853058,
+"group": "confirmatory",
+"lai": 5.482533991507832
+},
+{
+"id": "264d",
+"third": "lowest",
+"rank": 70,
+"height_m": 11.5979998,
+"group": "confirmatory",
+"lai": 3.1104153546165416
+},
+{
+"id": "8107c",
+"third": "lowest",
+"rank": 71,
+"height_m": 11.4412527,
+"group": "confirmatory",
+"lai": 4.802328133107127
+},
+{
+"id": "8122b",
+"third": "lowest",
+"rank": 72,
+"height_m": 14.4907884,
+"group": "confirmatory",
+"lai": 4.445947890147048
+},
+{
+"id": "8358",
+"third": "lowest",
+"rank": 73,
+"height_m": 11.4223538,
+"group": "confirmatory",
+"lai": 5.592705933701322
+},
+{
+"id": "1778",
+"third": "lowest",
+"rank": 74,
+"height_m": 15.1106067,
+"group": "confirmatory",
+"lai": 5.1821169951418495
+},
+{
+"id": "1822a",
+"third": "lowest",
+"rank": 75,
+"height_m": 10.8801342,
+"group": "confirmatory",
+"lai": 4.638797465150363
+},
+{
+"id": "1417",
+"third": "lowest",
+"rank": 76,
+"height_m": 13.5771681,
+"group": "confirmatory",
+"lai": 4.429848764412244
+}
+]
+},
+"TreeML": {
+"eligible": 3746,
+"trees": [
+{
+"id": "2023-01-12_28_000014",
+"third": "tallest",
+"rank": 1,
+"height_m": 20.41625977,
+"group": "development",
+"lai": 1.3618497036915795
+},
+{
+"id": "2023-01-16_44_000209",
+"third": "tallest",
+"rank": 2,
+"height_m": 17.38574219,
+"group": "development",
+"lai": 2.2047378102958324
+},
+{
+"id": "2023-01-10_46_13_000070",
+"third": "tallest",
+"rank": 3,
+"height_m": 18.08547974,
+"group": "development",
+"lai": 4.66491363027204
+},
+{
+"id": "2023-01-12_65_64_000096",
+"third": "tallest",
+"rank": 4,
+"height_m": 26.88024902,
+"group": "development",
+"lai": 1.628740927316497
+},
+{
+"id": "2023-01-16_23_000027",
+"third": "tallest",
+"rank": 5,
+"height_m": 19.94104004,
+"group": "development",
+"lai": 3.1405637034865004
+},
+{
+"id": "2023-01-10_7_6_000105",
+"third": "tallest",
+"rank": 6,
+"height_m": 17.73651124,
+"group": "development",
+"lai": 3.695147261337242
+},
+{
+"id": "2023-01-12_65_64_000082",
+"third": "tallest",
+"rank": 7,
+"height_m": 26.85949707,
+"group": "development",
+"lai": 4.26603340773048
+},
+{
+"id": "2023-01-12_55_53_54_000111",
+"third": "tallest",
+"rank": 8,
+"height_m": 17.67150879,
+"group": "development",
+"lai": 3.7378465991378444
+},
+{
+"id": "2023-01-12_65_64_000244",
+"third": "tallest",
+"rank": 9,
+"height_m": 21.43554688,
+"group": "development",
+"lai": 2.8889332862936494
+},
+{
+"id": "2023-01-16_23_000014",
+"third": "tallest",
+"rank": 10,
+"height_m": 17.86022949,
+"group": "development",
+"lai": 1.8791237447995797
+},
+{
+"id": "2023-01-16_44_000071",
+"third": "tallest",
+"rank": 11,
+"height_m": 17.48849487,
+"group": "confirmatory",
+"lai": 3.0591253486073486
+},
+{
+"id": "2023-01-12_65_64_000259",
+"third": "tallest",
+"rank": 12,
+"height_m": 24.58050537,
+"group": "confirmatory",
+"lai": 3.2780820145227874
+},
+{
+"id": "2023-01-16_44_000117",
+"third": "tallest",
+"rank": 13,
+"height_m": 19.26727295,
+"group": "confirmatory",
+"lai": 2.749698005827057
+},
+{
+"id": "2023-01-12_65_64_000099",
+"third": "tallest",
+"rank": 14,
+"height_m": 27.49725341,
+"group": "confirmatory",
+"lai": 3.9164692045517735
+},
+{
+"id": "2023-01-09_5_1_37_000261",
+"third": "tallest",
+"rank": 15,
+"height_m": 18.92279053,
+"group": "confirmatory",
+"lai": 3.3596333815948918
+},
+{
+"id": "2023-01-12_35_34_000003",
+"third": "tallest",
+"rank": 16,
+"height_m": 18.46325684,
+"group": "confirmatory",
+"lai": 4.36918206759779
+},
+{
+"id": "2023-01-16_44_000082",
+"third": "tallest",
+"rank": 17,
+"height_m": 17.39822388,
+"group": "confirmatory",
+"lai": 1.698785469944403
+},
+{
+"id": "2023-01-12_55_53_54_000077",
+"third": "tallest",
+"rank": 18,
+"height_m": 24.79699707,
+"group": "confirmatory",
+"lai": 3.1216529683035277
+},
+{
+"id": "2023-01-16_21_000025",
+"third": "tallest",
+"rank": 19,
+"height_m": 18.99423217,
+"group": "confirmatory",
+"lai": 4.324426655189271
+},
+{
+"id": "2023-01-09_5_1_37_000226",
+"third": "tallest",
+"rank": 20,
+"height_m": 20.42401123,
+"group": "confirmatory",
+"lai": 2.1451117319962396
+},
+{
+"id": "2023-01-16_44_000115",
+"third": "tallest",
+"rank": 21,
+"height_m": 19.50598145,
+"group": "confirmatory",
+"lai": 2.092389452841701
+},
+{
+"id": "2023-01-10_7_6_000072",
+"third": "tallest",
+"rank": 22,
+"height_m": 19.08850098,
+"group": "confirmatory",
+"lai": 3.141584015373102
+},
+{
+"id": "2023-01-12_65_64_000140",
+"third": "tallest",
+"rank": 23,
+"height_m": 23.73327637,
+"group": "confirmatory",
+"lai": 1.691450579230905
+},
+{
+"id": "2023-01-12_27_000008",
+"third": "tallest",
+"rank": 24,
+"height_m": 17.75274658,
+"group": "confirmatory",
+"lai": 3.9335136182726265
+},
+{
+"id": "2023-01-11_51_000162",
+"third": "tallest",
+"rank": 25,
+"height_m": 17.60876465,
+"group": "confirmatory",
+"lai": 1.7629364534761578
+},
+{
+"id": "2023-01-09_5_1_37_000198",
+"third": "tallest",
+"rank": 26,
+"height_m": 19.82751465,
+"group": "confirmatory",
+"lai": 1.2046929062464709
+},
+{
+"id": "2023-01-09_5_1_37_000019",
+"third": "tallest",
+"rank": 27,
+"height_m": 18.23095703,
+"group": "confirmatory",
+"lai": 2.1332046016849153
+},
+{
+"id": "2023-01-12_65_64_000130",
+"third": "tallest",
+"rank": 28,
+"height_m": 27.58526611,
+"group": "confirmatory",
+"lai": 3.3944238903953083
+},
+{
+"id": "2023-01-16_23_000064",
+"third": "tallest",
+"rank": 29,
+"height_m": 20.8404541,
+"group": "confirmatory",
+"lai": 1.767166470763295
+},
+{
+"id": "2023-01-09_17_2_18_000063",
+"third": "tallest",
+"rank": 30,
+"height_m": 18.02850341,
+"group": "confirmatory",
+"lai": 2.0747759878349292
+},
+{
+"id": "2023-01-16_44_000062",
+"third": "tallest",
+"rank": 31,
+"height_m": 19.625,
+"group": "confirmatory",
+"lai": 1.4214911320675145
+},
+{
+"id": "2023-01-10_47_000012",
+"third": "tallest",
+"rank": 32,
+"height_m": 17.64147949,
+"group": "confirmatory",
+"lai": 3.203661077774256
+},
+{
+"id": "2023-01-13_70_000007",
+"third": "tallest",
+"rank": 33,
+"height_m": 18.08227539,
+"group": "confirmatory",
+"lai": 3.488502834795096
+},
+{
+"id": "2023-01-09_5_1_37_000068",
+"third": "tallest",
+"rank": 34,
+"height_m": 19.3460083,
+"group": "confirmatory",
+"lai": 4.047491724427547
+},
+{
+"id": "2023-01-16_44_000206",
+"third": "tallest",
+"rank": 35,
+"height_m": 17.67599488,
+"group": "confirmatory",
+"lai": 1.872897579382027
+},
+{
+"id": "2023-01-16_44_000302",
+"third": "tallest",
+"rank": 36,
+"height_m": 18.48251343,
+"group": "confirmatory",
+"lai": 1.8587391248240712
+},
+{
+"id": "2023-01-12_65_64_000072",
+"third": "tallest",
+"rank": 37,
+"height_m": 24.46325683,
+"group": "confirmatory",
+"lai": 2.752267697487558
+},
+{
+"id": "2023-01-16_21_000065",
+"third": "tallest",
+"rank": 38,
+"height_m": 20.79946899,
+"group": "confirmatory",
+"lai": 2.153431959214073
+},
+{
+"id": "2023-01-12_35_34_000182",
+"third": "tallest",
+"rank": 39,
+"height_m": 19.39672851,
+"group": "confirmatory",
+"lai": 4.136956996700889
+},
+{
+"id": "2023-01-16_44_000134",
+"third": "tallest",
+"rank": 40,
+"height_m": 26.63174438,
+"group": "confirmatory",
+"lai": 3.859700160096713
+},
+{
+"id": "2023-01-16_21_000063",
+"third": "tallest",
+"rank": 41,
+"height_m": 18.45697021,
+"group": "confirmatory",
+"lai": 1.8615479213977002
+},
+{
+"id": "2023-01-12_55_53_54_000097",
+"third": "tallest",
+"rank": 42,
+"height_m": 19.9385376,
+"group": "confirmatory",
+"lai": 2.5910222300051964
+},
+{
+"id": "2023-01-11_51_000099",
+"third": "tallest",
+"rank": 43,
+"height_m": 17.38598632,
+"group": "confirmatory",
+"lai": 1.8258767376878882
+},
+{
+"id": "2023-01-12_35_34_000014",
+"third": "tallest",
+"rank": 44,
+"height_m": 17.35223389,
+"group": "confirmatory",
+"lai": 3.7691563675479047
+},
+{
+"id": "2023-01-12_65_64_000236",
+"third": "tallest",
+"rank": 45,
+"height_m": 27.87823486,
+"group": "confirmatory",
+"lai": 1.455441411425697
+},
+{
+"id": "2023-01-13_74_000054",
+"third": "tallest",
+"rank": 46,
+"height_m": 18.7467041,
+"group": "confirmatory",
+"lai": 4.478002277513209
+},
+{
+"id": "2023-01-12_55_53_54_000030",
+"third": "tallest",
+"rank": 47,
+"height_m": 20.21350098,
+"group": "confirmatory",
+"lai": 3.5604947223388894
+},
+{
+"id": "2023-01-12_65_64_000058",
+"third": "tallest",
+"rank": 48,
+"height_m": 24.14324951,
+"group": "confirmatory",
+"lai": 4.428750094850756
+},
+{
+"id": "2023-01-16_44_000152",
+"third": "tallest",
+"rank": 49,
+"height_m": 20.17297364,
+"group": "confirmatory",
+"lai": 2.4424864782037004
+},
+{
+"id": "2023-01-16_21_000029",
+"third": "tallest",
+"rank": 50,
+"height_m": 19.68502808,
+"group": "confirmatory",
+"lai": 2.600908836480768
+},
+{
+"id": "2023-01-09_5_1_37_000035",
+"third": "tallest",
+"rank": 51,
+"height_m": 18.14276123,
+"group": "confirmatory",
+"lai": 3.1507068643504805
+},
+{
+"id": "2023-01-12_65_64_000306",
+"third": "tallest",
+"rank": 52,
+"height_m": 24.73022461,
+"group": "confirmatory",
+"lai": 3.2277456726916602
+},
+{
+"id": "2023-01-12_65_64_000258",
+"third": "tallest",
+"rank": 53,
+"height_m": 25.90698242,
+"group": "confirmatory",
+"lai": 4.060362790663385
+},
+{
+"id": "2023-01-10_46_13_000018",
+"third": "tallest",
+"rank": 54,
+"height_m": 20.22222901,
+"group": "confirmatory",
+"lai": 4.656342882153818
+},
+{
+"id": "2023-01-16_44_000058",
+"third": "tallest",
+"rank": 55,
+"height_m": 20.30773926,
+"group": "confirmatory",
+"lai": 2.976681923104186
+},
+{
+"id": "2023-01-16_44_000032",
+"third": "tallest",
+"rank": 56,
+"height_m": 20.05825805,
+"group": "confirmatory",
+"lai": 3.992290533436492
+},
+{
+"id": "2023-01-12_55_53_54_000107",
+"third": "tallest",
+"rank": 57,
+"height_m": 18.03619385,
+"group": "confirmatory",
+"lai": 2.563056021070888
+},
+{
+"id": "2023-01-12_65_64_000261",
+"third": "tallest",
+"rank": 58,
+"height_m": 17.67321777,
+"group": "confirmatory",
+"lai": 3.9344056039263897
+},
+{
+"id": "2023-01-13_74_000014",
+"third": "tallest",
+"rank": 59,
+"height_m": 19.66552735,
+"group": "confirmatory",
+"lai": 2.302073059719779
+},
+{
+"id": "2023-01-13_74_000020",
+"third": "tallest",
+"rank": 60,
+"height_m": 20.93353271,
+"group": "confirmatory",
+"lai": 1.2638858226151843
+},
+{
+"id": "2023-01-10_7_6_000056",
+"third": "tallest",
+"rank": 61,
+"height_m": 18.15026856,
+"group": "confirmatory",
+"lai": 1.5916278157929586
+},
+{
+"id": "2023-01-12_65_64_000067",
+"third": "tallest",
+"rank": 62,
+"height_m": 28.61077881,
+"group": "confirmatory",
+"lai": 3.0274633369479154
+},
+{
+"id": "2023-01-12_59_000033",
+"third": "tallest",
+"rank": 63,
+"height_m": 19.24200439,
+"group": "confirmatory",
+"lai": 3.4982005159114355
+},
+{
+"id": "2023-01-13_74_000165",
+"third": "tallest",
+"rank": 64,
+"height_m": 18.29150391,
+"group": "confirmatory",
+"lai": 2.209566707408648
+},
+{
+"id": "2023-01-12_28_000001",
+"third": "tallest",
+"rank": 65,
+"height_m": 21.22772217,
+"group": "confirmatory",
+"lai": 4.017851817098644
+},
+{
+"id": "2023-01-12_65_64_000184",
+"third": "tallest",
+"rank": 66,
+"height_m": 26.5460205,
+"group": "confirmatory",
+"lai": 2.5779097337801593
+},
+{
+"id": "2023-01-16_3_000011",
+"third": "tallest",
+"rank": 67,
+"height_m": 19.00872803,
+"group": "confirmatory",
+"lai": 1.5861197151737716
+},
+{
+"id": "2023-01-16_44_000168",
+"third": "tallest",
+"rank": 68,
+"height_m": 18.10977173,
+"group": "confirmatory",
+"lai": 1.252667917668828
+},
+{
+"id": "2023-01-16_3_000015",
+"third": "tallest",
+"rank": 69,
+"height_m": 17.88323975,
+"group": "confirmatory",
+"lai": 4.1452726745085515
+},
+{
+"id": "2023-01-12_65_64_000152",
+"third": "tallest",
+"rank": 70,
+"height_m": 26.5244751,
+"group": "confirmatory",
+"lai": 4.493492454349859
+},
+{
+"id": "2023-01-16_44_000142",
+"third": "tallest",
+"rank": 71,
+"height_m": 22.28826904,
+"group": "confirmatory",
+"lai": 1.9543607803880916
+},
+{
+"id": "2023-01-12_65_64_000219",
+"third": "tallest",
+"rank": 72,
+"height_m": 26.58996582,
+"group": "confirmatory",
+"lai": 4.376238725515704
+},
+{
+"id": "2023-01-12_65_64_000290",
+"third": "tallest",
+"rank": 73,
+"height_m": 22.28820801,
+"group": "confirmatory",
+"lai": 1.5045728751715681
+},
+{
+"id": "2023-01-16_21_000024",
+"third": "tallest",
+"rank": 74,
+"height_m": 19.8937378,
+"group": "confirmatory",
+"lai": 3.532719261977916
+},
+{
+"id": "2023-01-10_7_6_000088",
+"third": "tallest",
+"rank": 75,
+"height_m": 18.78851319,
+"group": "confirmatory",
+"lai": 2.7525009959439526
+},
+{
+"id": "2023-01-13_74_000010",
+"third": "tallest",
+"rank": 76,
+"height_m": 19.42602539,
+"group": "confirmatory",
+"lai": 1.737077126514213
+},
+{
+"id": "2023-01-16_16_000036",
+"third": "tallest",
+"rank": 77,
+"height_m": 18.50750732,
+"group": "confirmatory",
+"lai": 3.7785109714986382
+},
+{
+"id": "2023-01-12_55_53_54_000034",
+"third": "middle",
+"rank": 1,
+"height_m": 16.63275147,
+"group": "development",
+"lai": 3.4162642634005893
+},
+{
+"id": "2023-01-16_44_000307",
+"third": "middle",
+"rank": 2,
+"height_m": 16.89926147,
+"group": "development",
+"lai": 2.9686472184149375
+},
+{
+"id": "2023-01-13_20_000004",
+"third": "middle",
+"rank": 3,
+"height_m": 13.26553345,
+"group": "development",
+"lai": 2.747209076626655
+},
+{
+"id": "2023-01-09_5_1_37_000083",
+"third": "middle",
+"rank": 4,
+"height_m": 17.13348389,
+"group": "development",
+"lai": 3.607574007247639
+},
+{
+"id": "2023-01-12_30_000002",
+"third": "middle",
+"rank": 5,
+"height_m": 16.24749755,
+"group": "development",
+"lai": 3.426948065060728
+},
+{
+"id": "2023-01-10_46_13_000099",
+"third": "middle",
+"rank": 6,
+"height_m": 15.67999267,
+"group": "development",
+"lai": 3.093364646239233
+},
+{
+"id": "2023-01-13_41_000088",
+"third": "middle",
+"rank": 7,
+"height_m": 15.23950195,
+"group": "development",
+"lai": 1.6901743356757941
+},
+{
+"id": "2023-01-12_35_34_000138",
+"third": "middle",
+"rank": 8,
+"height_m": 16.01824951,
+"group": "development",
+"lai": 3.795266321056331
+},
+{
+"id": "2023-01-12_35_34_000150",
+"third": "middle",
+"rank": 9,
+"height_m": 16.45300293,
+"group": "development",
+"lai": 2.5597206744733842
+},
+{
+"id": "2023-01-12_35_34_000000",
+"third": "middle",
+"rank": 10,
+"height_m": 14.13171386,
+"group": "development",
+"lai": 2.321986150682778
+},
+{
+"id": "2023-01-09_5_1_37_000308",
+"third": "middle",
+"rank": 11,
+"height_m": 13.47497558,
+"group": "confirmatory",
+"lai": 2.136910250604132
+},
+{
+"id": "2023-01-16_44_000322",
+"third": "middle",
+"rank": 12,
+"height_m": 16.35125732,
+"group": "confirmatory",
+"lai": 2.2894148977425353
+},
+{
+"id": "2023-01-09_5_1_37_000157",
+"third": "middle",
+"rank": 13,
+"height_m": 15.28076172,
+"group": "confirmatory",
+"lai": 1.5157444344181754
+},
+{
+"id": "2023-01-16_24_000023",
+"third": "middle",
+"rank": 14,
+"height_m": 15.48876954,
+"group": "confirmatory",
+"lai": 4.478738155218065
+},
+{
+"id": "2023-01-10_7_6_000178",
+"third": "middle",
+"rank": 15,
+"height_m": 14.9631958,
+"group": "confirmatory",
+"lai": 4.291774205234084
+},
+{
+"id": "2023-01-11_51_000128",
+"third": "middle",
+"rank": 16,
+"height_m": 14.30322266,
+"group": "confirmatory",
+"lai": 2.3735306152035758
+},
+{
+"id": "2023-01-09_5_1_37_000025",
+"third": "middle",
+"rank": 17,
+"height_m": 16.24346924,
+"group": "confirmatory",
+"lai": 3.9110663370734065
+},
+{
+"id": "2023-01-10_46_13_000071",
+"third": "middle",
+"rank": 18,
+"height_m": 14.16848755,
+"group": "confirmatory",
+"lai": 4.118628997961233
+},
+{
+"id": "2023-01-16_44_000229",
+"third": "middle",
+"rank": 19,
+"height_m": 15.54351807,
+"group": "confirmatory",
+"lai": 1.7908471084617033
+},
+{
+"id": "2023-01-13_74_000086",
+"third": "middle",
+"rank": 20,
+"height_m": 16.87420654,
+"group": "confirmatory",
+"lai": 1.4096807995177796
+},
+{
+"id": "2023-01-13_52_000075",
+"third": "middle",
+"rank": 21,
+"height_m": 16.74353028,
+"group": "confirmatory",
+"lai": 3.836047315143485
+},
+{
+"id": "2023-01-12_59_000015",
+"third": "middle",
+"rank": 22,
+"height_m": 15.66894531,
+"group": "confirmatory",
+"lai": 2.527145793542255
+},
+{
+"id": "2023-01-12_35_34_000032",
+"third": "middle",
+"rank": 23,
+"height_m": 16.35577393,
+"group": "confirmatory",
+"lai": 4.3670194443952735
+},
+{
+"id": "2023-01-12_35_34_000047",
+"third": "middle",
+"rank": 24,
+"height_m": 16.06799316,
+"group": "confirmatory",
+"lai": 4.357153449929525
+},
+{
+"id": "2023-01-13_74_000147",
+"third": "middle",
+"rank": 25,
+"height_m": 14.59423828,
+"group": "confirmatory",
+"lai": 3.8482598947451043
+},
+{
+"id": "2023-01-10_7_6_000066",
+"third": "middle",
+"rank": 26,
+"height_m": 16.92376709,
+"group": "confirmatory",
+"lai": 3.470119610124151
+},
+{
+"id": "2023-01-10_7_6_000012",
+"third": "middle",
+"rank": 27,
+"height_m": 15.89294434,
+"group": "confirmatory",
+"lai": 3.174727672321388
+},
+{
+"id": "2023-01-13_74_000028",
+"third": "middle",
+"rank": 28,
+"height_m": 16.61248779,
+"group": "confirmatory",
+"lai": 2.585599623017763
+},
+{
+"id": "2023-01-16_43_000063",
+"third": "middle",
+"rank": 29,
+"height_m": 15.31774902,
+"group": "confirmatory",
+"lai": 4.415738138380997
+},
+{
+"id": "2023-01-12_65_64_000104",
+"third": "middle",
+"rank": 30,
+"height_m": 15.58978272,
+"group": "confirmatory",
+"lai": 4.677087823939653
+},
+{
+"id": "2023-01-13_41_000075",
+"third": "middle",
+"rank": 31,
+"height_m": 14.78955078,
+"group": "confirmatory",
+"lai": 1.330172643667915
+},
+{
+"id": "2023-01-09_5_1_37_000098",
+"third": "middle",
+"rank": 32,
+"height_m": 13.52874756,
+"group": "confirmatory",
+"lai": 3.6187025384653166
+},
+{
+"id": "2023-01-09_5_1_37_000030",
+"third": "middle",
+"rank": 33,
+"height_m": 16.24072266,
+"group": "confirmatory",
+"lai": 2.6692368570762106
+},
+{
+"id": "2023-01-13_74_000091",
+"third": "middle",
+"rank": 34,
+"height_m": 16.26953125,
+"group": "confirmatory",
+"lai": 1.757515953016641
+},
+{
+"id": "2023-01-16_16_000054",
+"third": "middle",
+"rank": 35,
+"height_m": 14.53326416,
+"group": "confirmatory",
+"lai": 4.183137266475756
+},
+{
+"id": "2023-01-12_29_000131",
+"third": "middle",
+"rank": 36,
+"height_m": 15.37329101,
+"group": "confirmatory",
+"lai": 4.2501068138510245
+},
+{
+"id": "2023-01-11_51_000008",
+"third": "middle",
+"rank": 37,
+"height_m": 14.21075439,
+"group": "confirmatory",
+"lai": 1.4947284624266457
+},
+{
+"id": "2023-01-09_5_1_37_000111",
+"third": "middle",
+"rank": 38,
+"height_m": 14.5187378,
+"group": "confirmatory",
+"lai": 1.686924816012805
+},
+{
+"id": "2023-01-12_30_000007",
+"third": "middle",
+"rank": 39,
+"height_m": 15.82025146,
+"group": "confirmatory",
+"lai": 3.09459750296172
+},
+{
+"id": "2023-01-11_51_000022",
+"third": "middle",
+"rank": 40,
+"height_m": 15.4375,
+"group": "confirmatory",
+"lai": 3.1112934331391457
+},
+{
+"id": "2023-01-09_17_2_18_000002",
+"third": "middle",
+"rank": 41,
+"height_m": 14.9744873,
+"group": "confirmatory",
+"lai": 1.99454903416955
+},
+{
+"id": "2023-01-12_56_000002",
+"third": "middle",
+"rank": 42,
+"height_m": 13.51745605,
+"group": "confirmatory",
+"lai": 4.2829522589526725
+},
+{
+"id": "2023-01-10_46_13_000011",
+"third": "middle",
+"rank": 43,
+"height_m": 16.68249512,
+"group": "confirmatory",
+"lai": 2.976143872356424
+},
+{
+"id": "2023-01-12_35_34_000186",
+"third": "middle",
+"rank": 44,
+"height_m": 15.78350831,
+"group": "confirmatory",
+"lai": 1.2269623910215512
+},
+{
+"id": "2023-01-16_3_000006",
+"third": "middle",
+"rank": 45,
+"height_m": 17.16802978,
+"group": "confirmatory",
+"lai": 4.016726521810934
+},
+{
+"id": "2023-01-13_19_000019",
+"third": "middle",
+"rank": 46,
+"height_m": 15.78424072,
+"group": "confirmatory",
+"lai": 4.454827707104251
+},
+{
+"id": "2023-01-13_74_000101",
+"third": "middle",
+"rank": 47,
+"height_m": 14.03149414,
+"group": "confirmatory",
+"lai": 1.57574645689928
+},
+{
+"id": "2023-01-10_7_6_000002",
+"third": "middle",
+"rank": 48,
+"height_m": 14.96527099,
+"group": "confirmatory",
+"lai": 1.2067216634533207
+},
+{
+"id": "2023-01-13_74_000007",
+"third": "middle",
+"rank": 49,
+"height_m": 14.28900147,
+"group": "confirmatory",
+"lai": 1.4762511054592822
+},
+{
+"id": "2023-01-10_7_6_000067",
+"third": "middle",
+"rank": 50,
+"height_m": 16.83526611,
+"group": "confirmatory",
+"lai": 4.64516940860927
+},
+{
+"id": "2023-01-12_35_34_000156",
+"third": "middle",
+"rank": 51,
+"height_m": 16.4664917,
+"group": "confirmatory",
+"lai": 2.1126213183404823
+},
+{
+"id": "2023-01-10_7_6_000167",
+"third": "middle",
+"rank": 52,
+"height_m": 15.02923584,
+"group": "confirmatory",
+"lai": 4.630275024295265
+},
+{
+"id": "2023-01-10_46_13_000097",
+"third": "middle",
+"rank": 53,
+"height_m": 15.58624267,
+"group": "confirmatory",
+"lai": 1.2315683079672555
+},
+{
+"id": "2023-01-09_17_2_18_000164",
+"third": "middle",
+"rank": 54,
+"height_m": 15.01470947,
+"group": "confirmatory",
+"lai": 3.3305601822932176
+},
+{
+"id": "2023-01-12_29_000001",
+"third": "middle",
+"rank": 55,
+"height_m": 13.29296875,
+"group": "confirmatory",
+"lai": 3.2423557978722304
+},
+{
+"id": "2023-01-09_5_1_37_000160",
+"third": "middle",
+"rank": 56,
+"height_m": 15.85900879,
+"group": "confirmatory",
+"lai": 1.7814296701422807
+},
+{
+"id": "2023-01-12_35_34_000108",
+"third": "middle",
+"rank": 57,
+"height_m": 13.35327149,
+"group": "confirmatory",
+"lai": 1.8443406608461972
+},
+{
+"id": "2023-01-09_17_2_18_000043",
+"third": "middle",
+"rank": 58,
+"height_m": 14.36700439,
+"group": "confirmatory",
+"lai": 3.94765084797592
+},
+{
+"id": "2023-01-13_19_000063",
+"third": "middle",
+"rank": 59,
+"height_m": 14.01623535,
+"group": "confirmatory",
+"lai": 2.8522897128097133
+},
+{
+"id": "2023-01-12_28_000026",
+"third": "middle",
+"rank": 60,
+"height_m": 14.46203613,
+"group": "confirmatory",
+"lai": 1.2200298992920433
+},
+{
+"id": "2023-01-16_3_000028",
+"third": "middle",
+"rank": 61,
+"height_m": 16.91625976,
+"group": "confirmatory",
+"lai": 2.011314755527725
+},
+{
+"id": "2023-01-13_74_000006",
+"third": "middle",
+"rank": 62,
+"height_m": 16.8562622,
+"group": "confirmatory",
+"lai": 3.172253046035586
+},
+{
+"id": "2023-01-13_20_000011",
+"third": "middle",
+"rank": 63,
+"height_m": 15.05349732,
+"group": "confirmatory",
+"lai": 4.360472997594068
+},
+{
+"id": "2023-01-10_46_13_000074",
+"third": "middle",
+"rank": 64,
+"height_m": 16.65298462,
+"group": "confirmatory",
+"lai": 1.3641064082049137
+},
+{
+"id": "2023-01-09_5_1_37_000095",
+"third": "middle",
+"rank": 65,
+"height_m": 13.36749268,
+"group": "confirmatory",
+"lai": 4.2357852261249604
+},
+{
+"id": "2023-01-12_35_34_000071",
+"third": "middle",
+"rank": 66,
+"height_m": 14.51928711,
+"group": "confirmatory",
+"lai": 1.7637933803201151
+},
+{
+"id": "2023-01-12_29_000150",
+"third": "middle",
+"rank": 67,
+"height_m": 14.7352295,
+"group": "confirmatory",
+"lai": 4.048021628145406
+},
+{
+"id": "2023-01-16_44_000186",
+"third": "middle",
+"rank": 68,
+"height_m": 15.48498536,
+"group": "confirmatory",
+"lai": 3.9515872689251403
+},
+{
+"id": "2023-01-13_20_000061",
+"third": "middle",
+"rank": 69,
+"height_m": 16.78048706,
+"group": "confirmatory",
+"lai": 2.452345647321712
+},
+{
+"id": "2023-01-09_5_1_37_000108",
+"third": "middle",
+"rank": 70,
+"height_m": 13.70825195,
+"group": "confirmatory",
+"lai": 3.540379797146312
+},
+{
+"id": "2023-01-12_65_64_000230",
+"third": "middle",
+"rank": 71,
+"height_m": 13.36975098,
+"group": "confirmatory",
+"lai": 4.173238702548032
+},
+{
+"id": "2023-01-13_20_000039",
+"third": "middle",
+"rank": 72,
+"height_m": 15.53424072,
+"group": "confirmatory",
+"lai": 3.681806139010943
+},
+{
+"id": "2023-01-09_5_1_37_000028",
+"third": "middle",
+"rank": 73,
+"height_m": 15.76226806,
+"group": "confirmatory",
+"lai": 3.4792384158034
+},
+{
+"id": "2023-01-12_30_000044",
+"third": "middle",
+"rank": 74,
+"height_m": 15.47424317,
+"group": "confirmatory",
+"lai": 2.1601039718878927
+},
+{
+"id": "2023-01-12_35_34_000020",
+"third": "middle",
+"rank": 75,
+"height_m": 16.43426514,
+"group": "confirmatory",
+"lai": 4.21818990951677
+},
+{
+"id": "2023-01-13_41_000084",
+"third": "middle",
+"rank": 76,
+"height_m": 14.55401612,
+"group": "confirmatory",
+"lai": 2.9533028300526136
+},
+{
+"id": "2023-01-10_38_000012",
+"third": "middle",
+"rank": 77,
+"height_m": 17.06195068,
+"group": "confirmatory",
+"lai": 1.7664950248422961
+},
+{
+"id": "2023-01-09_5_1_37_000312",
+"third": "lowest",
+"rank": 1,
+"height_m": 11.66101074,
+"group": "development",
+"lai": 3.0809905756347336
+},
+{
+"id": "2023-01-13_4_000032",
+"third": "lowest",
+"rank": 2,
+"height_m": 10.20648194,
+"group": "development",
+"lai": 3.1054410559468297
+},
+{
+"id": "2023-01-13_42_000010",
+"third": "lowest",
+"rank": 3,
+"height_m": 10.11926269,
+"group": "development",
+"lai": 1.2494422962605298
+},
+{
+"id": "2023-01-09_17_2_18_000083",
+"third": "lowest",
+"rank": 4,
+"height_m": 11.46496582,
+"group": "development",
+"lai": 1.6080538134453013
+},
+{
+"id": "2023-01-13_52_000027",
+"third": "lowest",
+"rank": 5,
+"height_m": 7.25598144,
+"group": "development",
+"lai": 4.608701922831348
+},
+{
+"id": "2023-01-13_74_000137",
+"third": "lowest",
+"rank": 6,
+"height_m": 11.24920654,
+"group": "development",
+"lai": 1.5851099563077526
+},
+{
+"id": "2023-01-13_70_000076",
+"third": "lowest",
+"rank": 7,
+"height_m": 6.84625244,
+"group": "development",
+"lai": 1.5627405116444288
+},
+{
+"id": "2023-01-12_55_53_54_000017",
+"third": "lowest",
+"rank": 8,
+"height_m": 10.69897461,
+"group": "development",
+"lai": 4.298415714922235
+},
+{
+"id": "2023-01-12_57_000024",
+"third": "lowest",
+"rank": 9,
+"height_m": 8.95550537,
+"group": "development",
+"lai": 3.2038189410351423
+},
+{
+"id": "2023-01-11_51_000055",
+"third": "lowest",
+"rank": 10,
+"height_m": 8.0925293,
+"group": "development",
+"lai": 4.658992502402993
+},
+{
+"id": "2023-01-10_47_000018",
+"third": "lowest",
+"rank": 11,
+"height_m": 7.82772827,
+"group": "confirmatory",
+"lai": 3.811898163335033
+},
+{
+"id": "2023-01-13_70_000017",
+"third": "lowest",
+"rank": 12,
+"height_m": 7.69476319,
+"group": "confirmatory",
+"lai": 3.417479911079751
+},
+{
+"id": "2023-01-12_35_34_000133",
+"third": "lowest",
+"rank": 13,
+"height_m": 10.49023438,
+"group": "confirmatory",
+"lai": 2.594572472700826
+},
+{
+"id": "2023-01-10_7_6_000137",
+"third": "lowest",
+"rank": 14,
+"height_m": 4.98126221,
+"group": "confirmatory",
+"lai": 1.4028089834867836
+},
+{
+"id": "2023-01-10_46_13_000044",
+"third": "lowest",
+"rank": 15,
+"height_m": 12.85598755,
+"group": "confirmatory",
+"lai": 4.125864895422845
+},
+{
+"id": "2023-01-09_17_2_18_000099",
+"third": "lowest",
+"rank": 16,
+"height_m": 6.26776123,
+"group": "confirmatory",
+"lai": 3.7029777658952407
+},
+{
+"id": "2023-01-16_43_000024",
+"third": "lowest",
+"rank": 17,
+"height_m": 8.76275635,
+"group": "confirmatory",
+"lai": 1.3854965022114722
+},
+{
+"id": "2023-01-09_5_1_37_000097",
+"third": "lowest",
+"rank": 18,
+"height_m": 12.9197998,
+"group": "confirmatory",
+"lai": 1.7722488302529982
+},
+{
+"id": "2023-01-09_17_2_18_000038",
+"third": "lowest",
+"rank": 19,
+"height_m": 10.95446777,
+"group": "confirmatory",
+"lai": 3.1597844903634575
+},
+{
+"id": "2023-01-09_5_1_37_000336",
+"third": "lowest",
+"rank": 20,
+"height_m": 12.29650879,
+"group": "confirmatory",
+"lai": 1.6546347900281924
+},
+{
+"id": "2023-01-11_51_000086",
+"third": "lowest",
+"rank": 21,
+"height_m": 5.27502442,
+"group": "confirmatory",
+"lai": 4.585705026309028
+},
+{
+"id": "2023-01-11_51_000100",
+"third": "lowest",
+"rank": 22,
+"height_m": 12.81896973,
+"group": "confirmatory",
+"lai": 2.889783245006702
+},
+{
+"id": "2023-01-12_28_000018",
+"third": "lowest",
+"rank": 23,
+"height_m": 11.63348389,
+"group": "confirmatory",
+"lai": 1.4389926963072246
+},
+{
+"id": "2023-01-09_17_2_18_000041",
+"third": "lowest",
+"rank": 24,
+"height_m": 11.97949219,
+"group": "confirmatory",
+"lai": 2.3823633336378256
+},
+{
+"id": "2023-01-10_7_6_000091",
+"third": "lowest",
+"rank": 25,
+"height_m": 12.1203003,
+"group": "confirmatory",
+"lai": 4.236151826014981
+},
+{
+"id": "2023-01-13_41_000119",
+"third": "lowest",
+"rank": 26,
+"height_m": 11.90350341,
+"group": "confirmatory",
+"lai": 4.292039966196516
+},
+{
+"id": "2023-01-12_35_34_000189",
+"third": "lowest",
+"rank": 27,
+"height_m": 9.97094727,
+"group": "confirmatory",
+"lai": 1.4736649309424297
+},
+{
+"id": "2023-01-12_29_000068",
+"third": "lowest",
+"rank": 28,
+"height_m": 9.12127686,
+"group": "confirmatory",
+"lai": 1.4082732791043653
+},
+{
+"id": "2023-01-09_17_2_18_000141",
+"third": "lowest",
+"rank": 29,
+"height_m": 7.64074707,
+"group": "confirmatory",
+"lai": 1.5287615055421229
+},
+{
+"id": "2023-01-09_17_2_18_000036",
+"third": "lowest",
+"rank": 30,
+"height_m": 13.01123046,
+"group": "confirmatory",
+"lai": 4.344900113101254
+},
+{
+"id": "2023-01-13_74_000142",
+"third": "lowest",
+"rank": 31,
+"height_m": 8.83026124,
+"group": "confirmatory",
+"lai": 3.5300781676616144
+},
+{
+"id": "2023-01-13_70_000035",
+"third": "lowest",
+"rank": 32,
+"height_m": 6.67553711,
+"group": "confirmatory",
+"lai": 4.6975926911923365
+},
+{
+"id": "2023-01-13_41_000057",
+"third": "lowest",
+"rank": 33,
+"height_m": 11.33428955,
+"group": "confirmatory",
+"lai": 1.6975435337778184
+},
+{
+"id": "2023-01-16_21_000016",
+"third": "lowest",
+"rank": 34,
+"height_m": 12.08074951,
+"group": "confirmatory",
+"lai": 4.102454274699681
+},
+{
+"id": "2023-01-09_5_1_37_000041",
+"third": "lowest",
+"rank": 35,
+"height_m": 12.90246582,
+"group": "confirmatory",
+"lai": 1.917839326624921
+},
+{
+"id": "2023-01-13_52_000014",
+"third": "lowest",
+"rank": 36,
+"height_m": 9.13098145,
+"group": "confirmatory",
+"lai": 3.9734064644236664
+},
+{
+"id": "2023-01-13_19_000002",
+"third": "lowest",
+"rank": 37,
+"height_m": 12.31072999,
+"group": "confirmatory",
+"lai": 4.325850245386255
+},
+{
+"id": "2023-01-13_74_000103",
+"third": "lowest",
+"rank": 38,
+"height_m": 5.34576416,
+"group": "confirmatory",
+"lai": 2.9414036286622265
+},
+{
+"id": "2023-01-13_52_000033",
+"third": "lowest",
+"rank": 39,
+"height_m": 9.47875976,
+"group": "confirmatory",
+"lai": 4.129233139246623
+},
+{
+"id": "2023-01-13_61_000006",
+"third": "lowest",
+"rank": 40,
+"height_m": 13.11224365,
+"group": "confirmatory",
+"lai": 4.584145013575885
+},
+{
+"id": "2023-01-11_51_000096",
+"third": "lowest",
+"rank": 41,
+"height_m": 12.68200683,
+"group": "confirmatory",
+"lai": 1.7215109827850859
+},
+{
+"id": "2023-01-12_30_000025",
+"third": "lowest",
+"rank": 42,
+"height_m": 11.86273193,
+"group": "confirmatory",
+"lai": 3.2184720419607897
+},
+{
+"id": "2023-01-10_7_6_000118",
+"third": "lowest",
+"rank": 43,
+"height_m": 11.94274903,
+"group": "confirmatory",
+"lai": 4.091834758966285
+},
+{
+"id": "2023-01-13_4_000017",
+"third": "lowest",
+"rank": 44,
+"height_m": 7.01574707,
+"group": "confirmatory",
+"lai": 3.1021618720797037
+},
+{
+"id": "2023-01-09_tum_campus_000051",
+"third": "lowest",
+"rank": 45,
+"height_m": 8.85223389,
+"group": "confirmatory",
+"lai": 3.1497125557825316
+},
+{
+"id": "2023-01-13_20_000025",
+"third": "lowest",
+"rank": 46,
+"height_m": 9.75851441,
+"group": "confirmatory",
+"lai": 1.9985865898166044
+},
+{
+"id": "2023-01-13_52_000030",
+"third": "lowest",
+"rank": 47,
+"height_m": 11.42926026,
+"group": "confirmatory",
+"lai": 4.48945899745632
+},
+{
+"id": "2023-01-13_74_000129",
+"third": "lowest",
+"rank": 48,
+"height_m": 13.20098877,
+"group": "confirmatory",
+"lai": 3.4838516054335993
+},
+{
+"id": "2023-01-09_tum_campus_000033",
+"third": "lowest",
+"rank": 49,
+"height_m": 13.14678955,
+"group": "confirmatory",
+"lai": 1.4054275998612389
+},
+{
+"id": "2023-01-12_29_000102",
+"third": "lowest",
+"rank": 50,
+"height_m": 11.51580811,
+"group": "confirmatory",
+"lai": 4.248549457599025
+},
+{
+"id": "2023-01-10_46_13_000130",
+"third": "lowest",
+"rank": 51,
+"height_m": 9.01254272,
+"group": "confirmatory",
+"lai": 3.92414301168646
+},
+{
+"id": "2023-01-16_44_000253",
+"third": "lowest",
+"rank": 52,
+"height_m": 12.92053223,
+"group": "confirmatory",
+"lai": 3.2588141066950147
+},
+{
+"id": "2023-01-13_40_000004",
+"third": "lowest",
+"rank": 53,
+"height_m": 6.63671875,
+"group": "confirmatory",
+"lai": 2.607134095750863
+},
+{
+"id": "2023-01-12_65_64_000094",
+"third": "lowest",
+"rank": 54,
+"height_m": 7.86975098,
+"group": "confirmatory",
+"lai": 2.438626960223103
+},
+{
+"id": "2023-01-16_44_000003",
+"third": "lowest",
+"rank": 55,
+"height_m": 8.27624511,
+"group": "confirmatory",
+"lai": 3.794124571975913
+},
+{
+"id": "2023-01-13_74_000092",
+"third": "lowest",
+"rank": 56,
+"height_m": 9.50799561,
+"group": "confirmatory",
+"lai": 2.684928763118367
+},
+{
+"id": "2023-01-12_55_53_54_000037",
+"third": "lowest",
+"rank": 57,
+"height_m": 10.18499755,
+"group": "confirmatory",
+"lai": 3.3450479700127507
+},
+{
+"id": "2023-01-13_70_000032",
+"third": "lowest",
+"rank": 58,
+"height_m": 5.9420166,
+"group": "confirmatory",
+"lai": 3.7453389820453786
+},
+{
+"id": "2023-01-09_17_2_18_000082",
+"third": "lowest",
+"rank": 59,
+"height_m": 12.50396729,
+"group": "confirmatory",
+"lai": 3.082110835847314
+},
+{
+"id": "2023-01-12_29_000097",
+"third": "lowest",
+"rank": 60,
+"height_m": 9.76629639,
+"group": "confirmatory",
+"lai": 2.2767947281290914
+},
+{
+"id": "2023-01-13_52_000061",
+"third": "lowest",
+"rank": 61,
+"height_m": 10.74499512,
+"group": "confirmatory",
+"lai": 1.5443540432300464
+},
+{
+"id": "2023-01-12_35_34_000151",
+"third": "lowest",
+"rank": 62,
+"height_m": 13.06225585,
+"group": "confirmatory",
+"lai": 2.996180135804667
+},
+{
+"id": "2023-01-11_51_000040",
+"third": "lowest",
+"rank": 63,
+"height_m": 10.98529053,
+"group": "confirmatory",
+"lai": 1.340818732778828
+},
+{
+"id": "2023-01-10_7_6_000116",
+"third": "lowest",
+"rank": 64,
+"height_m": 7.78326416,
+"group": "confirmatory",
+"lai": 2.8571115602370094
+},
+{
+"id": "2023-01-13_20_000070",
+"third": "lowest",
+"rank": 65,
+"height_m": 9.56399536,
+"group": "confirmatory",
+"lai": 2.6753123324818557
+},
+{
+"id": "2023-01-13_20_000009",
+"third": "lowest",
+"rank": 66,
+"height_m": 10.99801636,
+"group": "confirmatory",
+"lai": 1.8118266124713702
+},
+{
+"id": "2023-01-09_5_1_37_000016",
+"third": "lowest",
+"rank": 67,
+"height_m": 12.73254395,
+"group": "confirmatory",
+"lai": 2.834612531444997
+},
+{
+"id": "2023-01-16_44_000017",
+"third": "lowest",
+"rank": 68,
+"height_m": 8.81851196,
+"group": "confirmatory",
+"lai": 1.3833968455550572
+},
+{
+"id": "2023-01-12_55_53_54_000038",
+"third": "lowest",
+"rank": 69,
+"height_m": 9.20220947,
+"group": "confirmatory",
+"lai": 4.228667409766907
+},
+{
+"id": "2023-01-13_70_000085",
+"third": "lowest",
+"rank": 70,
+"height_m": 9.5881958,
+"group": "confirmatory",
+"lai": 1.5504689487606114
+},
+{
+"id": "2023-01-13_41_000017",
+"third": "lowest",
+"rank": 71,
+"height_m": 9.32580566,
+"group": "confirmatory",
+"lai": 3.4606930535080465
+},
+{
+"id": "2023-01-11_51_000028",
+"third": "lowest",
+"rank": 72,
+"height_m": 6.69726562,
+"group": "confirmatory",
+"lai": 3.0583282630692477
+},
+{
+"id": "2023-01-09_5_1_37_000168",
+"third": "lowest",
+"rank": 73,
+"height_m": 9.14074707,
+"group": "confirmatory",
+"lai": 4.353055086436976
+},
+{
+"id": "2023-01-09_5_1_37_000320",
+"third": "lowest",
+"rank": 74,
+"height_m": 7.74798584,
+"group": "confirmatory",
+"lai": 3.889486929998862
+},
+{
+"id": "2023-01-13_70_000115",
+"third": "lowest",
+"rank": 75,
+"height_m": 12.89099121,
+"group": "confirmatory",
+"lai": 3.2760616542020227
+},
+{
+"id": "2023-01-16_43_000060",
+"third": "lowest",
+"rank": 76,
+"height_m": 9.67300415,
+"group": "confirmatory",
+"lai": 3.0401518307880173
+}
+]
+}
+}
+}
