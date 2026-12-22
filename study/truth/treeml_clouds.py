@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Tim Welch
 """TreeML's point clouds, read out of the 60 GB archive over the network and kept thinned (section 7.3).
 
-    PYTHONPATH=study:src python study/truth/treeml_clouds.py trees|buildings MATRICES.zip OUT [PART/PARTS]
+    PYTHONPATH=study:src python study/truth/treeml_clouds.py trees|buildings MATRICES.zip OUT [PART/PARTS [back]]
 
 Each cloud is turned from its project's frame to EPSG:25832 (east, grid north, height) with the project's published matrix,
 and then thinned: trees to one point per 0.05 m voxel, the point nearest its centre (section 3); buildings to one per
@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import sys
 import urllib.request
 import zipfile
@@ -105,7 +106,7 @@ def main():
     outer = zipfile.ZipFile(Remote(f["download_url"])).getinfo(INNER[kind])
     z = zipfile.ZipFile(Member(f["download_url"], outer, streams=5))
     items = [i for i in z.infolist() if i.filename.endswith(".txt") and (kind == "trees" or i.filename.endswith("_building.txt"))]
-    items = items[part::parts]
+    items = items[part::parts][::-1 if sys.argv[5:] == ["back"] else 1]          # a second worker may start at the end
     man = out / f"manifest_{part}of{parts}.jsonl"
     for i in items:
         name = Path(i.filename).stem
@@ -117,7 +118,7 @@ def main():
                 q = to_grid(p, m)
                 top, rows = max(top, q[:, 2].max()), rows + len(q)
                 thin.add(q)
-        tmp = out / f"{name}.part.npz"
+        tmp = out / f"{name}.{os.getpid()}.part.npz"
         np.savez_compressed(tmp, xyz=np.float32(thin.done()), origin=thin.o, raw_points=rows, raw_top=top)
         tmp.rename(out / f"{name}.npz")
         with open(man, "a") as w:
