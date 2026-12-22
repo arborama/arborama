@@ -89,7 +89,7 @@ Arborama output was built for, joined to or compared with a confirmatory tree.
 | T2 | **Weiser ground class.** The airborne clouds carry one class for every point, and Arborama needs ground points | The filter fixed below |
 | T3 | Weiser stem position | Compared at the foot of the stem, as the authors define it. No error is published and no field position exists, so the truth error is 0, a stated limit |
 | T4 | Weiser file names (140m, 200m, 300m) | The side of the plot, not a flying height. One file a plot |
-| T5 | **This changes a definition of section 3** (the stem is "branch order 0"). TreeML gives order 0 to loose pieces as well as to the stem | The stem is the first branch. Crown base moves by 0.16 m at most |
+| T5 | **This changes a definition of section 3** (the stem is "branch order 0"). TreeML gives order 0 to loose pieces as well as to the stem | The stem is the first branch. Crown base moves by 0.16 m at most on the 230 drawn models without leaves; the other Munich trees are not measured yet |
 | T6 | Cylinders of no length in 11 Wytham models | Left out |
 | T7 | Wytham "run 1" | The file numbered 1. The runs are numbered 0 to 9 |
 | T8 | The crown projection area that multiplies the leaf area index | The one the data's authors publish, as in the LeafGen test |

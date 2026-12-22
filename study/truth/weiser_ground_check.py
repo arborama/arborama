@@ -23,10 +23,11 @@ from weiser import scan_ground
 
 def main():
     clouds, scans, stems, out = (Path(a) for a in sys.argv[1:5])
-    at = {r["id"]: (float(r["x"]), float(r["y"])) for r in csv.DictReader(open(stems)) if r["scored"] == "1"}
+    rows = list(csv.DictReader(open(stems)))
+    at, scored = {r["id"]: (float(r["x"]), float(r["y"])) for r in rows}, {r["id"] for r in rows if r["scored"] == "1"}
     truth = {}
     for f in sorted(scans.glob("*.npz")):
-        g = {i: z for i, z in scan_ground(f, at).items() if z is not None}
+        g = {i: z for i, z in scan_ground(f, at).items() if z is not None and i in scored}
         if g:
             truth[f.stem] = g
     doc = {"plots": sorted(truth), "stems": sum(map(len, truth.values()))}

@@ -293,3 +293,21 @@ def test_scan_ground_counts_points_kept_under_a_neighbour(tmp_path):
     g = weiser.scan_ground(tmp_path / "P.npz", at)
     assert g["a"] == pytest.approx(np.percentile([5.0, 1.0], 1)) and g["b"] == pytest.approx(np.percentile([5.0, 1.0, 9.0], 1))
     assert g["c"] == 3.0 and g["d"] is None
+
+
+def test_the_ground_check_takes_scans_of_stems_that_are_not_scored(tmp_path, monkeypatch):
+    import laspy
+    import weiser_ground_check as wc
+    (tmp_path / "scans").mkdir()
+    np.savez(tmp_path / "scans" / "P.npz", xyz=np.array([[0, 0, 1.0], [30, 0, 2.0]]), tree=[0, 1], ids=["a", "b"])
+    (tmp_path / "s.csv").write_text("id,x,y,scored\na,0,0,1\nb,30,0,0\nc,60,0,0\n")
+    h = laspy.LasHeader(point_format=6, version="1.4")
+    h.scales = [0.001] * 3
+    a = laspy.LasData(h)
+    a.x, a.y, a.z, a.classification = [0.5, 0.0, 30.0], [0.0, 1.0, 0.0], [1.2, 9.0, 5.0], [2, 1, 2]
+    (tmp_path / "clouds" / "LINZ-mid").mkdir(parents=True)
+    a.write(tmp_path / "clouds" / "LINZ-mid" / "P_r0.laz")
+    monkeypatch.setattr(sys, "argv", ["x", *(str(tmp_path / p) for p in ("clouds", "scans", "s.csv", "o.json"))])
+    wc.main()
+    d = json.loads((tmp_path / "o.json").read_text())
+    assert d["stems"] == 1 and d["LINZ-mid"]["stem_replicates"] == 1 and d["LINZ-mid"]["median_m"] == 0.2

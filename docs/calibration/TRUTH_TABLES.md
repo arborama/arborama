@@ -105,7 +105,7 @@ any Arborama result in view.
 | T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | The SMRF filter in PDAL at its published defaults, on each cloud, never tuned |
 | T3 | Weiser stem position. The paper defines it as the mean of a slice through the bottom of the stem. No field position is published | Model position at the stem's foot; truth error 0, a stated limit |
 | T4 | Weiser file suffixes (140m, 200m, 300m) | They are the plot's side, says the paper, and there is one file a plot. Nothing to choose |
-| T5 | **Changes a definition.** The text's stem is "branch order 0". TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most |
+| T5 | **Changes a definition.** The text's stem is "branch order 0". TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most on the 230 drawn models without leaves; the other Munich trees are not measured yet |
 | T6 | Cylinders of no length in 11 Wytham models | Left out: they have no surface or volume |
 | T7 | Wytham runs are numbered 0 to 9 | "Run 1" is the file numbered 1, as in the LeafGen test |
 | T8 | "Crown projection area times LAI": which area | The one the authors publish, as in the LeafGen test |
