@@ -1,0 +1,92 @@
+# Truth tables: what is there, and the readings they need
+
+23 December 2026. Working record for amendments A0 and A1 of the [pre-registration](PREREGISTRATION.md). Everything here comes
+from the published sources alone. No Arborama output has been built for, joined to or compared with a confirmatory tree.
+
+The scripts are in `study/truth/`. `finalise.py` writes the counts, the truth errors, the list of doubtful trees and the
+sha256 of every table into one `summary.json`. Tables are not in this repository; they are released with the study under
+the licences below.
+
+## Sources
+
+| Track | Source | Licence | Dates | Files |
+|---|---|---|---|---|
+| Virtual | Wytham Woods, Zenodo 7307956 v1.0 (Calders et al. 2022) | CC BY 4.0 | leaf-off scans | run 1 of 230 trees, read out of `DATA_QSM_opt.zip` |
+| Virtual, Munich | TreeML-Data, Figshare 6788358 (Yazdi et al. 2024) | CC0 | 9–16 January 2023 | table, models, matrices; 3,785 tree clouds (the table has 3,755 trees) streamed, thinned and kept |
+| Weiser | PANGAEA 942856 version 2 (Weiser et al. 2022) | CC BY-SA 4.0 | airborne 5 July 2019; ground scans summer 2019 | per-tree files and plot airborne clouds, 12 plots; the ground near each stem from the plot scans |
+| Munich | Bavarian laser points, DGM1, LoD2 | CC BY 4.0 | GPS dates listed per tile | 37 laser tiles with the survey's own sha256 |
+| Christchurch | Christchurch City Council, Tree (OpenData) | CC BY 4.0 | snapshot of 22 December 2026, 13:13 UTC, 186,687 rows | sha256 `03ee6b73…` |
+| Christchurch | LINZ capture area, Christchurch 2024–25 | CC BY 4.0 | flown 10 December 2024 to 20 January 2025 | `capture-area.geojson` |
+
+Every file has a line in a `manifest.jsonl` with its URL, size, sha256, licence and time. Members read out of an archive on the
+web carry the archive's CRC, and their own sha256 where the whole member was kept or read.
+
+## Counts
+
+| Track | Scored set |
+|---|---|
+| Virtual | 230 Wytham and 230 TreeML trees as drawn: 200 and 200 confirmatory (67, 67 and 66 a third), 30 and 30 development. All 460 models give every wood truth |
+| Weiser | 258 trees with ground and airborne scans, in 12 plots: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. 1,491 stems enter the matching |
+| Munich | after gate G2, when the clouds are complete |
+| Christchurch | 2,035 trees: 2,000 sampled and the survey-accurate ones. 125,549 Current records enter the matching |
+
+The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The 60 clouds of each density came out at
+14.95 to 15.05 and 5.98 to 6.04.
+
+## LeafGen
+
+The [run of record](A0_DECISIONS.md) (Octave seeds 301–310, Python seeds 401–410) **passes on all six trees** with the target check
+read on pooled leaves, as D3 says. **Read run by run, all six trees fail it**: 30 of 240 port statistics exceed the largest Octave
+one, where two identical generators would give about 22. Every other check passes either way. F1 therefore uses the port.
+
+## Gate G1, provisional
+
+TreeML stems against low airborne returns give an offset of 0.02 m east and −0.02 m north (95% half-width 0.02 m, all 40
+projects). House fronts against LoD2 walls give 0.01 m and 0.01 m (0.03 m), so far from 4 projects. There is no sign of the
+0.8 m datum offset the text warned about. The gate is final when every project's building cloud is in.
+
+## Operating characteristics
+
+Rerun with these counts. Weiser's 258 trees all have every scalar truth, so the scalar figures below are final for the matching's upper
+bound. The envelope figures use the counted cells without leaves until the leaf-on table is done.
+
+| | Called calibrated, if it is |
+|---|---|
+| A scalar quantity in the virtual cell (400 trees) | 83% |
+| A scalar quantity on Weiser (plot ICC 0, replicate ICC 0.7) | 83% (75% with plot ICC 0.05, 66% with 0.10) |
+| A scalar quantity in all three required cells | 58% |
+| Wood volume and shadow, both virtual cells | 70% |
+| Envelope, all three cells | over 99% |
+
+No quantity is underpowered. Even honest bands would fail to be called calibrated in all three cells about four times in ten, always
+as inconclusive and never as miscalibrated.
+
+## Doubtful trees
+
+All stay in the scored set, because the text has no rule for leaving them out. `doubtful.csv` lists each one.
+
+- 57 of the 258 Weiser trees have no stem slice that passes the circle fit, so their stem axis is vertical at the authors' position.
+- 6 Weiser trees have a scan DBH more than about 20% from the tape's. 9 have no leaf-on drone cloud.
+- 5 TreeML models reach more than 1 m above (up to 6.7 m) the height their authors publish.
+- 11 Wytham models hold a few cylinders of no length.
+
+## Readings still to be settled
+
+The scripts follow the recommendation in each row. None was chosen with any Arborama result in view. **They are proposals until
+they are entered in section 11.**
+
+| # | Where the text is silent or cannot be followed | Recommendation |
+|---|---|---|
+| T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.18 m) |
+| T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | A ground filter, chosen on plots' data alone and fixed in A0. **Not chosen yet** |
+| T3 | Weiser stem position. The paper defines it as the mean of a slice through the bottom of the stem. No field position is published | Model position at the stem's foot; truth error 0, a stated limit |
+| T4 | Weiser file suffixes (140m, 200m, 300m) | They are the plot's side, says the paper, and there is one file a plot. Nothing to choose |
+| T5 | TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most |
+| T6 | Cylinders of no length in 11 Wytham models | Left out: they have no surface or volume |
+| T7 | Wytham runs are numbered 0 to 9 | "Run 1" is the file numbered 1, as in the LeafGen test |
+| T8 | "Crown projection area times LAI": which area | The one the authors publish, as in the LeafGen test |
+| T9 | Leaf seeds, and where the scenes stand | Seeds 30001 up (Wytham) and 40001 up (TreeML) in drawn order. TreeML scenes stand in Munich, for the sun's height |
+| T10 | Gate G1: which of two agreeing offsets is applied | The house fronts' |
+| T11 | Christchurch height classes and shares | 5, 8, 11, 14, 17 and 20 m; shares in proportion to size |
+| T12 | Christchurch "Survey Accurate" trees. The text counts 247. With the text's own two-year date filter 36 are left, and 168 without it inside the flight | Keep the filter: most of the rest have no date |
+| T13 | 2,089 Christchurch records appear twice, alike in every field | Counted once |

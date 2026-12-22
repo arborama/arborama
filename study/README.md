@@ -11,6 +11,9 @@ Arborama's ensemble bands hold the truth as often as they say? MIT, like the res
 | `helios/scene.py`, `helios/presets.json` | scenes, surveys, scanner files and survey noise for HELIOS++ 2.2.2 |
 | `development_gate.py` | the registered spread gate, from the five simulated development clouds |
 | `score_development.py` | scores the five frozen development trees, to test this code before the tag |
+| `truth/` | the truth side: pinned downloads, the frozen draw, the truth tables of each track, gates G1 and G2, truth errors and counts ([what is there](../docs/calibration/TRUTH_TABLES.md)) |
+| `scenes.py`, `track.py` | from truth tables and clouds to cells, and from a cell's folders to its tables and the registered tests. Trees that are not development trees are refused before the 0.2.0 tag |
+| `track_check.py` | runs those scripts on the five development trees |
 | `counts_provisional.json` | stand-in tree and cell counts for `power.py`, until the truth tables exist |
 
 ```

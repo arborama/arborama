@@ -123,6 +123,7 @@ def box(P):
 
 
 def weiser(a):
+    # the authors' stem position is the mean of a slice through the bottom of the stem, so the model's is taken at its foot
     C = json.loads((a.tables / "weiser/weiser_cells.json").read_text())
     W = {r["id"]: r for r in read(a.tables / "weiser/weiser_truth.csv")}
     S, scenes = read(a.tables / "weiser/weiser_stems.csv"), []
@@ -139,7 +140,7 @@ def weiser(a):
                                W.get(r["id"], {}), "tls_top_above_ground")} for r in stems]})
     write_cell(a.runs, {"name": f"weiser_{a.density}_{a.arm}", "role": "Weiser" if a.density == "LINZ-mid" else f"Weiser {a.density}",
                         "arm": a.arm, "leaf_on": True, "real": True, "crs": "EPSG:25832", "vegetation_classes": [],
-                        "trunk_height_m": 1.3, "dbh_height_m": 1.3, "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
+                        "trunk_height_m": 0.0, "dbh_height_m": 1.3, "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
                         "sigma": sigmas(a.tables, "Weiser"), "lidar_credit": "Weiser et al. 2022, thinned, CC BY-SA 4.0"}, scenes)
 
 
