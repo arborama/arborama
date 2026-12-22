@@ -83,6 +83,8 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`. Includes the
 - The crown radius is the radius of the circle with the outline's area, no longer rounded to 1 cm (`crowns.json`; the
   scene manifest still gives centimetres). The crowns stage's key changes, so scenes rebuild their crowns.
 - With `--surfaces` each member records the name and sha256 of its surfaces file (`surfaces_file`).
+- The one-day shadow area counts each leaf card as a disc of its own opaque area. Before, a card smaller than a raster
+  cell was stamped as five cells (0.31 m2), which raised the shadow of small crowns.
 - The run record's source hash reads the package's `.py` files only, so a stray file such as `.DS_Store` no longer
   makes finished trees run again.
 

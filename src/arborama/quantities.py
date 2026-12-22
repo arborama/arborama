@@ -97,7 +97,9 @@ def _project(P, d):
 
 def shadow_mask(cards, opaque: float, pos, parent, r, d, px: float = 0.25):
     """(mask, lo) of the tree's shadow on flat ground for the sun direction d, px raster. Leaf cards are discs of
-    their opaque area, stamped as uncertainty.shade_area does. Wood segments are opaque cylinders with round ends
+    their opaque area on the ground; a cell is in shadow when its centre lies inside one, however small the disc, so
+    the shadow's area is not raised by cards smaller than a cell (uncertainty.shade_area stamps at least five
+    cells a card). Wood segments are opaque cylinders with round ends
     (each node's radius from its parent to it): sampled every px / 2 along their ground shadow, each sample's sphere
     of radius r shadows an ellipse (r across the sun's bearing, r / sin(elevation) along it), and a cell is in
     shadow when its centre lies inside one."""
@@ -115,15 +117,20 @@ def shadow_mask(cards, opaque: float, pos, parent, r, d, px: float = 0.25):
     lo = allp.min(0) - pad
     shp = tuple(np.ceil((allp.max(0) + pad - lo) / px).astype(int) + 1)
     m = np.zeros(shp, bool)
-    if len(Gc):                                    # cards: as shade_area
-        k = ((Gc - lo) / px).astype(int)
-        rp = np.maximum(1, np.round(rad / px).astype(int))
-        for ri in np.unique(rp):
-            base = k[rp == ri]
-            for dx in range(-ri, ri + 1):
-                for dy in range(-ri, ri + 1):
-                    if dx * dx + dy * dy <= ri * ri:
-                        m[np.clip(base[:, 0] + dx, 0, shp[0] - 1), np.clip(base[:, 1] + dy, 0, shp[1] - 1)] = True
+    if len(Gc):                                    # cards: every cell whose centre lies in the disc
+        w = np.ceil(rad / px).astype(int) + 1
+        for wi in np.unique(w):
+            sel = np.flatnonzero(w == wi)
+            oy, ox = np.mgrid[-wi:wi + 1, -wi:wi + 1]
+            off = np.c_[ox.ravel(), oy.ravel()]
+            step = max(1, 2_000_000 // len(off))
+            for a in range(0, len(sel), step):
+                j = sel[a:a + step]
+                cc = np.floor((Gc[j] - lo) / px).astype(int)[:, None, :] + off[None, :, :]
+                q = lo + (cc + 0.5) * px - Gc[j][:, None, :]
+                hit = cc[(q ** 2).sum(-1) <= rad[j][:, None] ** 2]
+                ok = (hit >= 0).all(1) & (hit < shp).all(1)
+                m[hit[ok, 0], hit[ok, 1]] = True
     if len(i):                                     # wood
         L = np.linalg.norm(gb - ga, axis=1)
         ns = np.maximum(1, np.ceil(L / (px / 2)).astype(int)) + 1
