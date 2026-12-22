@@ -261,7 +261,7 @@ def test_a_member_must_be_whole_and_the_tree_s_own():
                 {"trunk_xy_m": [0.0, math.nan]}, {"trunk_xy_m": [0.0]}, {"trunk_xy_m": 1.0}, {"height_m": -5.0}, {"height_m": 1e9}, {"height_m": 10 ** 400},
                 {"crown_radius_m": -1.0}):
         assert one(_row(0, **bad)), bad
-    for k, v in (("scored", None), ("scored", {}), ("labels", {}), ("envelope", None), ("envelope", {}),
+    for k, v in (("scored", None), ("scored", {}), ("labels", {}), ("envelope", None), ("envelope", {}), ("envelope", {**_env(["m" * 16]), "bands": 10 ** 400}),
                  ("envelope", {**_env(["m" * 16]), "crown_base_m": 9.0}), ("envelope", {**_env(["m" * 16]), "class": ["x" * 16]}),
                  ("envelope", {**_env(["m" * 16]), "centres_m": [[math.nan, 0]]}), ("resample", {}), ("surfaces_file", None),
                  ("surfaces_file", {"name": "m01.npz", "sha256": "0" * 64}), ("growth_key", "t1~s20261220~0"),
@@ -292,7 +292,9 @@ def test_arm_m_takes_only_members_that_drew_their_returns():
     assert "not one of arm M" in runrecord.problems(d, e, "t0")[0]
     for r in d["members"]:
         r["resample"] = {"units": 1}
-    assert runrecord.problems(d, e, "t0") == [] and runrecord.problems(d, {**e, "inputs": {}}, "t0")
+    assert runrecord.problems(d, e, "t0") == []
+    d["run"]["inputs"] = {}                                     # nothing recorded and nothing expected is no agreement
+    assert "not told inputs" in runrecord.problems(d, {**e, "inputs": {}}, "t0")[0]
 
 
 def _cell(n_trees=6, seed=0):
@@ -354,6 +356,7 @@ def test_lost_trees_replicates_and_labels():
     # all covered where found: (5 + 3 + 2 + 0) / 20
     s = table.replicates_as_misses(reps, {"t0": "a", "t1": "a", "t2": "b", "t9": "b"}, "height_m")
     assert s["coverage"] == pytest.approx(0.5) and s["n_ind"] == 20 and s["groups"] == 2
+    assert table.replicates_as_misses(reps, {"t0": "a", "t2": "b"}, "height_m", {"t0": 40, "t2": 100})["n_ind"] == 700
     a, b = (table.score_cell(files, truths, EXPECT, sigma={"height_m": (0.5, "normal")}, n_boot=5, replicate=k,
                              quantities=["height_m"])[1]["height_m"][0].members[0] for k in (0, 1))
     assert (a != b).all()

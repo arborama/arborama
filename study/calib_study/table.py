@@ -105,12 +105,13 @@ def join_replicates(per_replicate, min_matched: int = 3):
     return cases, {t: len(c) for t, c in found.items()}, sorted(t for t, c in found.items() if len(c) < min_matched)
 
 
-def replicates_as_misses(per_replicate, trees: dict, q: str, n_ind_each: int = 1) -> dict:
+def replicates_as_misses(per_replicate, trees: dict, q: str, units: dict | None = None) -> dict:
     """The sensitivity analysis of section 7.2: every replicate in which a tree is not found counts as not covered.
-    trees: every scored truth tree -> its plot."""
+    trees: every scored truth tree -> its plot. units: tree -> its indicators in one replicate (the envelope's counted
+    cells; default 1)."""
     n = len(per_replicate)
     y = [sum(float(coverages([r[t]], bands.SCALE[q], 90)[0]) for r in per_replicate if t in r) / n for t in sorted(trees)]
-    return interval(y, len(trees) * n * n_ind_each, [trees[t] for t in sorted(trees)])
+    return interval(y, n * sum(units[t] if units else 1 for t in trees), [trees[t] for t in sorted(trees)])
 
 
 def with_lost_trees(y, groups=None, lost_groups=None, lost: int = 0, n_ind: int | None = None, each: int = 1) -> dict:

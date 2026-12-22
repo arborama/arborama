@@ -40,7 +40,7 @@ def _envelope_ok(e) -> bool:
                 and len(e["class"]) == b and all(len(c) == n and set(c) <= set("pbm") for c in e["class"])
                 and len(e["centres_m"]) == b and all(_finite(x) and _finite(y) for x, y in e["centres_m"])
                 and len(e["stem_xy_m"]) == 2 and all(map(_finite, e["stem_xy_m"])))
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return False
 
 
@@ -86,8 +86,8 @@ def problems(doc, expect: dict, key: str | None = None) -> list[str]:
       given_sha256           with given segments, the segment file's recorded sha256
     and every one of them must be there: a value the caller forgot is a refusal, not a pass."""
     need = ["version", "source_hash", "arm", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments",
-            "crown_params", "library"] + ([] if expect.get("inputs") else ["inputs"]) + (["given_sha256"] if expect.get("segments") == "given" else [])
-    missing = [k for k in need if expect.get(k) is None] + (["the crown's key"] if not key else [])
+            "crown_params", "library", "inputs"] + (["given_sha256"] if expect.get("segments") == "given" else [])
+    missing = [k for k in need if expect.get(k) is None or expect[k] == {}] + (["the crown's key"] if not key else [])
     if missing:
         return [f"the check was not told {', '.join(missing)}"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", str(expect["version"])) or not re.fullmatch(r"[0-9a-f]{16}",
