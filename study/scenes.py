@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Tim Welch
+"""From the hashed truth tables to the cell files track.py runs. No Arborama output is read.
+
+    PYTHONPATH=study:src python study/scenes.py virtual TABLES RUNS PRESET FOLIAGE ARM [--development | --confirmatory]
+    PYTHONPATH=study:src python study/scenes.py weiser TABLES INPUTS RUNS DENSITY ARM
+    PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM
+
+Writes RUNS/<cell>.json and a truth file a scene, and puts each scene's cloud in its raw/lidar folder (a link). The virtual
+clouds are the folders scene.py leaves, RUNS/<preset>/<foliage>/<tree>. truth errors come from TABLES/truth_errors.json.
+The Weiser clouds hold no ground class, so their cell needs a classified copy first: see --ground."""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "truth"))
+
+HALF, MARGIN = 30.0, 10.0                 # a virtual scene's half side; the border kept round a real scene's stems
+
+
+def read(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def num(r, k):
+    return float(r[k]) if r.get(k) not in (None, "") else None
+
+
+def sigmas(tables, track):
+    e = json.loads((Path(tables) / "truth_errors.json").read_text())[track]
+    out = {}
+    for q, v in e.items():
+        s, kind = (v["uniform"], "uniform") if "uniform" in v else (v["sigma"], "normal")
+        if s is None:
+            raise SystemExit(f"{track}: no truth error for {q} yet")
+        if s:
+            out[q] = [s, kind]
+    return out
+
+
+def virtual_truth(r, cells, leaf_on: bool) -> dict:
+    from virtual import SCENE
+    e, n, _ = SCENE[r["source"]]
+    k = ("height_m", "crown_base_m", "crown_radius_m") if leaf_on else ("height_wood_m", "crown_base_wood_m", "crown_radius_wood_m")
+    return {"height_m": num(r, k[0]), "crown_base_m": num(r, k[1]), "crown_radius_m": num(r, k[2]), "dbh_cm": num(r, "dbh_cm"),
+            "wood_volume_5cm_m3": num(r, "wood_volume_5cm_m3"), "shadow_day_m2h": num(r, "shadow_day_m2h") if leaf_on else None,
+            "trunk_xy": [e + num(r, "stem_x_from_foot_m"), n + num(r, "stem_y_from_foot_m")], "ground_z": 0.0, "cells": cells,
+            "group": r["source"]}
+
+
+def weiser_truth(r, cells) -> dict:
+    return {"height_m": num(r, "tls_top_above_ground"), "crown_base_m": num(r, "crown_base_m"), "crown_radius_m": num(r, "crown_radius_m"),
+            "dbh_cm": num(r, "dbh_tls_cm"), "trunk_xy": [num(r, "x"), num(r, "y")], "ground_z": num(r, "ground_z"), "cells": cells,
+            "group": r["plot"]}
+
+
+def munich_truth(r, cells, offset) -> dict:
+    """The truth's bands start at the TreeML base; the model's start at the airborne ground under the same stem."""
+    return {"height_m": num(r, "height_m"), "crown_base_m": num(r, "crown_base_m"), "dbh_cm": num(r, "dbh_cm"),
+            "wood_volume_5cm_m3": num(r, "wood_volume_5cm_m3"), "trunk_xy": [num(r, "x") + offset[0], num(r, "y") + offset[1]],
+            "ground_z": num(r, "als_ground_z"), "cells": cells, "group": r["project"]}
+
+
+def write_cell(runs, cell, scenes) -> Path:
+    """scenes: [{folder, bbox, replicate, clouds, stems, trees}]"""
+    runs.mkdir(parents=True, exist_ok=True)
+    out = []
+    for s in scenes:
+        d = runs / s["folder"]
+        (d / "raw" / "lidar").mkdir(parents=True, exist_ok=True)
+        for p in s.get("clouds", ()):
+            q = d / "raw" / "lidar" / p.name
+            if not q.exists():
+                os.symlink(p.resolve(), q)
+        (d / "truth.json").write_text(json.dumps({"stems": s["stems"], "trees": s["trees"]}))
+        out.append({"folder": s["folder"], "bbox": s["bbox"], "replicate": s.get("replicate", 0), "truth": f"{s['folder']}/truth.json"})
+    p = runs / f"{cell['name']}.json"
+    p.write_text(json.dumps({**cell, "scenes": out}, indent=1))
+    print(p, len(out), "scenes,", sum(len(s["trees"]) for s in scenes), "scored trees")
+    return p
+
+
+def virtual(a):
+    """One cell a source, because Wytham's and TreeML's scenes stand in two zones. `track.py tables` wants one cell a role, so
+    track.py score is run on each and join_sources() below pools them."""
+    from virtual import SCENE
+    on = a.foliage != "W"
+    tag = "leaf_on" if on else "wood"
+    C = json.loads((a.tables / f"virtual/virtual_cells_{tag}.json").read_text())
+    R = [r for r in read(a.tables / f"virtual/virtual_truth_{tag}.csv") if r["group"] == a.group and not r.get("problem")]
+    for source, (e, n, epsg) in SCENE.items():
+        scenes = []
+        for r in (r for r in R if r["source"] == source):
+            f = f"{a.preset}/{a.foliage}/{r['id']}"
+            if not (a.runs / f / "raw/lidar/scan.las").is_file():
+                print("no cloud:", f)
+                continue
+            t = virtual_truth(r, C[r["id"]], on)
+            scenes.append({"folder": f, "bbox": [e - HALF, n - HALF, e + HALF, n + HALF], "trees": {r["id"]: t}, "stems": [
+                {"id": r["id"], "x": t["trunk_xy"][0], "y": t["trunk_xy"][1], "scored": True, "height_m": t["height_m"]}]})
+        if scenes:
+            write_cell(a.runs, {"name": f"{a.preset}_{a.foliage}_{a.arm}_{source}", "role": role(a.preset, a.foliage), "arm": a.arm,
+                                "leaf_on": on, "real": False, "crs": f"EPSG:{epsg}", "vegetation_classes": [5],
+                                "trunk_height_m": 1.3, "dbh_height_m": 1.3}, scenes)
+
+
+def role(preset, foliage):
+    return f"virtual {foliage}" if preset == "LINZ-mid" else preset if foliage == "F1" else f"{preset} {foliage}"
+
+
+def box(P):
+    P = np.asarray(P, float)
+    return [*(np.floor(P.min(0)) - MARGIN).tolist(), *(np.ceil(P.max(0)) + MARGIN).tolist()]
+
+
+def weiser(a):
+    C = json.loads((a.tables / "weiser/weiser_cells.json").read_text())
+    W = {r["id"]: r for r in read(a.tables / "weiser/weiser_truth.csv")}
+    S, scenes = read(a.tables / "weiser/weiser_stems.csv"), []
+    src = a.ground or a.inputs
+    for plot in sorted({r["plot"] for r in W.values()}):
+        stems = [r for r in S if r["plot"] == plot]
+        for rep in range(5):
+            f = src / a.density / f"{plot}_r{rep}.laz"
+            has_ground(f)
+            scenes.append({"folder": f"weiser/{a.density}/{plot}_r{rep}", "clouds": [f], "replicate": rep,
+                           "bbox": box([[num(r, "x"), num(r, "y")] for r in stems]),
+                           "trees": {r["id"]: weiser_truth(W[r["id"]], C[r["id"]]) for r in stems if r["id"] in W},
+                           "stems": [{"id": r["id"], "x": num(r, "x"), "y": num(r, "y"), "scored": r["id"] in W, "height_m": num(
+                               W.get(r["id"], {}), "tls_top_above_ground")} for r in stems]})
+    write_cell(a.runs, {"name": f"weiser_{a.density}_{a.arm}", "role": "Weiser" if a.density == "LINZ-mid" else f"Weiser {a.density}",
+                        "arm": a.arm, "leaf_on": True, "real": True, "crs": "EPSG:25832", "vegetation_classes": [],
+                        "trunk_height_m": 1.3, "dbh_height_m": 1.3, "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
+                        "sigma": sigmas(a.tables, "Weiser"), "lidar_credit": "Weiser et al. 2022, thinned, CC BY-SA 4.0"}, scenes)
+
+
+def has_ground(path):
+    import laspy
+    with laspy.open(path) as f:
+        if not any((np.asarray(c.classification) == 2).any() for c in f.chunk_iterator(1_000_000)):
+            raise SystemExit(f"{path.name}: no ground class. Arborama needs one; classify the ground first and give --ground")
+
+
+def munich(a):
+    C = json.loads((a.tables / "munich/munich_cells.json").read_text())
+    g1 = json.loads((a.tables / "munich/g1.json").read_text())
+    if not g1["complete"]:
+        raise SystemExit("gate G1 is not complete")
+    off = g1["buildings"]["offset_m"] if g1["passes"] else [0.0, 0.0]
+    R, scenes = read(a.tables / "munich/munich_truth.csv"), []
+    for p in sorted({r["project"] for r in R}):
+        rows = [r for r in R if r["project"] == p]
+        b = box([[num(r, "x") + off[0], num(r, "y") + off[1]] for r in rows])
+        tiles = [t for t in sorted(a.tiles.glob("laser_*.laz")) if meets(t.name, b)]
+        scenes.append({"folder": f"munich/{p}", "clouds": tiles, "bbox": b,
+                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off) for r in rows if r["scored"] == "1"},
+                       "stems": [{"id": r["id"], "x": num(r, "x") + off[0], "y": num(r, "y") + off[1], "scored": r["scored"] == "1",
+                                  "height_m": num(r, "height_m")} for r in rows]})
+    write_cell(a.runs, {"name": f"munich_{a.arm}", "role": "Munich", "arm": a.arm, "leaf_on": False, "real": True, "crs": "EPSG:25832",
+                        "vegetation_classes": [20], "trunk_height_m": 0.0, "dbh_height_m": 1.3, "sigma": sigmas(a.tables, "Munich"),
+                        "no_truth": ["crown_radius_m", "shadow_day_m2h"] + ([] if g1["passes"] else ["trunk_xy_m"]),
+                        "lidar_credit": "Bayerische Vermessungsverwaltung, CC BY 4.0"}, scenes)
+
+
+def meets(name, b, side=1000, pad=70):
+    e, n = (int(v) * 1000 for v in name.removesuffix(".laz").split("_")[-2:])
+    return e < b[2] + pad and e + side > b[0] - pad and n < b[3] + pad and n + side > b[1] - pad
+
+
+def join_sources(out: Path, stem: str) -> None:
+    """Pool the two sources' cases of one virtual cell into the registered cell (section 7.1: the pooled result decides)."""
+    import pickle
+
+    from calib_study import table
+    parts = [out / f"{stem}_{s}" for s in ("Wytham", "TreeML")]
+    docs = [json.loads(p.with_suffix(".json").read_text()) for p in parts if p.with_suffix(".json").is_file()]
+    if len(docs) != 2:
+        raise SystemExit(f"{stem}: both sources are needed")
+    K = [pickle.loads(p.with_suffix(".cases").read_bytes()) for p in parts]
+    cases = {q: K[0][q] + K[1][q] for q in K[0]}
+    d = {**docs[0], "name": stem, "scored_trees_in_the_truth": sum(x["scored_trees_in_the_truth"] for x in docs),
+         "matching": {**docs[0]["matching"], **docs[1]["matching"]}, "quantities": {},
+         "trees_without_a_crown": {**docs[0]["trees_without_a_crown"], **docs[1]["trees_without_a_crown"]},
+         "crown_radius_m": {**docs[0]["crown_radius_m"], **docs[1]["crown_radius_m"]}}
+    for q, cs in cases.items():
+        r = d["quantities"][q] = table.score_cases(cs, q, False)
+        lost = sum(x["quantities"][q].get("lost_trees", 0) for x in docs)
+        if cs:
+            n = [len(c.truth) for c in cs]
+            r["with_lost_trees_as_misses"] = table.with_lost_trees([table.tree_scores(c, q)["cov90"] for c in cs], None, None, lost,
+                                                                   sum(n), max(1, round(float(np.mean(n)))))
+        r["lost_trees"], r["zero_width_trees"] = lost, sum(x["quantities"][q]["zero_width_trees"] for x in docs)
+    (out / f"{stem}.json").write_text(json.dumps(d, indent=1, default=float))
+    (out / f"{stem}.cases").write_bytes(pickle.dumps(cases))
+    for p in parts:                                              # `tables` takes the pooled cell; the parts stay beside it
+        (out / "by_source").mkdir(exist_ok=True)
+        for x in (".json", ".cases", ".csv"):
+            if p.with_suffix(x).is_file():
+                p.with_suffix(x).rename(out / "by_source" / p.with_suffix(x).name)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for n, args in (("virtual", ("tables", "runs")), ("weiser", ("tables", "inputs", "runs")), ("munich", ("tables", "tiles", "runs"))):
+        p = sub.add_parser(n)
+        for x in args:
+            p.add_argument(x, type=Path)
+        if n == "virtual":
+            p.add_argument("preset")
+            p.add_argument("foliage", choices=("F1", "F2", "W"))
+        if n == "weiser":
+            p.add_argument("density", choices=("LINZ-mid", "LINZ-low"))
+            p.add_argument("--ground", type=Path, help="the same clouds with their ground classified")
+        p.add_argument("arm", choices=("G", "M"))
+        if n == "virtual":
+            p.add_argument("--confirmatory", dest="group", action="store_const", const="confirmatory", default="development")
+    p = sub.add_parser("join")
+    p.add_argument("out", type=Path)
+    p.add_argument("stem")
+    a = ap.parse_args()
+    if a.cmd == "join":
+        join_sources(a.out, a.stem)
+    else:
+        {"virtual": virtual, "weiser": weiser, "munich": munich}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
