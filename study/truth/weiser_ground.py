@@ -67,6 +67,20 @@ class Member(io.RawIOBase):
         return len(d)
 
 
+def scan(url, info, folder):
+    """The member to read, and the local copy to delete afterwards. A few members are compressed: those are unpacked first."""
+    if info.compress_type == zipfile.ZIP_STORED:
+        return Member(url, info), None
+    folder.mkdir(exist_ok=True)
+    p = folder / "unpacked.laz"
+    with zipfile.ZipFile(Remote(url, block=1 << 24)) as z, z.open(info) as f, open(p, "wb") as w:          # checks the CRC
+        while b := f.read(1 << 24):
+            w.write(b)
+            if len(z.fp.cache) > 6:
+                z.fp.cache.clear()
+    return open(p, "rb"), p
+
+
 def main():
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
@@ -80,19 +94,32 @@ def main():
         for i in zipfile.ZipFile(Remote(URL.format(plot))).infolist():
             if "/TLS/" not in "/" + i.filename or not i.filename.endswith(".laz"):
                 continue
-            t0, seen = time.time(), 0
-            with laspy.open(Member(URL.format(plot), i)) as f:
+            part = out / f"{plot}.parts" / (Path(i.filename).stem + ".npy")          # a stopped plot goes on from here
+            if part.exists():
+                keep.append(np.c_[np.load(part), np.full(len(np.load(part)), len(names))])
+                names.append(i.filename)
+                continue
+            t0, seen, mine = time.time(), 0, []
+            source, copy = scan(URL.format(plot), i, part.parent)
+            with laspy.open(source) as f:
                 total = f.header.point_count
-                for c in f.chunk_iterator(4_000_000):
+                for c in f.chunk_iterator(2_000_000):
                     p = np.c_[c.x, c.y, c.z]
                     seen += len(p)
                     lo, hi = xy.min(0) - KEEP_M, xy.max(0) + KEEP_M
                     p = p[((p[:, :2] >= lo) & (p[:, :2] <= hi)).all(1)]
                     d, k = tree.query(p[:, :2], distance_upper_bound=KEEP_M)
                     ok = np.isfinite(d)
-                    keep.append(np.c_[p[ok], k[ok], np.full(ok.sum(), len(names))])
+                    mine.append(np.c_[p[ok], k[ok]])
+            if copy:
+                copy.unlink()
             if seen != total:
                 raise SystemExit(f"{i.filename}: {seen} of {total} points")
+            mine = np.concatenate(mine)
+            part.parent.mkdir(exist_ok=True)
+            np.save(part.with_name("writing.npy"), mine)
+            part.with_name("writing.npy").rename(part)
+            keep.append(np.c_[mine, np.full(len(mine), len(names))])
             names.append(i.filename)
             with open(out / "manifest.jsonl", "a") as w:
                 w.write(json.dumps({"archive": f"{plot}.zip", "member": i.filename, "url": URL.format(plot),

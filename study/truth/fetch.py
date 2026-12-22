@@ -17,6 +17,7 @@ import json
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
 from pathlib import Path
 
 PIECE = 32 << 20
@@ -36,7 +37,7 @@ def head(url):
                 if u.status != 206:
                     raise SystemExit(f"{url}: no byte ranges")
                 return int(u.headers["Content-Range"].split("/")[1]), u.headers.get("Last-Modified")
-        except OSError as e:
+        except (OSError, HTTPException) as e:
             print("retry", e, flush=True)
             time.sleep(15 * (k + 1))
     raise SystemExit(f"gave up on {url}")
@@ -52,7 +53,7 @@ def piece(url, path, a, b):
             if len(data) == b - a:
                 path.write_bytes(data)
                 return
-        except OSError:
+        except (OSError, HTTPException):
             pass
         time.sleep(min(120, 5 * (k + 1)))
     raise RuntimeError(f"gave up on bytes {a}-{b}")

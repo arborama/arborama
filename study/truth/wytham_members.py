@@ -6,6 +6,7 @@
     python wytham_members.py OUT draw          run 1 of the 230 drawn trees: the reference trees
     python wytham_members.py OUT spread        all 10 runs of every eligible tree: the noise in the reference (section 7)
 
+The archive numbers the runs 0 to 9. "Run 1" is the file numbered 1, as in the LeafGen test.
 Each member's CRC is checked and its sha256 goes into OUT/manifest.jsonl."""
 import csv
 import datetime
@@ -38,7 +39,7 @@ def main():
     drawn = [t["id"] for t in json.loads((HERE / "draw.json").read_text())["sources"]["Wytham"]["trees"]]
     want = {(t, 1) for t in drawn}
     if what == "spread":
-        want = {(t, r) for t in eligible(Path(sys.argv[3])) for r in range(1, 11)}
+        want = {(t, r) for t in eligible(Path(sys.argv[3])) for r in range(10)}
     man, lock, local = out / "manifest.jsonl", threading.Lock(), threading.local()
     have = {json.loads(r)["file"] for r in open(man)} if man.exists() else set()
     items = {}
@@ -68,7 +69,7 @@ def main():
                 "source": "Calders et al. 2022, doi:10.5281/zenodo.7307956",
                 "fetched_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}) + "\n")
 
-    with ThreadPoolExecutor(3) as ex:
+    with ThreadPoolExecutor(3 if what == "draw" else 8) as ex:
         for n, _ in enumerate(ex.map(one, sorted(items)), 1):
             if n % 20 == 0:
                 print(n, "of", len(items), flush=True)

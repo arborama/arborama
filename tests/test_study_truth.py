@@ -151,6 +151,11 @@ def test_treeml_clouds_are_turned_thinned_and_read_in_blocks():
         q = np.concatenate(list(tc.numbers(io.BytesIO(text), sha, size)))
         assert np.abs(q - p).max() < 1e-6 and sha.hexdigest() == hashlib.sha256(text).hexdigest()
     assert len(np.concatenate(list(tc.numbers(io.BytesIO(text.rstrip(b"\n")), hashlib.sha256(), 500)))) == 5000
+    five = b"".join(b"%d.5 2 3 9 2.0\n" % i for i in range(5000))                    # some projects carry a fifth column
+    assert np.array_equal(np.concatenate(list(tc.numbers(io.BytesIO(five), hashlib.sha256(), 700)))[:, 0], np.arange(5000) + 0.5)
+    for bad in (five + b"1 2 3 4\n", b"1 2 3 4\n1 2 x 4\n", b"1 2 3\n"):
+        with pytest.raises(ValueError):
+            list(tc.numbers(io.BytesIO(bad), hashlib.sha256()))
     # a stream thinned in pieces is the cloud thinned at once
     t = tc.Thin(0.5)
     for a in np.array_split(p, 57):
@@ -170,3 +175,49 @@ def test_treeml_clouds_are_turned_thinned_and_read_in_blocks():
     turn = math.degrees(math.atan2(*(e[1] - e[0])[:2]))
     assert np.hypot(*(e[1] - e[0])[:2]) == pytest.approx(10, abs=0.01) and turn == pytest.approx(
         -math.degrees(math.atan(math.tan(math.radians(lon - 9)) * math.sin(b))), abs=0.01)
+
+
+def test_a_cut_answer_is_asked_for_again(monkeypatch):
+    from http.client import IncompleteRead
+    r, tries = remotezip.Remote.__new__(remotezip.Remote), []
+    r.pos, r.block, r.cache, r.size = 0, 10, {}, 100
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            tries.append(1)
+            if len(tries) < 3:
+                raise IncompleteRead(b"abc", 7)
+            return bytes(range(10))
+
+    r._open = lambda rng: Answer()
+    monkeypatch.setattr(remotezip.time, "sleep", lambda s: None)
+    assert r.read(4) == bytes(range(4)) and len(tries) == 3
+
+
+def test_gate_g2_needs_a_vegetation_return_over_2_m_inside_the_crown():
+    import munich
+    g = np.stack(np.meshgrid(np.arange(100, 104, 0.1), np.arange(200, 204, 0.1)), -1).reshape(-1, 2)     # a 4 m square crown
+    ground = np.c_[np.random.default_rng(0).uniform(-3, 3, (50, 2)) + [102, 202], np.full(50, 10.0), np.full(50, 2)]
+    for x, z, c, want in ((102, 13, 20, 1), (102, 11.9, 20, 0), (106, 13, 20, 0), (102, 13, 6, 0)):
+        n, base = munich.g2(g, np.vstack([ground, [[x, 202, z, c]]]), np.array([102, 202]), 99.0)
+        assert n == want and base == 10
+    assert munich.g2(g, np.zeros((0, 4)), np.array([102, 202]), 99.0) == (0, 99.0)
+
+
+def test_compressed_scans_are_unpacked_first(monkeypatch, tmp_path):
+    import weiser_ground as wg
+    b, data = io.BytesIO(), bytes(range(256)) * 200_000
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("a.laz", data, zipfile.ZIP_DEFLATED)
+        z.writestr("b.laz", data, zipfile.ZIP_STORED)
+    b = b.getvalue()
+    monkeypatch.setattr(wg, "Remote", lambda url, block=1 << 20: Served(b, block))
+    for i in zipfile.ZipFile(io.BytesIO(b)).infolist():
+        f, copy = wg.scan("", i, tmp_path / "parts")
+        assert f.read() == data and (copy is None) == (i.filename == "b.laz")

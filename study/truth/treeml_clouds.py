@@ -71,9 +71,9 @@ class Thin:
         return self.P
 
 
-def numbers(f, sha, size=1 << 26):
-    """Rows of x y z intensity from a text stream, a block at a time."""
-    rest = b""
+def numbers(f, sha, size=1 << 24):
+    """x y z from a text stream, a block at a time. A file's rows are x y z intensity, in some projects with a fifth column."""
+    rest, width = b"", None
     while True:
         b = f.read(size)
         sha.update(b)
@@ -83,10 +83,11 @@ def numbers(f, sha, size=1 << 26):
         if not cut and b:
             continue
         if text.strip():
-            a = np.fromstring(text, sep=" ")
-            if len(a) % 4:
-                raise ValueError("rows are not x y z intensity")
-            yield a.reshape(-1, 4)[:, :3]
+            width = width or len(text.split(b"\n", 1)[0].split())
+            a, rows = np.fromstring(text, sep=" "), text.count(b"\n") + (not text.endswith(b"\n"))
+            if width not in (4, 5) or len(a) != width * rows:
+                raise ValueError(f"{len(a)} numbers in {rows} rows of {width}")
+            yield a.reshape(-1, width)[:, :3]
         if not b:
             return
 
@@ -103,7 +104,7 @@ def main():
     outer = zipfile.ZipFile(Remote(f["download_url"])).getinfo(INNER[kind])
     z = zipfile.ZipFile(Member(f["download_url"], outer))
     items = [i for i in z.infolist() if i.filename.endswith(".txt") and (kind == "trees" or i.filename.endswith("_building.txt"))]
-    items = items[len(items) * part // parts:len(items) * (part + 1) // parts]
+    items = items[part::parts]
     man = out / f"manifest_{part}of{parts}.jsonl"
     for i in items:
         name = Path(i.filename).stem
