@@ -9,6 +9,7 @@ Arborama's ensemble bands hold the truth as often as they say? MIT, like the res
 | `calib_study/` | scoring: bands, coverage and its interval, PIT, CRPS and energy score, inflation by *k*, matching, the envelope and crown-base truths, the check that refuses outputs made any other way |
 | `calib_study/power.py` | operating characteristics: how often each verdict comes out if the ensembles are exactly calibrated |
 | `helios/scene.py`, `helios/presets.json` | scenes, surveys, scanner files and survey noise for HELIOS++ 2.2.2 |
+| `development_gate.py` | the registered spread gate, from the five simulated development clouds |
 | `score_development.py` | scores the five frozen development trees, to test this code before the tag |
 | `counts_provisional.json` | stand-in tree and cell counts for `power.py`, until the truth tables exist |
 
