@@ -241,7 +241,8 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
                 y, [k.group for k in cases[q]] if c["real"] else None, [group[g] for g in gone] if c["real"] else None, len(gone),
                 sum(ind), max(1, round(float(np.mean(ind)))))
         # an arm is judged only on quantities whose every ensemble has width (section 5's gate is run on its own cell)
-        res[q]["zero_width_trees"] = sum(float(np.ptp(np.asarray(x, float), axis=0).max()) == 0 for k in cases[q] for x in k.members[:1])
+        # (for the envelope, a tree with no width in any cell: single cells may be empty in every member)
+        res[q]["zero_width_trees"] = sum(max(float(np.ptp(np.asarray(x, float), axis=0).max()) for x in k.members) == 0 for k in cases[q])
         res[q]["scale"] = bands.SCALE[q]
     doc = {"name": c["name"], "role": c["role"], "arm": c["arm"], "leaf_on": c["leaf_on"], "real": c["real"], "replicates": len(reps),
            "scored_trees_in_the_truth": len(group), "matching": reports, "trees_without_a_crown": {k: v for k, v in sorted(lost.items())},
