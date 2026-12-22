@@ -6,7 +6,7 @@
     python fetch.py JOB.json [--streams 4]          (JOB.json from sources.py)
 
 Each file is read in 32 MB ranges, a few at a time, and a piece is kept only when it is whole. The finished file must have
-the published size and MD5 where the source gives them. Its URL, size, Last-Modified, MD5, sha256, licence and time go
+the published size and checksum where the source gives them. Its URL, size, Last-Modified, MD5, sha256, licence and time go
 into manifest.jsonl beside it. An HTML answer (a login page) stops the job."""
 from __future__ import annotations
 
@@ -90,12 +90,13 @@ def main():
                 md5.update(data)
                 sha.update(data)
                 w.write(data)
-        if dest.stat().st_size != size or f.get("md5") and f["md5"] != md5.hexdigest():
-            raise SystemExit(f"{f['name']}: wrong size or MD5, pieces kept in {tmp.name}")
+        if dest.stat().st_size != size or any(
+                f.get(k) and f[k] != h.hexdigest() for k, h in (("md5", md5), ("sha256", sha))):
+            raise SystemExit(f"{f['name']}: wrong size or checksum, pieces kept in {tmp.name}")
         with open(man, "a") as w:
             w.write(json.dumps({
                 "file": f["name"], "url": f["url"], "size": size, "last_modified": modified, "md5": md5.hexdigest(),
-                "md5_published": bool(f.get("md5")), "sha256": sha.hexdigest(), "licence": job["licence"],
+                "checksum_published": bool(f.get("md5") or f.get("sha256")), "sha256": sha.hexdigest(), "licence": job["licence"],
                 "source": job["source"],
                 "fetched_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}) + "\n")
         for p in paths:

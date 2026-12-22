@@ -48,10 +48,13 @@ class Remote(io.RawIOBase):
             k = self.pos // self.block
             if k not in self.cache:
                 a = k * self.block
-                b = min(self.size, a + max(self.block, n if n > 4 * self.block else 0)) - 1
+                many = -(-n // self.block) + 1 if n > 4 * self.block else 1         # whole blocks only
+                b = min(self.size, a + many * self.block) - 1
                 with self._open(f"bytes={a}-{b}") as u:
                     data = u.read()
-                if len(self.cache) > 32:
+                if len(data) != b + 1 - a:
+                    raise OSError(f"{len(data)} bytes for a range of {b + 1 - a}")
+                if len(self.cache) > 256:
                     self.cache.clear()
                 for i in range(0, len(data), self.block):
                     self.cache[k + i // self.block] = data[i:i + self.block]
@@ -60,6 +63,26 @@ class Remote(io.RawIOBase):
             self.pos += len(d)
             n -= len(d)
         return out
+
+    def member(self, info):
+        """Load one member's bytes with a single request, so that ZipFile.read(info) then costs none."""
+        a = info.header_offset // self.block
+        end = min(self.size, info.header_offset + info.compress_size + (1 << 16))
+        b = (end - 1) // self.block
+        if all(k in self.cache for k in range(a, b + 1)):
+            return
+        for k in range(8):
+            try:
+                with self._open(f"bytes={a * self.block}-{min(self.size, (b + 1) * self.block) - 1}") as u:
+                    data = u.read()
+                if len(data) == min(self.size, (b + 1) * self.block) - a * self.block:
+                    break
+            except OSError:
+                pass
+            time.sleep(5 * (k + 1))
+        else:
+            raise OSError("gave up on " + info.filename)
+        self.cache = {a + i // self.block: data[i:i + self.block] for i in range(0, len(data), self.block)}
 
     def readinto(self, b):
         d = self.read(len(b))

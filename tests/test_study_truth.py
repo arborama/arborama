@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Tim Welch
+"""The truth-table scripts on small made-up inputs. Nothing is fetched."""
+from __future__ import annotations
+
+import datetime as dt
+import gzip
+import io
+import json
+import math
+import sys
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "study" / "truth"))
+import christchurch as ch  # noqa: E402
+import remotezip  # noqa: E402
+import virtual  # noqa: E402
+import weiser  # noqa: E402
+
+
+class Served(remotezip.Remote):
+    """A Remote whose 'server' is a bytes object, counting requests."""
+
+    def __init__(self, data, block):
+        self.data, self.size, self.pos, self.block, self.cache, self.asked = data, len(data), 0, block, {}, 0
+
+    def _open(self, rng):
+        self.asked += 1
+        a, b = rng.split("=")[1].split("-")
+        return io.BytesIO(self.data[int(a):int(b) + 1])
+
+
+def test_a_zip_is_read_by_ranges_and_a_member_in_one():
+    g, buf = np.random.default_rng(0), io.BytesIO()
+    want = {f"d/{i}.bin": g.bytes(int(n)) for i, n in enumerate((10, 5000, 40000, 3))}
+    with zipfile.ZipFile(buf, "w") as z:
+        for k, v in want.items():
+            z.writestr(k, v)
+    s = Served(buf.getvalue(), 1000)
+    z = zipfile.ZipFile(s)
+    assert {i.filename: z.read(i) for i in z.infolist()} == want
+    s = Served(buf.getvalue(), 1000)
+    z = zipfile.ZipFile(s)
+    big = z.getinfo("d/2.bin")
+    n = s.asked
+    s.member(big)
+    assert z.read(big) == want["d/2.bin"] and s.asked == n + 1
+
+
+def _csv(rows):
+    k = ("branchID,branchOrder,posInBranch,start_x,start_y,start_z,axis_x,axis_y,axis_z,length,radius").split(",")
+    return "\n".join([",".join(k)] + [",".join(str(v) for v in r) for r in rows])
+
+
+def test_a_treeml_model_gives_its_truths(tmp_path):
+    post = [(1, 0, i + 1, 5, 5, -6 + i, 0, 0, 1, 1, 0.2) for i in range(8)]
+    text = _csv([*post, (2, 1, 1, 5, 5, 0, 1, 0, 0, 2, 0.03)])
+    q = virtual.treeml_qsm(text)
+    virtual.check(q)
+    p = tmp_path / "q.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("a.csv", text)
+    row, cells = virtual.one(({"id": "a", "group": "development", "third": "middle", "height_m": 8, "lai": 2.0},
+                              "TreeML", "treeml", (p, "a.csv")))
+    assert row["height_wood_m"] == pytest.approx(8) and row["dbh_cm"] == pytest.approx(40)
+    assert row["wood_volume_5cm_m3"] == pytest.approx(math.pi * (0.04 * 8 + 0.0009 * 2))
+    assert row["crown_base_wood_m"] == pytest.approx(6, abs=0.03) and row["counted_cells_wood"] == (np.array(cells["n"]) >= 10).sum()
+    for bad in ([*post[1:]], [*post, (3, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0.1)], [(1, 1, 1, *post[0][3:]), *post[1:]]):
+        assert "problem" in virtual.one(({"id": "a", "group": "", "third": "", "height_m": 8, "lai": 2.0}, "TreeML",
+                                         "treeml", _zip(tmp_path, _csv(bad))))[0]
+
+
+def _zip(folder, text):
+    p = folder / "bad.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("a.csv", text)
+    return p, "a.csv"
+
+
+def test_weiser_tables_are_read_by_source_and_leaf_state(tmp_path):
+    d = tmp_path / "KA09" / "single_trees" / "FagSyl_KA09_1"
+    d.mkdir(parents=True)
+    (d / "a_general.txt").write_text("Species\tLat\tLon\tE\tN\tH\nFagus sylvatica\t49\t8\t100.5\t200.25\t150\n")
+    (d / "a_metrics.txt").write_text(
+        "Source\tDate\tCanopy condition\tHeight [m]\tCrown base height [m]\tDiameter at breast height (DBH) [cm]\n"
+        "FI\t2019\t\t21\t5\t30\nTLS\t2019\tleaf-on\t\t4.5\t31\nTLS\t2020\tleaf-on\t\t4.7\t33\nULS\t2019\tleaf-on\t20\t\t\n"
+        "ULS\t2020\tleaf-off\t25\t\t\n")
+    for n in ("x_ALS-on.laz", "x_TLS-on.laz", "x_ULS-off.laz"):
+        (d / n).write_bytes(b"")
+    t, = weiser.trees(tmp_path, "KA09")
+    assert t["xyz"] == [100.5, 200.25, 150] and t["als"] and t["tls"] and not t["uls"]
+    assert weiser.metric(t, "TLS", "Diameter at breast height") == (32, 2) and weiser.metric(t, "TLS", "Height") == (None, 0)
+    assert weiser.metric(t, "ULS", "Height") == (20, 1) and weiser.metric(t, "FI", "Height") == (21, 1)
+
+
+def test_christchurch_rules():
+    assert [ch.dbh_cm(v) for v in (None, 0, 0.01, 0.0100000001, 3.01, 45)] == [None] * 6
+    assert ch.dbh_cm(0.45) == pytest.approx(45) and ch.dbh_cm(3) == 300
+    assert ch.MIDDLE == dt.date(2024, 12, 30) and ch.day(86400000) == dt.date(1970, 1, 2)
+    assert ch.day(-86400000) == dt.date(1969, 12, 31)
+    assert ch.allocate([500, 300, 200], 10).tolist() == [5, 3, 2] and ch.allocate([1, 1, 1], 2).sum() == 2
+    ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
+    hole = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]
+    G = {"features": [{"geometry": {"type": "Polygon", "coordinates": [ring, hole]}}]}
+    assert ch.inside(np.array([[1, 1], [5, 5], [11, 1.0]]), G).tolist() == [True, False, False]
+
+
+def test_the_christchurch_sample(tmp_path, monkeypatch):
+    g = np.random.default_rng(1)
+    ms = int((dt.datetime(2024, 6, 1) - dt.datetime(1970, 1, 1)).total_seconds() * 1000)
+    rows = []
+    for i in range(3000):
+        rows.append({"attributes": {
+            "TreeID": i, "ServiceStatus": "Current" if i % 10 else "Removed", "ObservationDate": ms if i % 7 else 0,
+            "Height": float(g.integers(1, 26)), "CrownSpread": 6.0, "DiameterAtBreastHeight": 0.3,
+            "LocationCertainty": "Survey Accurate" if i % 50 == 1 else "Approximate"},
+            "geometry": {"x": 1570000.0 + i, "y": 5180000.0}})
+    p = tmp_path / "s.jsonl.gz"
+    with gzip.open(p, "wt") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    box = [[1569000, 5179000], [1572500, 5179000], [1572500, 5181000], [1569000, 5181000], [1569000, 5179000]]
+    (tmp_path / "a.json").write_text(json.dumps({"features": [{"geometry": {"type": "Polygon", "coordinates": [box]}}]}))
+    monkeypatch.setattr(ch, "SAMPLE", 500)
+    monkeypatch.setattr(sys, "argv", ["x", str(p), str(tmp_path / "a.json"), str(tmp_path / "o")])
+    ch.main()
+    d = json.loads((tmp_path / "o" / "christchurch.json").read_text())
+    import csv
+    T = list(csv.DictReader(open(tmp_path / "o" / "christchurch_stems.csv")))
+    assert len(T) == d["counts"]["inside_the_flight"] and all(int(t["id"]) % 10 and int(t["id"]) < 2500 + 1 for t in T)
+    s = [t for t in T if t["scored"] == "1"]
+    assert sum(t["in_sample"] == "1" for t in T) == 500 and all(float(t["height_m"]) >= 5 and int(t["id"]) % 7 for t in s)
+    tall = [t for t in T if float(t["height_m"]) >= 5 and int(t["id"]) % 7 and t["survey_accurate"] == "1"]
+    assert tall and all(t["scored"] == "1" for t in tall) and len(s) == d["counts"]["scored"] >= 500

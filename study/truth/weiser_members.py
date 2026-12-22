@@ -31,7 +31,8 @@ def main():
     man = out / "manifest.jsonl"
     have = {(r["archive"], r["member"]) for r in map(json.loads, open(man))} if man.exists() else set()
     for plot in sys.argv[2:] or PLOTS:
-        z = zipfile.ZipFile(Remote(URL.format(plot)))
+        src = Remote(URL.format(plot))
+        z = zipfile.ZipFile(src)
         n = 0
         for i in z.infolist():
             if not wanted(i.filename) or (f"{plot}.zip", i.filename) in have:
@@ -40,6 +41,7 @@ def main():
             rel = Path(plot, *(rel[1:] if rel[0] in (plot, plot + ".zip") else rel))
             if ".." in rel.parts or rel.is_absolute():
                 raise SystemExit("unsafe name in archive")
+            src.member(i)
             data = z.read(i)                    # raises on a CRC mismatch
             p = out / rel
             p.parent.mkdir(parents=True, exist_ok=True)
