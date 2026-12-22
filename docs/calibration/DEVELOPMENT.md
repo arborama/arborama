@@ -313,3 +313,32 @@ flown at about 2,020 m with a circular scan near 20 degrees off nadir and a
 mean pulse rate of 1.02 MHz. The LINZ-mid proxy uses 2,500 m, straight
 lines and 1.5 MHz. The sensor of the Munich flight is not named in any
 source found, so that preset has no divergence yet.
+
+## LINZ-mid with a circular scan, 23 December 2026
+
+Following [decisions D7 and D8](A0_DECISIONS.md), the five development
+trees were flown again with HELIOS++ 2.2.2 on Linux, using the LINZ-mid
+preset in `study/helios/presets.json`. Each cloud holds 14.4 to 14.9
+returns per square metre. The furthest return lies within 2 cm of the
+limit the declared beam allows on every tree. `check_voxels.py` was run
+on the same build and showed the same missing layers.
+
+**The spread gate gives the same result.** It ran on the candidate with
+source hash `0b3ca9ebe4304d93`, which includes the shadow fix. All 320
+members built. Arm M has a positive spread on all nine quantities and arm
+G on five. This is the gate for that hash and preset
+(`study/development_gate.py`).
+
+| Quantity | G held the reference | M held the reference | Mean absolute error of M's median |
+| --- | ---: | ---: | ---: |
+| Height | 0/5 | 1/5 | 0.49 m |
+| Crown base | 0/5 | 1/5 | 3.7 m |
+| Crown radius | 0/5 | 3/5 | 0.55 m |
+| Trunk position | 0/5 | 1/5 | 2.0 m |
+| DBH | 5/5 | 5/5 | 4.6 cm |
+| Wood volume ≥5 cm | 5/5 | 5/5 | 0.20 m³ |
+| One-day shadow | 0/5 | 2/5 | 364 m²·h |
+| Envelope cells, mean share | 0.30 | 0.56 | 0.70 m |
+
+Five trees test the code and the preset. They do not estimate coverage,
+and nothing was changed in response to these figures.
