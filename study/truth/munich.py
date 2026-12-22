@@ -37,7 +37,8 @@ def tile_facts(las, name):
 
 
 def airborne(folder, xy):
-    """Per tree, the vegetation and ground returns within 25 m, over every tile; and each tile's facts."""
+    """Per tree, the vegetation returns within 25 m and the ground returns within 3 m, over every tile, as metres from the
+    stem (east, north), height and class; and each tile's facts."""
     import laspy
     from scipy.spatial import cKDTree
     tree, got, facts = cKDTree(xy), [[] for _ in xy], []
@@ -53,7 +54,8 @@ def airborne(folder, xy):
             pt = cKDTree(P[:, :2])
             for i, j in zip(near, pt.query_ball_point(xy[near], REACH)):
                 if j:
-                    got[i].append(P[j])
+                    q = P[j] - [*xy[i], 0, 0]
+                    got[i].append(np.float32(q[(q[:, 3] == VEGETATION) | (np.hypot(q[:, 0], q[:, 1]) <= 3.0)]))
     del tree
     return [np.concatenate(g) if g else np.zeros((0, 4)) for g in got], facts
 
@@ -80,7 +82,7 @@ def one(job):
         P = z["xyz"].astype(float) + (z["origin"] - o)
         foot = P[P[:, 2] < np.percentile(P[:, 2], 1) + 0.5]                   # the cloud must stand on the authors' stem
         row["cloud_foot_from_stem_m"] = float(np.hypot(*(np.median(foot[:, :2], axis=0) - (s - o[:2]))))
-        n, ground = g2(P[:, :2] + o[:2], als, s, r["base_z"])
+        n, ground = g2(P[:, :2] + o[:2], als + np.array([*s, 0.0, 0.0]), s, r["base_z"])
         c = op.truth_cells(P, s - o[:2], r["base_z"])
         row.update(cloud_points=int(z["raw_points"]), cloud_points_thinned=len(P), cloud_top_above_base=float(
             z["raw_top"] - r["base_z"]), als_ground_z=ground, als_vegetation_over_2m_in_crown=n, passes_g2=int(n > 0),
