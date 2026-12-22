@@ -1,6 +1,128 @@
-{"frozen": false, "presets": {
- "LINZ-mid": {"height_m": 2500, "speed_m_s": 166, "pulse_hz": 1500000, "scan_hz": 300, "scan_angle_deg": 20, "strip_spacing_m": 570, "target_returns_per_m2": 15,
-  "scanner": {"optics": "rotating", "beam_divergence_rad": 0.00023, "pulse_length_ns": 4, "max_returns": 7},
-  "noise": {"platform_xy_sd_m": 0.193878, "platform_z_sd_m": 0.024893, "range_sd_m": 0.024893, "strip_sd_m": 0.08}},
- "LINZ-mid-6": {"thin_of": "LINZ-mid", "target_returns_per_m2": 6},
- "LINZ-low": {"height_m": null}, "AHN4-like": {"height_m": null}, "3DEP-like": {"height_m": null}, "Bavaria-like": {"height_m": null}}}
+{
+ "frozen": false,
+ "note": "Drafts for amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. A null is a value nobody has found yet, and a preset holding one cannot be used.",
+ "presets": {
+  "LINZ-mid": {
+   "height_m": 2500,
+   "speed_m_s": 166,
+   "pulse_hz": 1500000,
+   "scan_hz": 300,
+   "scan_angle_deg": 20,
+   "strip_spacing_m": 570,
+   "target_returns_per_m2": 15,
+   "scanner": {
+    "optics": "rotating",
+    "beam_divergence_rad": 0.00023,
+    "pulse_length_ns": 4,
+    "max_returns": 7
+   },
+   "noise": {
+    "platform_xy_sd_m": 0.1939,
+    "platform_z_sd_m": 0.0249,
+    "range_sd_m": 0.0249,
+    "strip_sd_m": 0.08
+   },
+   "basis": "The development proxy of 21 December 2026, on which the spread gate was run. Auckland Part 1 (Leica TerrainMapper-2) in fact flew at about 2,020 m and 70 m/s with a mean pulse rate of 1.02 MHz and a CIRCULAR scan, every pulse near 20 degrees off nadir. Pulse length is assumed (3 to 5 ns reported for the older TerrainMapper). Accuracy: vertical 0.069 m and horizontal 0.38 m at 95% (survey report); between strips 0.08 m (NZ base specification, a fallback).",
+   "proposed": {
+    "height_m": 2020,
+    "pulse_hz": 1020000,
+    "scan_hz": 149,
+    "scan_angle_deg": 20,
+    "scanner_optics": "conic",
+    "speed_m_s": null
+   }
+  },
+  "LINZ-mid-6": {
+   "thin_of": "LINZ-mid",
+   "target_returns_per_m2": 6
+  },
+  "LINZ-low": {
+   "height_m": 2400,
+   "speed_m_s": 55,
+   "pulse_hz": 291000,
+   "scan_hz": 90,
+   "scan_angle_deg": 29,
+   "strip_spacing_m": 800,
+   "target_returns_per_m2": 6,
+   "scanner": {
+    "optics": "oscillating",
+    "beam_divergence_rad": 0.000354,
+    "pulse_length_ns": 3.5,
+    "max_returns": 5
+   },
+   "noise": {
+    "platform_xy_sd_m": 0.5102,
+    "platform_z_sd_m": 0.0297,
+    "range_sd_m": 0.0297,
+    "strip_sd_m": 0.08
+   },
+   "basis": "Christchurch and Ashley River 2018-2019, Optech Galaxy PRIME strips (an Orion H300 flew others at about 1,990 m and 245 kHz). Scan angle as registered; the 14 tiles read stay within 21 degrees. Vertical: RMS 0.042 m achieved (Ashley report). Horizontal: 1.0 m at 95%, the LINZ requirement. Between strips: 0.08 m, a fallback. Pulse length from a secondary source."
+  },
+  "AHN4-like": {
+   "height_m": 1400,
+   "speed_m_s": 185,
+   "pulse_hz": 2197000,
+   "scan_hz": 354,
+   "scan_angle_deg": 29,
+   "strip_spacing_m": 480,
+   "target_returns_per_m2": 23,
+   "scanner": {
+    "optics": "rotating",
+    "beam_divergence_rad": 0.00025,
+    "pulse_length_ns": 3,
+    "max_returns": 7
+   },
+   "noise": {
+    "platform_xy_sd_m": 0.05,
+    "platform_z_sd_m": 0.0354,
+    "range_sd_m": 0.0354,
+    "strip_sd_m": 0.071
+   },
+   "basis": "AHN4 2021-2022, RIEGL VQ-1560 II. Its two crossed channels are run as one, with both pulse and line rates added. Density: middle of the official tiles read (19 to 31). Accuracy from the tender, one sigma. Pulse length is the sister model's."
+  },
+  "3DEP-like": {
+   "height_m": 2440,
+   "speed_m_s": 98,
+   "pulse_hz": 1534000,
+   "scan_hz": 225,
+   "scan_angle_deg": 30,
+   "strip_spacing_m": 860,
+   "target_returns_per_m2": 16.7,
+   "scanner": {
+    "optics": "rotating",
+    "beam_divergence_rad": 0.00023,
+    "pulse_length_ns": 3,
+    "max_returns": 6
+   },
+   "noise": {
+    "platform_xy_sd_m": 0.3,
+    "platform_z_sd_m": 0.0707,
+    "range_sd_m": 0.0707,
+    "strip_sd_m": 0.08
+   },
+   "basis": "Los Angeles County 2023 (quality level 1), RIEGL VQ-1560 II-S, two channels run as one. Density: median of 36 tile headers. Vertical: the 3DEP requirement (RMSE 0.10 m). Horizontal: another 3DEP project's class (RMSE 0.30 m), none found for this one. Between strips: the 3DEP requirement."
+  },
+  "Bavaria-like": {
+   "height_m": 910,
+   "speed_m_s": 210,
+   "pulse_hz": 999000,
+   "scan_hz": 208,
+   "scan_angle_deg": 26,
+   "strip_spacing_m": 250,
+   "target_returns_per_m2": 16,
+   "scanner": {
+    "optics": "rotating",
+    "beam_divergence_rad": null,
+    "pulse_length_ns": null,
+    "max_returns": 7
+   },
+   "noise": {
+    "platform_xy_sd_m": 0.1531,
+    "platform_z_sd_m": 0.0541,
+    "range_sd_m": 0.0541,
+    "strip_sd_m": 0.05
+   },
+   "basis": "Munich, 25 and 27 February 2022. The target is first returns. The sensor is not named anywhere found, so divergence and pulse length are open. Accuracy from the later national standard (0.15 m and 0.30 m at two sigma)."
+  }
+ }
+}

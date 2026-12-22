@@ -24,6 +24,8 @@ def paired_position(a, b, plots) -> tuple[float, float]:
     """Weiser trunk position, per axis: as paired(), after taking off each plot's mean offset. Each plot costs a degree
     of freedom."""
     d, plots = np.asarray(a, float) - np.asarray(b, float), np.asarray(plots)
+    ok = np.isfinite(d).all(1)              # trees with both positions
+    d, plots = d[ok], plots[ok]
     groups = np.unique(plots)
     if len(d) <= len(groups):
         raise ValueError("too few trees for the number of plots")
@@ -34,6 +36,14 @@ def paired_position(a, b, plots) -> tuple[float, float]:
 
 def pooled_within(runs, scale: str = "additive") -> float:
     """Munich wood volume and crown base: the square root of the mean, over the eligible Wytham trees, of the variance
-    (n - 1) across each tree's QSM runs. runs: (trees, runs)."""
-    v = to_scale(np.asarray(runs, float), scale)
-    return float(math.sqrt(np.var(v, axis=1, ddof=1).mean()))
+    (n - 1) across each tree's QSM runs. runs: one row a tree. A run with no value (or none above 0 on a log scale) is
+    left out, and a tree with fewer than two runs left."""
+    var = []
+    for row in runs:
+        x = np.asarray(row, float)
+        x = x[np.isfinite(x) & ((x > 0) if scale == "log" else True)]
+        if len(x) > 1:
+            var.append(np.var(to_scale(x, scale), ddof=1))
+    if not var:
+        raise ValueError("no tree has two runs")
+    return float(math.sqrt(np.mean(var)))

@@ -45,7 +45,8 @@ def load_preset(name: str, path: Path = HERE / "presets.json") -> dict:
     p = json.loads(Path(path).read_text())["presets"][name]
     if "thin_of" in p:
         raise ValueError(f"{name} is thinned from {p['thin_of']}: no simulation of its own")
-    missing = [k for k, v in p.items() if v is None]
+    flat = {**p, **p.get("scanner", {}), **p.get("noise", {})}
+    missing = [k for k, v in flat.items() if v is None]
     if missing:
         raise ValueError(f"preset {name} is a draft: {', '.join(missing)} not set")
     return p
@@ -208,16 +209,25 @@ def trace(out: Path, threads: int = 1) -> None:
 
 # ------------------------------------------------------------------ survey noise and the point cloud
 
-def noisy_strip(a, y: float, preset: dict, g):
+def platform_at(trajectory, times):
+    """The scanner's position at each time, from HELIOS++'s trajectory rows (x y z time ...)."""
+    t = np.asarray(trajectory, float)
+    t = t[np.argsort(t[:, 3])]
+    if times.min() < t[0, 3] - 0.006 or times.max() > t[-1, 3] + 0.006:
+        raise ValueError("returns outside the recorded trajectory")
+    return np.stack([np.interp(times, t[:, 3], t[:, i]) for i in range(3)], 1)
+
+
+def noisy_strip(a, trajectory, preset: dict, g):
     """One strip's returns with survey noise. a: HELIOS++'s rows, x y z intensity width return number_of_returns
-    pulse(GPS time) object class ... Noise is one offset a strip, one platform error a pulse and one range error a
+    pulse object class time. trajectory: the strip's own, so any scan pattern gets its true rays. Noise is one offset a strip, one platform error a pulse and one range error a
     return, along the ray. Returns (xyz, pulse index, scan angle, facts)."""
     n = preset["noise"]
     t, first, rev, count = np.unique(a[:, 7], return_index=True, return_inverse=True, return_counts=True)
     if not (np.isfinite(a).all() and (a[:, 6] == count[rev]).all() and set(a[:, 8]) <= {GROUND, WOOD, LEAF}
             and (a[:, 5] == np.arange(len(a)) - first[rev] + 1).all()):
         raise ValueError("returns do not group into whole pulses")
-    ray = np.c_[np.zeros(len(t)), a[first, 1] - y, a[first, 2] - preset["height_m"]]
+    ray = a[first, :3] - platform_at(trajectory, a[first, 10])
     angle = np.degrees(np.arctan2(ray[:, 1], -ray[:, 2]))
     ray /= np.linalg.norm(ray, axis=1)[:, None]
     offset = g.normal(size=3) * n["strip_sd_m"]
@@ -241,7 +251,10 @@ def cloud(out: Path, centre=(616000.0, 5737000.0, 0.0), epsg: int = 32630) -> di
     for i, (f, y) in enumerate(zip(files, m["strip_y_m"]), 1):
         a = np.loadtxt(f, ndmin=2)
         a = a[np.lexsort((a[:, 5], a[:, 7]))]
-        xyz, rev, angle, s = noisy_strip(a, y, m["settings"], g)
+        track = np.loadtxt(f.with_name(f.name.replace("_points.xyz", "_trajectory.txt")), ndmin=2)
+        if abs(np.median(track[:, 1]) - y) > 1:
+            raise ValueError(f"{f.name} is not the strip at {y:.0f} m")
+        xyz, rev, angle, s = noisy_strip(a, track, m["settings"], g)
         time = a[np.unique(a[:, 7], return_index=True)[1], 10]
         parts.append(np.c_[xyz, np.where(a[:, 8] == GROUND, 2, 5), a[:, 5:7], time[rev], np.rint(angle[rev] / 0.006),
                            np.full(len(a), i)])

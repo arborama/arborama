@@ -114,14 +114,26 @@ def _strip(y, n=4000):
     return a[np.lexsort((a[:, 5], a[:, 7]))]
 
 
+def _track(y, speed=0.0):
+    t = np.linspace(1000 + y - 1, 1000 + y + 1, 401)
+    return np.c_[speed * (t - 1000 - y), np.full(401, y), np.full(401, 2500.0), t, np.zeros((401, 3))]
+
+
+def test_the_ray_starts_where_the_scanner_was():
+    p = sim.platform_at(_track(0.0, 100.0), np.array([999.5, 1000.25]))
+    assert p == pytest.approx(np.array([[-50, 0, 2500], [25, 0, 2500]]))
+    with pytest.raises(ValueError, match="trajectory"):
+        sim.platform_at(_track(0.0), np.array([1002.0]))
+
+
 def test_survey_noise_has_the_stated_size():
-    a, y = _strip(300.0), 300.0
+    a, y = _strip(300.0), _track(300.0)
     xyz, rev, angle, s = sim.noisy_strip(a, y, PRESET, np.random.default_rng(0))
     e = xyz - a[:, :3] - s["offset_m"]
     assert e.std(0) == pytest.approx([0.2, math.hypot(0.2, 0), math.hypot(0.03, 0.03)], rel=0.05)
     # the platform error is the pulse's and the range error the return's: two returns of a pulse differ along the ray
     d = e[1::2] - e[::2]
-    assert np.abs(d[:, 0]).max() < 1e-9 and d[:, 2].std() == pytest.approx(0.03 * math.sqrt(2), rel=0.05)
+    assert np.abs(d[:, 0]).max() < 0.005 and d[:, 2].std() == pytest.approx(0.03 * math.sqrt(2), rel=0.05)
     assert angle.mean() == pytest.approx(math.degrees(math.atan2(-300, 2500)), abs=0.1)
     b = a.copy()
     b[0, 6] = 3
@@ -137,6 +149,7 @@ def test_the_cloud_is_las_14_with_whole_pulses(tmp_path):
     f.mkdir(parents=True)
     for i, y in enumerate(m["strip_y_m"]):
         np.savetxt(f / f"leg{2 * i:03d}_points.xyz", _strip(y), fmt="%.6f")
+        np.savetxt(f / f"leg{2 * i:03d}_trajectory.txt", _track(y), fmt="%.6f")
     r = sim.cloud(o)
     las = laspy.read(o / "raw" / "lidar" / "scan.las")
     assert str(las.header.version) == "1.4" and las.header.point_format.id == 6 and len(las) == 24000
@@ -154,8 +167,12 @@ def test_presets_are_complete_or_marked_as_drafts():
             assert p == {**p, "thin_of": "LINZ-mid", "target_returns_per_m2": 6}
             with pytest.raises(ValueError):
                 sim.load_preset(n)
-        elif None in p.values():
+        elif None in [*p.values(), *p["scanner"].values(), *p["noise"].values()]:
             with pytest.raises(ValueError, match="draft"):
                 sim.load_preset(n)
         else:
-            assert max(abs(sim.strips(sim.load_preset(n), "t", n))) > 0
+            q = sim.load_preset(n)
+            half = q["height_m"] * math.tan(math.radians(q["scan_angle_deg"]))
+            assert max(abs(sim.strips(q, "t", n))) + 30 <= half
+            # three strips of first returns over the flat plane give the target density
+            assert 3 * q["pulse_hz"] / (q["speed_m_s"] * 2 * half) == pytest.approx(q["target_returns_per_m2"], rel=0.06)

@@ -126,16 +126,20 @@ def cell_class(votes, envs, band: int, sector: int, ground_z: float) -> str:
 # ------------------------------------------------------------------ crown base after stem removal
 
 def axis_distance(P, p0, p1, r):
-    """Distance of each point from the stem's axis (its cylinders' centre lines) and the stem's radius there."""
+    """Distance of each point from the stem's axis (its cylinders' centre lines) and the stem's radius at the point's
+    height: that of the nearest cylinder spanning the height, or of the nearest of all where none does."""
     P, p0, p1, r = (np.asarray(a, float) for a in (P, p0, p1, r))
     best, rad = np.full(len(P), np.inf), np.zeros(len(P))
+    at, level = np.full(len(P), np.inf), np.zeros(len(P))
     for a, b, ri in zip(p0, p1, r):
         u = b - a
         t = np.clip((P - a) @ u / max(u @ u, 1e-12), 0, 1)
         d = np.linalg.norm(P - (a + t[:, None] * u), axis=1)
-        k = d < best                       # the radius is the stem's where the axis is nearest
+        k = d < best
         best[k], rad[k] = d[k], ri
-    return best, rad
+        k = (d < at) & (P[:, 2] >= min(a[2], b[2])) & (P[:, 2] <= max(a[2], b[2]))
+        at[k], level[k] = d[k], ri
+    return best, np.where(np.isfinite(at), level, rad)
 
 
 def crown_base(samples, stem, ground_z: float) -> float | None:
@@ -220,13 +224,15 @@ def top_height(p0, p1, r, vertices=None, ground_z: float = 0.0) -> float:
 
 def stem_at(stem, height_m: float, ground_z: float = 0.0):
     """((x, y), diameter) of the reference stem at a height: the axis of the first stem cylinder, from the ground up,
-    that crosses it. None when none does."""
+    that crosses it. Where the cylinders leave a gap there, the end nearest in height within 0.10 m; else None."""
     p0, p1, r = (np.asarray(a, float) for a in stem)
     z = ground_z + height_m
     for a, b, ri in zip(p0, p1, r):
         if min(a[2], b[2]) <= z <= max(a[2], b[2]) and abs(b[2] - a[2]) > 1e-9:
             return (a + (b - a) * (z - a[2]) / (b[2] - a[2]))[:2], 2 * float(ri)
-    return None
+    ends = np.vstack([p0, p1])
+    j = int(np.abs(ends[:, 2] - z).argmin())
+    return (ends[j, :2].copy(), 2 * float(np.r_[r, r][j])) if abs(ends[j, 2] - z) <= 0.10 else None
 
 
 def wood_volume(p0, p1, r, min_diameter_m: float = 0.05) -> float:

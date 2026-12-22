@@ -105,13 +105,24 @@ def join_replicates(per_replicate, min_matched: int = 3):
     return cases, {t: len(c) for t, c in found.items()}, sorted(t for t, c in found.items() if len(c) < min_matched)
 
 
-def with_lost_trees(y, groups=None, lost_groups=None, lost: int = 0, n_ind: int | None = None) -> dict:
+def replicates_as_misses(per_replicate, trees: dict, q: str, n_ind_each: int = 1) -> dict:
+    """The sensitivity analysis of section 7.2: every replicate in which a tree is not found counts as not covered.
+    trees: every scored truth tree -> its plot."""
+    n = len(per_replicate)
+    y = [sum(float(coverages([r[t]], bands.SCALE[q], 90)[0]) for r in per_replicate if t in r) / n for t in sorted(trees)]
+    return interval(y, len(trees) * n * n_ind_each, [trees[t] for t in sorted(trees)])
+
+
+def with_lost_trees(y, groups=None, lost_groups=None, lost: int = 0, n_ind: int | None = None, each: int = 1) -> dict:
     """The sensitivity analysis of section 7: trees that should have been scored and were not (unmatched, no crown)
-    enter as not covered. With plots or projects, lost_groups names each lost tree's."""
+    enter as not covered. With plots or projects, lost_groups names each lost tree's. each: the indicators a lost tree
+    would have had (5 with five replicates)."""
+    if groups is not None and lost:
+        raise ValueError("with plots or projects, say which each lost tree was in (lost_groups)")
     y = np.asarray(y, float)
     lost = len(lost_groups) if lost_groups is not None else lost
     g = None if groups is None else [*groups, *(lost_groups or [])]
-    return interval(np.r_[y, np.zeros(lost)], (len(y) if n_ind is None else n_ind) + lost, g)
+    return interval(np.r_[y, np.zeros(lost)], (len(y) if n_ind is None else n_ind) + lost * each, g)
 
 
 def axis_cases(cases):
@@ -221,10 +232,12 @@ def envelope_breakdown(cases) -> dict:
 
 
 def score_cell(files: dict, truths: dict, expect, surfaces=None, leaf_on: bool = True, voxel: bool = False,
-               clustered: bool = False, sigma: dict | None = None, quantities=QUANTITIES, n_boot: int = 2000):
+               clustered: bool = False, sigma: dict | None = None, quantities=QUANTITIES, n_boot: int = 2000,
+               replicate: int = 0):
     """(results, cases) of one cell: files, tree id -> uncertainty document; truths, tree id -> truth; expect, what the
     run records must say (runrecord.check_cell refuses the cell otherwise); surfaces, tree id -> the folder of its
-    exported surfaces, each file checked against its member's record; a truth with no file is counted as lost; sigma, quantity -> (sigma, 'normal' or 'uniform'), the truth-error draws, with raw coverage beside."""
+    exported surfaces, each file checked against its member's record; a truth with no file is counted as lost; sigma, quantity -> (sigma, 'normal' or 'uniform'), the truth-error draws, with raw coverage beside;
+    replicate, the thinning replicate's number, which gives each its own truth-error draws."""
     odd = sorted(set(files) - set(truths))
     if odd:
         raise runrecord.Refused(f"no truth for {', '.join(odd)}")
@@ -241,7 +254,7 @@ def score_cell(files: dict, truths: dict, expect, surfaces=None, leaf_on: bool =
                 c, w = envelope_case(t, files[t], truths[t], lambda m, t=t: runrecord.read_surfaces(
                     Path(surfaces(t)) / m["surfaces_file"]["name"], m), leaf_on, voxel)
             else:
-                c, w = scalar_case(t, files[t], truths[t], q, s, kind)
+                c, w = scalar_case(t, files[t], truths[t], q, s, kind, replicate)
                 if c is not None and s:
                     raw.append(scalar_case(t, files[t], truths[t], q)[0])
             if c is None:

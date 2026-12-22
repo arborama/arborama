@@ -127,6 +127,10 @@ def test_the_stem_s_radius_is_the_one_at_the_sample_s_height():
     stem = (np.array([[0, 0, 0], [0, 0, 2.0]]), np.array([[0, 0, 2], [0, 0, 6.0]]), np.array([0.4, 0.2]))
     d, r = op.axis_distance([[0.35, 0, 1.9], [0.35, 0, 2.05]], *stem)
     assert d == pytest.approx([0.35, 0.35]) and r.tolist() == [0.4, 0.2]
+    # a thin stem leaning away from a thick one: bark below the kink is still the thick stem's
+    kink = (np.array([[0, 0, 0], [0, 0, 2.0]]), np.array([[0, 0, 2], [2, 0, 4.0]]), np.array([0.3, 0.1]))
+    d, r = op.axis_distance([[0.3, 0, 1.9]], *kink)
+    assert r[0] == 0.3 and d[0] < 0.3
 
 
 def test_circles_and_the_weiser_stem():
@@ -166,6 +170,8 @@ def test_simple_truths():
     xy, d = op.stem_at((np.array([[0, 0, 0], [0, 0, 1.0]]), np.array([[0, 0, 1], [1.0, 0, 2]]), np.array([0.3, 0.2])), 1.3)
     assert xy == pytest.approx([0.3, 0]) and d == pytest.approx(0.4)
     assert op.stem_at(_post(1.0), 1.3) is None
+    gap = (np.array([[0, 0, 0], [0, 0, 1.31]]), np.array([[0, 0, 1.28], [0, 0, 3]]), np.array([0.3, 0.2]))
+    assert op.stem_at(gap, 1.3)[1] == pytest.approx(0.4)                     # 2 cm short: the nearer end's
 
 
 def test_shadow_truth_of_a_flat_plate():
@@ -196,7 +202,7 @@ def _row(k, key="t0", **scored):
     s = {"height_m": 10.0, "crown_base_m": 3.0, "crown_radius_m": 4.0, "dbh_cm": 30.0, "wood_volume_5cm_m3": 1.0,
          "shadow_day_m2h": 100.0, "trunk_xy_m": [0.0, 0.0], **scored}
     return {"member": k, "growth_key": f"{key}~s20261220~{k}", "scored": s, "labels": dict.fromkeys(s, "estimated"),
-            "envelope": {}, "surfaces_file": {"name": f"m{k:02d}.npz", "sha256": "0" * 64}}
+            "envelope": _env(["m" * 16]), "surfaces_file": {"name": f"m{k:02d}.npz", "sha256": "0" * 64}}
 
 
 def _doc(rows=None, key="t0"):
@@ -252,9 +258,12 @@ def test_a_member_must_be_whole_and_the_tree_s_own():
 
     assert one(_row(0)) == []
     for bad in ({"height_m": math.nan}, {"height_m": None}, {"height_m": "30"}, {"height_m": True}, {"dbh_cm": math.inf},
-                {"trunk_xy_m": [0.0, math.nan]}, {"trunk_xy_m": [0.0]}, {"trunk_xy_m": 1.0}):
+                {"trunk_xy_m": [0.0, math.nan]}, {"trunk_xy_m": [0.0]}, {"trunk_xy_m": 1.0}, {"height_m": -5.0}, {"height_m": 1e9}, {"height_m": 10 ** 400},
+                {"crown_radius_m": -1.0}):
         assert one(_row(0, **bad)), bad
-    for k, v in (("scored", None), ("scored", {}), ("labels", {}), ("envelope", None), ("surfaces_file", None),
+    for k, v in (("scored", None), ("scored", {}), ("labels", {}), ("envelope", None), ("envelope", {}),
+                 ("envelope", {**_env(["m" * 16]), "crown_base_m": 9.0}), ("envelope", {**_env(["m" * 16]), "class": ["x" * 16]}),
+                 ("envelope", {**_env(["m" * 16]), "centres_m": [[math.nan, 0]]}), ("resample", {}), ("surfaces_file", None),
                  ("surfaces_file", {"name": "m01.npz", "sha256": "0" * 64}), ("growth_key", "t1~s20261220~0"),
                  ("growth_key", "t0~s20261220~5"), ("growth_key", "t0~0"), ("member", None), ("member", "0"),
                  ("member", False), ("member", 0.0)):
@@ -273,6 +282,17 @@ def test_surfaces_are_the_members_own(tmp_path):
     np.savez(f, wood_r=np.zeros(3))
     with pytest.raises(runrecord.Refused, match="m00.npz"):
         runrecord.read_surfaces(f, m)
+    with pytest.raises(runrecord.Refused, match="no surfaces file"):
+        runrecord.read_surfaces(tmp_path / "m01.npz", m)
+
+
+def test_arm_m_takes_only_members_that_drew_their_returns():
+    d, e = _doc(), {**EXPECT, "arm": "M"}
+    d["arm"] = d["run"]["arm"] = "M"
+    assert "not one of arm M" in runrecord.problems(d, e, "t0")[0]
+    for r in d["members"]:
+        r["resample"] = {"units": 1}
+    assert runrecord.problems(d, e, "t0") == [] and runrecord.problems(d, {**e, "inputs": {}}, "t0")
 
 
 def _cell(n_trees=6, seed=0):
@@ -319,6 +339,9 @@ def test_lost_trees_replicates_and_labels():
     assert r["height_m"]["n"] == 5 and r["height_m"]["not_scored"] == {"no output file": 1}
     assert table.with_lost_trees([1, 1, 1], lost=1)["coverage"] == 0.75
     assert table.with_lost_trees([1, 1, 0], list("aab"), ["b"])["groups"] == 2
+    assert table.with_lost_trees([1, 1], lost=1, n_ind=10, each=5)["n_ind"] == 15
+    with pytest.raises(ValueError):
+        table.with_lost_trees([1, 1], list("ab"), lost=1)
     t = r["trunk_xy_m"]
     assert t["bias_spread"]["ratio"] == pytest.approx(t["bias_spread"]["bias"] / t["bias_spread"]["spread"])
     assert t["point_error"]["rmse"] >= t["point_error"]["mae"]
@@ -328,6 +351,12 @@ def test_lost_trees_replicates_and_labels():
     got, found, few = table.join_replicates(reps)
     assert [(c.id, len(c.truth), c.info["replicates"]) for c in got] == [("t0", 5, 5), ("t1", 3, 3)]
     assert found == {"t0": 5, "t1": 3, "t2": 2} and few == ["t2"]
+    # all covered where found: (5 + 3 + 2 + 0) / 20
+    s = table.replicates_as_misses(reps, {"t0": "a", "t1": "a", "t2": "b", "t9": "b"}, "height_m")
+    assert s["coverage"] == pytest.approx(0.5) and s["n_ind"] == 20 and s["groups"] == 2
+    a, b = (table.score_cell(files, truths, EXPECT, sigma={"height_m": (0.5, "normal")}, n_boot=5, replicate=k,
+                             quantities=["height_m"])[1]["height_m"][0].members[0] for k in (0, 1))
+    assert (a != b).all()
     assert table.score_cases(got, "height_m", False, 10)["indicators"] == 8
     # truth-error draws differ between replicates and arms
     x = [table.scalar_case("t0", {**files["t0"], "arm": a}, truths["t0"], "height_m", 0.5, replicate=k)[0].members[0][0]
@@ -351,6 +380,8 @@ def test_truth_error_sizes():
         (math.sqrt(0.5), 0))
     # variances 1 and 4 about their own means: sqrt(2.5)
     assert sigma.pooled_within([[1, 2, 3], [10, 12, 14]]) == pytest.approx(math.sqrt(2.5))
+    assert sigma.pooled_within([[1, math.e, 0], [5, 0, 0]], "log") == pytest.approx(math.sqrt(0.5))
+    assert np.isfinite(sigma.paired_position([[1, 0], [3, 0], [10, np.nan], [10, 0], [9, 0]], np.zeros((5, 2)), list("aabbb"))).all()
 
 
 def test_the_envelope_in_a_cell(tmp_path):

@@ -112,7 +112,7 @@ def held_out(cases, scale: str, clusters: bool = True, spread_only: bool = False
     fitted = [k for k in ks.values() if k is not None]
     return {"k": k_all, "k_folds": ks, "k_range": [min(fitted), max(fitted)] if fitted else None,
             "needs_k_above_10": needs_more, "folds_above_10": [u for u, k in ks.items() if k is None and len(groups) > 1],
-            "flag_k_above_3": k_all is None or k_all > 3, "held_out": iv, "verdict": v, "per_group": per, "recalibration": result}
+            "flag_k_above_3": bool(cases) and (k_all is None or k_all > 3), "held_out": iv, "verdict": v, "per_group": per, "recalibration": result}
 
 
 def test_c(results: dict, power: dict) -> dict:

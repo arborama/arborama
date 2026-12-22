@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import io
-import math
 import re
 from pathlib import Path
 
@@ -23,10 +22,29 @@ class Refused(ValueError):
 
 
 def _finite(x) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) < 1e9        # not NaN, not infinite
 
 
-def _member_problems(r, key: str, seed: int) -> str | None:
+# what a tree can be: a value outside is a wrong file or a unit error, not an estimate
+RANGE = {"height_m": (0, 150), "crown_base_m": (0, 150), "crown_radius_m": (0, 60), "dbh_cm": (0, 2000),
+         "wood_volume_5cm_m3": (0, 5000), "shadow_day_m2h": (0, 1e6)}
+
+
+def _envelope_ok(e) -> bool:
+    """Whether a member's envelope record is whole: the scoring code reads each cell's class from it."""
+    try:
+        b, n = e["bands"], e["sectors"]
+        return (type(b) is int and type(n) is int and b > 0 and n > 0
+                and all(_finite(e[k]) for k in ("crown_base_m", "top_m", "band_m", "ground_z_m"))
+                and abs(e["crown_base_m"] + b * e["band_m"] - e["top_m"]) < 0.01 and e["band_m"] > 0
+                and len(e["class"]) == b and all(len(c) == n and set(c) <= set("pbm") for c in e["class"])
+                and len(e["centres_m"]) == b and all(_finite(x) and _finite(y) for x, y in e["centres_m"])
+                and len(e["stem_xy_m"]) == 2 and all(map(_finite, e["stem_xy_m"])))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _member_problems(r, key: str, seed: int, arm: str) -> str | None:
     """What is wrong with one member's record. A member that failed to build is allowed, and counted as failed."""
     if not isinstance(r, dict) or type(r.get("member")) is not int:
         return "a member without a whole number"
@@ -35,12 +53,17 @@ def _member_problems(r, key: str, seed: int) -> str | None:
         return None
     if r.get("growth_key") != growth_key(key, k, seed):
         return f"member {k} was grown as {r.get('growth_key')!r}: another tree's, another seed's or another member's"
+    if isinstance(r.get("resample"), dict) != (arm == "M"):
+        return f"member {k} is not one of arm {arm}: arm M's members, and only they, carry a record of their draw"
     s, lab = r.get("scored"), r.get("labels")
-    if not isinstance(s, dict) or not isinstance(lab, dict) or not isinstance(r.get("envelope"), dict):
-        return f"member {k} has no scored values, labels or envelope"
+    if not isinstance(s, dict) or not isinstance(lab, dict):
+        return f"member {k} has no scored values or labels"
+    if not _envelope_ok(r.get("envelope")):
+        return f"member {k} has no whole envelope record"
     for q in SCORED:
         v = s.get(q)
-        ok = (isinstance(v, list) and len(v) == 2 and all(map(_finite, v))) if q == "trunk_xy_m" else _finite(v)
+        ok = (isinstance(v, list) and len(v) == 2 and all(map(_finite, v)) if q == "trunk_xy_m" else
+              _finite(v) and RANGE[q][0] <= v <= RANGE[q][1])
         if not ok:
             return f"member {k}: {q} is {v!r}"
         if lab.get(q) not in ("measured", "estimated", "guessed"):
@@ -63,7 +86,7 @@ def problems(doc, expect: dict, key: str | None = None) -> list[str]:
       given_sha256           with given segments, the segment file's recorded sha256
     and every one of them must be there: a value the caller forgot is a refusal, not a pass."""
     need = ["version", "source_hash", "arm", "seed", "dbh_height_m", "trunk_height_m", "unit", "segments",
-            "crown_params", "library", "inputs"] + (["given_sha256"] if expect.get("segments") == "given" else [])
+            "crown_params", "library"] + ([] if expect.get("inputs") else ["inputs"]) + (["given_sha256"] if expect.get("segments") == "given" else [])
     missing = [k for k in need if expect.get(k) is None] + (["the crown's key"] if not key else [])
     if missing:
         return [f"the check was not told {', '.join(missing)}"]
@@ -102,7 +125,7 @@ def problems(doc, expect: dict, key: str | None = None) -> list[str]:
     rows = doc.get("members")
     if not isinstance(rows, list):
         return out + ["no list of members"]
-    bad = [p for p in (_member_problems(r, key, expect["seed"]) for r in rows) if p]
+    bad = [p for p in (_member_problems(r, key, expect["seed"], expect["arm"]) for r in rows) if p]
     if bad:
         return out + bad[:3] + ([f"and {len(bad) - 3} more members"] if len(bad) > 3 else [])
     if sorted(r["member"] for r in rows) != list(range(32)):
@@ -130,6 +153,8 @@ def check_cell(files: dict, expect, keys: dict) -> None:
 
 def read_surfaces(path, member: dict) -> dict:
     """One member's exported surfaces, refused unless the file is the one its record names."""
+    if not Path(path).is_file():
+        raise Refused(f"no surfaces file {Path(path).name} for member {member['member']}")
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != member["surfaces_file"]["sha256"]:
         raise Refused(f"{Path(path).name} is not the file member {member['member']} was written with")
