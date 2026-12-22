@@ -229,3 +229,52 @@ estimator, interval and scoring definitions unchanged.
 
 SHA-256 of the separate sensitivity archive is
 `9c390d10a84cbb318b7a7858684b2ed6dff167c7a8e8123b2101488df0edfd41`.
+
+## The 0.2.0 candidate, 23 December 2026
+
+### Spread gate
+
+The gate was repeated on the candidate for the tag, version 0.2.0 with
+source hash `2f0953fc9d0aa731`. It used the same five simulated clouds
+at 0.23 mrad. The crowns were rebuilt from the saved returns and both
+arms ran with 32 members, seed 20261220 and exported surfaces, on macOS
+with Python 3.12.14. All 320 members built. **The result is the same.**
+Arm M has a positive spread on all nine quantities. Arm G has one on
+five, and none on height, crown base, crown radius and trunk position.
+The spreads agree with the 21 December run to 0.03 or better on their
+scales.
+
+This gate is valid for that source hash and these clouds. It must be
+repeated if any package file changes, or if the frozen LINZ-mid preset
+differs from this proxy.
+
+### Scoring code
+
+`study/score_development.py` scored the same members with the study's
+scoring code. On the outputs of 21 December it gave the errors and the
+inclusion pattern of the separate diagnostics above, tree by tree. The
+candidate gives the following 90% inclusion. Five trees test the code.
+They do not estimate coverage.
+
+| Quantity | G | M | Mean absolute error of M's median |
+| --- | ---: | ---: | ---: |
+| Height | 0/5 | 0/5 | 0.51 m |
+| Crown base | 0/5 | 3/5 | 2.8 m |
+| Crown radius | 0/5 | 2/5 | 0.62 m |
+| Trunk position | 0/5 | 1/5 | 2.2 m |
+| DBH | 5/5 | 5/5 | 4.7 cm |
+| Wood volume ≥5 cm | 5/5 | 5/5 | 0.27 m³ |
+| One-day shadow | 0/5 | 1/5 | 574 m²·h |
+| Envelope cells, mean share | 0.24 | 0.62 | 0.73 m |
+
+G's zero-width quantities can only be right by chance.
+
+### Leaf cards in the shadow
+
+The model's one-day shadow is 1.4 to 3.6 times the reference (M medians).
+Part of this comes from the raster: a leaf card is stamped as at least
+five cells, 0.31 m², when its opaque area is about 0.1 m². Counting each
+card at its own area lowers the shadow by 12 to 26% on the medians. The
+model is then still 1.2 to 2.7 times the reference. The
+registered text can be read either way, so the change waits for a
+decision and is not in the candidate.
