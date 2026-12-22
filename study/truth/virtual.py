@@ -4,10 +4,11 @@
 """The virtual track's truth table for the reference trees without leaves (section 7.1): the W cells, and every truth that
 does not depend on the leaves. No Arborama output is read, and none is built.
 
-    PYTHONPATH=study:src python study/truth/virtual.py WYTHAM TREEML_QSM_ZIP OUT
+    PYTHONPATH=study:src python study/truth/virtual.py WYTHAM TREEML_QSM_ZIP OUT [LEAVES [WORKERS]]
 
 WYTHAM holds <id>_run01.mat (wytham_members.py draw). TREEML_QSM_ZIP is Dataset_QSM.zip. Trees whose model is not there
-yet are listed as missing. The leaf-on truths need the F1 leaves, which wait for the LeafGen run of record."""
+yet are listed as missing. With LEAVES (leaves.py) the leaf-on table is written instead: the F1 and F2 cells. A scene stands
+at one place a source, which sets its latitude and the turn from true to grid north for the shadow."""
 from __future__ import annotations
 
 import csv
@@ -22,6 +23,43 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+
+
+# east, north, EPSG of the virtual scenes: Wytham Woods, and the middle of the TreeML streets
+SCENE = {"Wytham": (616000.0, 5737000.0, 32630), "TreeML": (691000.0, 5335000.0, 32632)}
+
+
+def place(source):
+    """(latitude, grid convergence) of a source's scenes, as Arborama works them out."""
+    from pyproj import Transformer
+
+    from arborama.outputs import grid_convergence
+    e, n, epsg = SCENE[source]
+    lon, lat = Transformer.from_crs(epsg, 4326, always_xy=True).transform(e, n)
+    return lat, grid_convergence(f"EPSG:{epsg}", lon, lat)
+
+
+def leaf_on(job):
+    from calib_study import table
+    t, source, kind, src, leaves = job
+    try:
+        q, _ = check(wytham_qsm(src) if kind == "wytham" else treeml_qsm(zipfile.ZipFile(src[0]).read(src[1]).decode()))
+        with np.load(leaves / f"{t['id']}.npz") as z:
+            f = z["faces"].astype(int)
+            V, F, area, asked = z["vertices"], f - f.min(), float(z["leaf_area_total"]), float(z["requested_area"])
+        lat, conv = place(source)
+        v = table.virtual_truth(q, (V, F), lat, conv, source=source, name=t["id"])
+    except (ValueError, KeyError, OSError) as e:
+        return {"id": t["id"], "source": source, "group": t["group"], "problem": str(e)}, None
+    c = v["cells"]
+    row = {"id": t["id"], "source": source, "group": t["group"], "third": t["third"], "lai": t["lai"], "leaf_area_m2": area,
+           "leaf_area_asked_m2": asked, "short_of_area": int(abs(area - asked) > 0.01 * asked), "leaf_triangles": len(F),
+           "height_m": v["height_m"], "crown_base_m": v["crown_base_m"], "crown_radius_m": v["crown_radius_m"],
+           "crown_radius_p95_m": v["crown_radius_p95_m"], "dbh_cm": v["dbh_cm"], "wood_volume_5cm_m3": v["wood_volume_5cm_m3"],
+           "shadow_day_m2h": v["shadow_day_m2h"], "stem_x_from_foot_m": float(v["trunk_xy_m"][0]),
+           "stem_y_from_foot_m": float(v["trunk_xy_m"][1]), "scene_latitude": lat, "scene_convergence_deg": conv,
+           "bands": len(c["n"]), "counted_cells": int(c["counted"].sum())}
+    return row, {"n": c["n"].tolist(), "r": np.round(c["r"], 5).tolist()}
 
 
 def wytham_qsm(path):
@@ -95,6 +133,8 @@ def one(job):
 
 def main():
     wy, tm, out = (Path(a) for a in sys.argv[1:4])
+    leaves = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+    f, tag = (leaf_on, "leaf_on") if leaves else (one, "wood")
     out.mkdir(parents=True, exist_ok=True)
     D = json.loads((HERE / "draw.json").read_text())["sources"]
     jobs, missing = [], []
@@ -107,15 +147,18 @@ def main():
             names = {Path(n).stem.removeprefix("OptQSM_"): n for n in z.namelist() if "/optcsv/" in n and n.endswith(".csv")}
     for t in D["TreeML"]["trees"]:
         (jobs.append((t, "TreeML", "treeml", (tm, names[t["id"]]))) if t["id"] in names else missing.append(t["id"]))
-    with ProcessPoolExecutor(3) as ex:
-        res = list(ex.map(one, jobs, chunksize=4))
+    if leaves:
+        missing += [j[0]["id"] for j in jobs if not (leaves / f"{j[0]['id']}.npz").is_file()]
+        jobs = [(*j, leaves) for j in jobs if (leaves / f"{j[0]['id']}.npz").is_file()]
+    with ProcessPoolExecutor(int(sys.argv[5]) if len(sys.argv) > 5 else 3) as ex:
+        res = list(ex.map(f, jobs, chunksize=2))
     keys = max((list(r) for r, _ in res), key=len)
-    with open(out / "virtual_truth_wood.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, [*keys, "problem"])
+    with open(out / f"virtual_truth_{tag}.csv", "w", newline="") as h:
+        w = csv.DictWriter(h, [*keys, "problem"])
         w.writeheader()
         w.writerows(r for r, _ in res)
-    (out / "virtual_cells_wood.json").write_text(json.dumps({r["id"]: c for r, c in res if c}))
-    for p in ("virtual_truth_wood.csv", "virtual_cells_wood.json"):
+    (out / f"virtual_cells_{tag}.json").write_text(json.dumps({r["id"]: c for r, c in res if c}))
+    for p in (f"virtual_truth_{tag}.csv", f"virtual_cells_{tag}.json"):
         print(p, hashlib.sha256((out / p).read_bytes()).hexdigest())
     print(len(res), "trees,", sum(c is None for _, c in res), "with a problem,", len(missing), "models missing")
     for r, c in res:

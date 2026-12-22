@@ -96,13 +96,13 @@ def nearest_wall(p, W, tree, r_max):
 
 def wall_tree(W, step=1.0):
     """A search tree of places every metre along the walls, each knowing its wall."""
-    from scipy.spatial import cKDTree
+    from scipy.spatial import KDTree
     P, w = [], []
     for i, (a, b) in enumerate(W):
         n = max(1, int(np.hypot(*(b - a)) / step)) + 1
         P.append(a + (b - a) * np.linspace(0, 1, n)[:, None])
         w.append(np.full(n, i))
-    t = cKDTree(np.concatenate(P))
+    t = KDTree(np.concatenate(P))
     t.wall = np.concatenate(w)
     return t
 
@@ -177,14 +177,15 @@ def main():
     tm, bav, bld, out = (Path(a) for a in sys.argv[1:5])
     with open(tm / "231025_TreeML_Dataset.csv", encoding="utf-8-sig", newline="") as f:
         R = list(csv.DictReader(f))
-    xy = np.c_[Transformer.from_crs("EPSG:4258", "EPSG:25832", always_xy=True).transform(
-        [float(r["location.longitude"]) for r in R], [float(r["location.latitude"]) for r in R])]
-    if xy.shape != (len(R), 2):
-        xy = xy.reshape(2, -1).T
+    xy = np.stack(Transformer.from_crs("EPSG:4258", "EPSG:25832", always_xy=True).transform(
+        [float(r["location.longitude"]) for r in R], [float(r["location.latitude"]) for r in R]), axis=1)
     proj = np.array([r["treeID"].rsplit("_", 1)[0] for r in R])
     names, g, doc = sorted(set(proj)), np.random.default_rng(SEED), {}
 
-    low = low_returns(bav, xy)
+    kept = out.with_name("munich_low_returns.npz")              # the airborne tiles do not change between runs
+    if not kept.is_file():
+        np.savez_compressed(kept, xy=low_returns(bav, xy))
+    low = np.load(kept)["xy"]
     D = {p: stem_density(xy[proj == p], low) for p in names}
     H = np.array([D[p][0] for p in names])
     small = H[:, ::2, ::2]                                                     # resampled on a 0.04 m grid

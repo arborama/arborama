@@ -232,3 +232,27 @@ def test_compressed_scans_are_unpacked_first(monkeypatch, tmp_path):
     for i in zipfile.ZipFile(io.BytesIO(b)).infolist():
         f, copy = wg.scan("", i, tmp_path / "parts")
         assert f.read() == data and (copy is None) == (i.filename == "b.laz")
+
+
+def test_gate_g1_finds_a_known_offset_both_ways(tmp_path):
+    import registration as rg
+    g, true = np.random.default_rng(1), np.array([0.52, -0.31])
+    stems = g.uniform(0, 300, (120, 2))
+    a = g.uniform(0, 2 * np.pi, (120, 6))
+    hits = (stems[:, None] + true + 0.15 * np.stack([np.cos(a), np.sin(a)], -1) + g.normal(0, 0.05, (120, 6, 2)))[::2]    # half are hit
+    H, n = rg.stem_density(stems, np.vstack([hits.reshape(-1, 2), g.uniform(-5, 305, (15000, 2))]))                    # and clutter
+    assert np.allclose(rg.peak(H), true, atol=0.08) and n > 60
+    ring = [(0, 0), (30, 4), (26, 24), (-3, 18), (0, 0)]
+    xml = "".join("<bldg:WallSurface><gml:posList srsDimension='3'>%s</gml:posList></bldg:WallSurface>" % " ".join(
+        f"{x} {y} {z}" for (x, y), z in ((p, 0), (q, 0), (q, 9), (p, 9), (p, 0))) for p, q in zip(ring, ring[1:]))
+    (tmp_path / "t.gml").write_text(xml)
+    W = rg.walls(tmp_path / "t.gml")
+    assert len(W) == 4
+    P = []
+    for p, q in zip(ring[:2], ring[1:3]):                                           # the scanner saw two of the four sides
+        t = g.uniform(0, 1, (40000, 1))
+        P.append(np.c_[np.array(p) + t * np.subtract(q, p) - true + g.normal(0, 0.02, (40000, 2)), g.uniform(0, 9, 40000)])
+    f = rg.fronts(np.vstack(P))
+    assert np.allclose(rg.fit([(f, W, rg.wall_tree(W))]), true, atol=0.03)
+    low = np.c_[g.uniform(0, 30, (500, 2)), g.uniform(0, 0.4, 500)]                  # a flat patch is not a front
+    assert len(rg.fronts(low)) == 0

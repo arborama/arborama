@@ -7,7 +7,8 @@
 
 Every Current record inside the flight's capture area enters the matching (christchurch_stems.csv). The scored set
 is a random sample of 2,000 of them at least 5 m tall, stratified by height class, plus every "Survey Accurate" one at
-least 5 m tall. Observation dates must lie within two years of the flight's middle date.
+least 5 m tall. Observation dates must lie within two years of the flight's middle date, for both parts. A record that
+the layer holds twice, alike in every field, counts once.
 
 Two choices the text leaves open are marked provisional: the height classes (5 to under 8, 8 to 11, 11 to 14, 14 to 17,
 17 to 20 and 20 m or more) and their shares (in proportion to their size, largest remainders)."""
@@ -72,8 +73,13 @@ def main():
     R = [r for r in R if r["attributes"]["ServiceStatus"] == "Current" and r.get("geometry")
          and np.isfinite([r["geometry"]["x"], r["geometry"]["y"]]).all()]
     n["current_with_a_place"] = len(R)
+    R = [json.loads(k) for k in dict.fromkeys(json.dumps(r, sort_keys=True) for r in R)]          # the same row twice is one tree
+    n["repeated_rows_folded"] = n["current_with_a_place"] - len(R)
+    if len({r["attributes"]["TreeID"] for r in R}) != len(R):
+        raise SystemExit("one tree id, two different records")
     xy = np.array([[r["geometry"]["x"], r["geometry"]["y"]] for r in R])
     G = json.loads(area.read_text())
+    G = G if "features" in G else {"features": [G]}
     if abs(np.ravel(G["features"][0]["geometry"]["coordinates"][0][0])[0]) <= 180:
         from pyproj import Transformer
         lon, lat = Transformer.from_crs("EPSG:2193", "EPSG:4326", always_xy=True).transform(*xy.T)
@@ -104,6 +110,7 @@ def main():
     for i, r in enumerate(tall):
         r["in_sample"] = int(i in sample)
         r["scored"] = int(r["in_sample"] or r["survey_accurate"])
+    n["survey_accurate_5_m_or_taller_any_date"] = sum(r["survey_accurate"] and (r["height_m"] or 0) >= CLASSES[0] for r in rows)
     n["survey_accurate_scored"] = sum(r["survey_accurate"] for r in tall)
     n["scored"] = sum(r["scored"] for r in tall)
     for q in ("height_m", "crown_radius_m", "dbh_cm"):
