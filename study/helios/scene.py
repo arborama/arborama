@@ -5,7 +5,7 @@
 
     python study/helios/scene.py write  PRESET FOLIAGE OUT --qsm qsm.mat [--leaves leaves.npz] --name ID
     python study/helios/scene.py trace  OUT           (needs $HELIOS, the path of the HELIOS++ 2.2.2 program)
-    python study/helios/scene.py cloud  OUT           (survey noise, then LAS 1.4)
+    python study/helios/scene.py cloud  OUT --source Wytham|TreeML     (survey noise, then LAS 1.4)
 
 HELIOS++ is an external program under its own licence (GPL/LGPL). These scripts write its input files and run it; no
 part of it is included here. Presets are in presets.json; the scanner file is written from the preset.
@@ -27,6 +27,7 @@ import math
 import os
 import re
 import subprocess
+import sys
 import zlib
 from pathlib import Path
 
@@ -335,8 +336,10 @@ def main(argv=None) -> None:
     w.add_argument("--qsm", type=Path, required=True)
     w.add_argument("--leaves", type=Path)
     w.add_argument("--name", required=True)
-    for n in ("trace", "cloud"):
-        sub.add_parser(n).add_argument("out", type=Path)
+    sub.add_parser("trace").add_argument("out", type=Path)
+    c = sub.add_parser("cloud")
+    c.add_argument("out", type=Path)
+    c.add_argument("--source", choices=("Wytham", "TreeML"), required=True, help="where the scene stands: Wytham, or Munich for TreeML")
     a = ap.parse_args(argv)
     if a.do == "write":
         from scipy.io import loadmat
@@ -350,7 +353,10 @@ def main(argv=None) -> None:
     elif a.do == "trace":
         trace(a.out)
     else:
-        print(json.dumps(cloud(a.out), indent=1))
+        sys.path.insert(0, str(HERE.parent / "truth"))
+        from virtual import SCENE
+        e, n, epsg = SCENE[a.source]
+        print(json.dumps(cloud(a.out, (e, n, 0.0), epsg), indent=1))
 
 
 if __name__ == "__main__":

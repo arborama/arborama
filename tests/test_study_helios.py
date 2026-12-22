@@ -206,3 +206,15 @@ def test_a_circular_scan_flies_past_the_plane_and_is_denser_at_its_edge():
     a = np.linspace(-math.pi / 2, math.pi / 2, 100001)[1:-1]
     assert np.trapezoid(sim.first_return_density(p, r * np.sin(a)) * r * np.cos(a), a) == pytest.approx(
         p["pulse_hz"] / p["speed_m_s"], rel=1e-3)
+
+
+@pytest.mark.parametrize("source, epsg", [("Wytham", 32630), ("TreeML", 32632)])
+def test_the_cloud_command_stands_each_source_in_its_own_place(tmp_path, monkeypatch, source, epsg):
+    sys.path.insert(0, str(Path(sim.HERE).parent / "truth"))
+    from virtual import SCENE
+    got = []
+    monkeypatch.setattr(sim, "cloud", lambda out, centre, epsg: got.append((centre, epsg)) or {})
+    sim.main(["cloud", str(tmp_path), "--source", source])
+    assert got == [((*SCENE[source][:2], 0.0), epsg)] and SCENE[source][2] == epsg
+    with pytest.raises(SystemExit):
+        sim.main(["cloud", str(tmp_path)])                              # never a silent default

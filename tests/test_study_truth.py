@@ -280,3 +280,12 @@ def test_ground_filter_finds_the_ground_and_keeps_the_points_in_order():
     a.return_number = a.number_of_returns = np.ones(n, np.uint8)
     g = ground(a)
     assert g[~up].mean() > 0.99 and not g[up].any()
+
+
+def test_scan_ground_counts_points_kept_under_a_neighbour(tmp_path):
+    at = {"a": (0.0, 0.0), "b": (2.0, 0.0), "c": (50.0, 0.0), "d": (90.0, 0.0)}
+    xyz = np.array([[0.2, 0, 5.0], [1.5, 0, 1.0], [2.9, 0, 9.0], [50, 1, 3.0], [92.5, 0, 0.0]])     # the second lies nearer b
+    np.savez(tmp_path / "P.npz", xyz=xyz, tree=[0, 1, 1, 2, 3], ids=["a", "b", "c", "d"])
+    g = weiser.scan_ground(tmp_path / "P.npz", at)
+    assert g["a"] == pytest.approx(np.percentile([5.0, 1.0], 1)) and g["b"] == pytest.approx(np.percentile([5.0, 1.0, 9.0], 1))
+    assert g["c"] == 3.0 and g["d"] is None

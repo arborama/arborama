@@ -56,6 +56,22 @@ def cloud(t, names):
     return np.concatenate(P)
 
 
+def scan_ground(f: Path, at: dict) -> dict:
+    """{tree: 1st percentile height of all the plot scans' points within 2 m of its stem} (section 7.2). The file keeps each
+    point under its nearest stem, so a stem's own points and those of the stems within 4 m hold every point asked for."""
+    z = np.load(f)
+    ids, xyz, tree = [str(i) for i in z["ids"]], z["xyz"], z["tree"]
+    order = np.argsort(tree, kind="stable")
+    end = np.searchsorted(tree[order], np.arange(len(ids) + 1))
+    S, out = np.array([at[i][:2] for i in ids]), {}
+    for i, s in zip(ids, S):
+        near = np.flatnonzero(np.hypot(*(S - s).T) <= 4.0)
+        p = xyz[np.concatenate([order[end[k]:end[k + 1]] for k in near])]
+        p = p[np.hypot(*(p[:, :2] - s).T) <= 2.0]
+        out[i] = float(np.percentile(p[:, 2], 1)) if len(p) else None
+    return out
+
+
 def one(job):
     from calib_study import operators as op
     t, ground = job
@@ -90,12 +106,7 @@ def main():
     T = [t for p in sorted(x.name for x in root.iterdir() if (x / "single_trees").is_dir()) for t in trees(root, p)]
     gz = {}
     for f in ground.glob("*.npz"):
-        z = np.load(f)
-        at = {t["id"]: np.array(t["xyz"][:2]) for t in T}
-        for k, i in enumerate(z["ids"]):
-            p = z["xyz"][z["tree"] == k]
-            p = p[np.hypot(*(p[:, :2] - at[str(i)]).T) <= 2.0]
-            gz[str(i)] = float(np.percentile(p[:, 2], 1)) if len(p) else None
+        gz.update(scan_ground(f, {t["id"]: t["xyz"] for t in T}))
     with open(out / "weiser_stems.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["id", "plot", "species", "x", "y", "z", "als", "tls", "uls_on", "scored"])

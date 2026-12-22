@@ -130,7 +130,7 @@ def weiser(a):
     src = a.ground or a.inputs
     for plot in sorted({r["plot"] for r in W.values()}):
         stems = [r for r in S if r["plot"] == plot]
-        for rep in range(5):
+        for rep in range(1 if a.density == "full" else 5):               # full density is reported too (section 7.2)
             f = src / a.density / f"{plot}_r{rep}.laz"
             has_ground(f)
             scenes.append({"folder": f"weiser/{a.density}/{plot}_r{rep}", "clouds": [f], "replicate": rep,
@@ -220,7 +220,7 @@ def main():
             p.add_argument("preset")
             p.add_argument("foliage", choices=("F1", "F2", "W"))
         if n == "weiser":
-            p.add_argument("density", choices=("LINZ-mid", "LINZ-low"))
+            p.add_argument("density", choices=("LINZ-mid", "LINZ-low", "full"))
             p.add_argument("--ground", type=Path, help="the same clouds with their ground classified")
         p.add_argument("arm", choices=("G", "M"))
         if n == "virtual":

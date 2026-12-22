@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Tim Welch
 """How far the filter's ground (weiser_classify.py) lies from the ground-scan ground at the scored Weiser stems.
 
-    PYTHONPATH=study:src python study/truth/weiser_ground_check.py CLASSIFIED WEISER_GROUND STEMS.csv OUT.json
+    PYTHONPATH=study:src:study/truth python study/truth/weiser_ground_check.py CLASSIFIED WEISER_GROUND STEMS.csv OUT.json
 
 For the record only: the filter's settings stay as entered, whatever this shows. Airborne ground at a stem is the median height
 of the class 2 points within 2 m, scan ground the 1st percentile of the plot scans within 2 m, as section 7.2 has it. Only raw
@@ -18,6 +18,7 @@ from pathlib import Path
 import laspy
 import numpy as np
 from scipy.spatial import cKDTree
+from weiser import scan_ground
 
 
 def main():
@@ -25,14 +26,9 @@ def main():
     at = {r["id"]: (float(r["x"]), float(r["y"])) for r in csv.DictReader(open(stems)) if r["scored"] == "1"}
     truth = {}
     for f in sorted(scans.glob("*.npz")):
-        z = np.load(f)
-        xyz, tree = z["xyz"], z["tree"]
-        for k, i in enumerate(map(str, z["ids"])):
-            if i in at:
-                p = xyz[tree == k]
-                p = p[np.hypot(*(p[:, :2] - at[i]).T) <= 2.0]
-                if len(p):
-                    truth.setdefault(f.stem, {})[i] = float(np.percentile(p[:, 2], 1))
+        g = {i: z for i, z in scan_ground(f, at).items() if z is not None}
+        if g:
+            truth[f.stem] = g
     doc = {"plots": sorted(truth), "stems": sum(map(len, truth.values()))}
     for d in sorted(p for p in clouds.iterdir() if p.is_dir()):
         rows = []

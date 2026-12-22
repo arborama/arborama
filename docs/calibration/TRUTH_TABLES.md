@@ -30,19 +30,19 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 | Munich | not final. A trial on the first 944 clouds: 940 pass gate G2 and 933 would be scored. 3,746 of the 3,755 trees have a model (the paper says 3,744) |
 | Christchurch | 2,035 trees: 2,000 sampled and the survey-accurate ones. 125,549 Current records enter the matching |
 
-The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The 60 clouds of each density came out at
+The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The plot boundary is the cloud's convex hull. The 60 clouds of each density came out at
 14.95 to 15.05 and 5.98 to 6.04.
 
 ## Weiser ground
 
-The filter of T2 ran once on the 120 thinned clouds, after its settings were entered (f826cc3). `weiser_classify.py` writes the clouds and
+The filter of T2 ran once on the 120 thinned clouds. The 12 full-density clouds follow. The settings were entered first (f826cc3). `weiser_classify.py` writes the clouds and
 `weiser_ground_check.py` compares them with the ground scans, for the record only. At the 83 scored stems of the five plots read so far, five
 thinnings each, the filter's ground (median within 2 m) against the scan ground:
 
 | Density | Median | 5th to 95th percentile | More than 0.5 m apart | No ground point within 2 m |
 |---|---|---|---|---|
-| 15 returns/m² | +0.06 m | −0.33 to +0.52 m | 25 of 410 | 5 of 415 |
-| 6 returns/m² | +0.05 m | −0.30 to +0.60 m | 41 of 374 | 41 of 415 |
+| 15 returns/m² | +0.06 m | −0.32 to +0.52 m | 25 of 410 | 5 of 415 |
+| 6 returns/m² | +0.05 m | −0.29 to +0.61 m | 41 of 374 | 41 of 415 |
 
 The plot medians run from −0.09 to +0.19 m (BR05). A ground set too high makes a tree look too short by the same amount, and that stays in the
 study's result. The other seven plots follow when their scans are read.
@@ -53,11 +53,11 @@ The [run of record](A0_DECISIONS.md) (Octave seeds 301–310, Python seeds 401�
 read on pooled leaves, as D3 says. **Read run by run, all six trees fail it**: 30 of 240 port statistics exceed the largest Octave
 one, where two identical generators would give about 22. Every other check passes either way. F1 therefore uses the port.
 
-## Gate G1, provisional
+## Gate G1: passed
 
-TreeML stems against low airborne returns give an offset of 0.02 m east and −0.02 m north (95% half-width 0.02 m, all 40
-projects). House fronts against LoD2 walls give 0.01 m and 0.01 m (0.03 m), so far from 4 projects. There is no sign of the
-0.8 m datum offset the text warned about. The gate is final when every project's building cloud is in.
+All 40 projects. TreeML stems against low airborne returns give an offset of 0.02 m east and −0.02 m north (95% half-width 0.02 m). House
+fronts against LoD2 walls give 0.007 m east and −0.011 m north (0.006 m). The two differ by 0.015 m. There is no sign of the 0.8 m
+datum offset the text warned about.
 
 ## Operating characteristics
 
@@ -101,16 +101,16 @@ any Arborama result in view.
 
 | # | Where the text is silent or cannot be followed | Decision |
 |---|---|---|
-| T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.18 m) |
-| T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | The SMRF filter in PDAL at its published defaults, on each thinned cloud, never tuned |
+| T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.18 m so far, with the authors' stem height as the ground until the plot scans are read) |
+| T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | The SMRF filter in PDAL at its published defaults, on each cloud, never tuned |
 | T3 | Weiser stem position. The paper defines it as the mean of a slice through the bottom of the stem. No field position is published | Model position at the stem's foot; truth error 0, a stated limit |
 | T4 | Weiser file suffixes (140m, 200m, 300m) | They are the plot's side, says the paper, and there is one file a plot. Nothing to choose |
-| T5 | TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most |
+| T5 | **Changes a definition.** The text's stem is "branch order 0". TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most |
 | T6 | Cylinders of no length in 11 Wytham models | Left out: they have no surface or volume |
 | T7 | Wytham runs are numbered 0 to 9 | "Run 1" is the file numbered 1, as in the LeafGen test |
 | T8 | "Crown projection area times LAI": which area | The one the authors publish, as in the LeafGen test |
 | T9 | Leaf seeds, and where the scenes stand | Seeds 30001 up (Wytham) and 40001 up (TreeML) in drawn order. TreeML scenes stand in Munich, for the sun's height |
-| T10 | Gate G1: which of two agreeing offsets is applied | The house fronts' |
+| T10 | Gate G1: which of two agreeing offsets is applied | The house fronts'. They differ by 0.015 m |
 | T11 | Christchurch height classes and shares | 5, 8, 11, 14, 17 and 20 m; shares in proportion to size |
-| T12 | Christchurch "Survey Accurate" trees. The text counts 247. With the text's own two-year date filter 36 are left, and 168 without it inside the flight | Keep the filter: most of the rest have no date |
+| T12 | Christchurch "Survey Accurate" trees. The text counts 247: 168 "Current" and 79 "Defects Liability", with no date filter | Both of the text's filters apply. 36 are left: of the other 132 Current trees 110 have no date and 22 an older one. 48 of the 79 have a date within two years, so counting them as live would give 84 |
 | T13 | 2,089 Christchurch records appear twice, alike in every field | Counted once |
