@@ -132,6 +132,8 @@ def doubtful(V, on, W, M, C):
             add("Munich", r, "fails G2: no airborne vegetation over 2 m in its crown")
         if num(r, "cloud_foot_from_stem_m") > 1:
             add("Munich", r, f"cloud's foot {num(r, 'cloud_foot_from_stem_m'):.1f} m from the authors' stem")
+        if abs(num(r, "als_ground_z") - num(r, "base_z")) > 0.5:
+            add("Munich", r, f"airborne ground {num(r, 'als_ground_z') - num(r, 'base_z'):+.1f} m from the tree's base")
         if abs(num(r, "cloud_top_above_base") - num(r, "height_m")) > 1:
             add("Munich", r, "cloud's top over 1 m from the authors' height")
     for r in C:

@@ -27,7 +27,7 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 |---|---|
 | Virtual | 230 Wytham and 230 TreeML trees as drawn: 200 and 200 confirmatory (67, 67 and 66 a third), 30 and 30 development. All 460 models give every wood truth |
 | Weiser | 258 trees with ground and airborne scans, in 12 plots: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. 1,491 stems enter the matching |
-| Munich | after gate G2, when the clouds are complete |
+| Munich | not final. A trial on the first 944 clouds: 940 pass gate G2 and 933 would be scored. 3,746 of the 3,755 trees have a model (the paper says 3,744) |
 | Christchurch | 2,035 trees: 2,000 sampled and the survey-accurate ones. 125,549 Current records enter the matching |
 
 The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The 60 clouds of each density came out at
@@ -69,6 +69,16 @@ All stay in the scored set, because the text has no rule for leaving them out. `
 - 6 Weiser trees have a scan DBH more than about 20% from the tape's. 9 have no leaf-on drone cloud.
 - 5 TreeML models reach more than 1 m above (up to 6.7 m) the height their authors publish.
 - 11 Wytham models hold a few cylinders of no length.
+- Munich, so far: about 5% of the clouds have a lowest part more than 1 m from the authors' stem, and in some the airborne ground lies
+  more than 0.5 m below the tree's base. Both are listed tree by tree when the table is final.
+
+## Whole-track scripts
+
+`study/scenes.py` and `study/track.py` take a cell from its folders to its tables, and `study/track_check.py` runs them on the
+five development trees. The virtual cell gives the same scores as the earlier separate script, apart from 0.01 m²·h in one-day
+shadow (the scene's latitude is no longer rounded). A made-up real track of two plots, five thinnings and truth errors also
+runs to its tables. Any tree that is not a development tree is refused until the package is the tagged 0.2.0. A cell file for
+Christchurch is not written, because its airborne cloud is not here.
 
 ## Readings still to be settled
 
