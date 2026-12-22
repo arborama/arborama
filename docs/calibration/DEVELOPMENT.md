@@ -235,7 +235,7 @@ SHA-256 of the separate sensitivity archive is
 ### Spread gate
 
 The gate was repeated on the candidate for the tag, version 0.2.0 with
-source hash `2f0953fc9d0aa731`. It used the same five simulated clouds
+source hash `95af57609767f512`. It used the same five simulated clouds
 at 0.23 mrad. The crowns were rebuilt from the saved returns and both
 arms ran with 32 members, seed 20261220 and exported surfaces, on macOS
 with Python 3.12.14. All 320 members built. **The result is the same.**
@@ -243,6 +243,10 @@ Arm M has a positive spread on all nine quantities. Arm G has one on
 five, and none on height, crown base, crown radius and trunk position.
 The spreads agree with the 21 December run to 0.03 or better on their
 scales.
+
+The gate was first run on source hash `2f0953fc9d0aa731`. The fixes of
+0.1.2 then changed the package, and the gate was run again with
+identical spreads.
 
 This gate is valid for that source hash and these clouds. It must be
 repeated if any package file changes, or if the frozen LINZ-mid preset
