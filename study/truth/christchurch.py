@@ -10,7 +10,7 @@ is a random sample of 2,000 of them at least 5 m tall, stratified by height clas
 least 5 m tall. Observation dates must lie within two years of the flight's middle date, for both parts. A record that
 the layer holds twice, alike in every field, counts once.
 
-Two choices the text leaves open are marked provisional: the height classes (5 to under 8, 8 to 11, 11 to 14, 14 to 17,
+Two choices the text leaves open were settled as reading T11: the height classes (5 to under 8, 8 to 11, 11 to 14, 14 to 17,
 17 to 20 and 20 m or more) and their shares (in proportion to their size, largest remainders)."""
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def main():
         w.writerows(sorted(rows, key=lambda r: r["id"]))
     doc = {"snapshot": snap.name, "snapshot_sha256": hashlib.sha256(snap.read_bytes()).hexdigest(),
            "middle_of_flight": str(MIDDLE), "height_classes_m": CLASSES, "class_sizes": sizes,
-           "class_shares": allocate(sizes, SAMPLE).tolist(), "counts": dict(n), "provisional": ["height classes", "shares"],
+           "class_shares": allocate(sizes, SAMPLE).tolist(), "counts": dict(n),
            "table_sha256": hashlib.sha256((out / "christchurch_stems.csv").read_bytes()).hexdigest()}
     (out / "christchurch.json").write_text(json.dumps(doc, indent=1))
     print(json.dumps(doc, indent=1))

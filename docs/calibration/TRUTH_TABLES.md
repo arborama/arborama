@@ -80,15 +80,15 @@ shadow (the scene's latitude is no longer rounded). A made-up real track of two 
 runs to its tables. Any tree that is not a development tree is refused until the package is the tagged 0.2.0. A cell file for
 Christchurch is not written, because its airborne cloud is not here.
 
-## Readings still to be settled
+## Readings T1 to T13, settled
 
-The scripts follow the recommendation in each row. None was chosen with any Arborama result in view. **They are proposals until
-they are entered in section 11.**
+All were accepted by Tim Welch on 23 December 2026 and are entered in section 11 and [A0_DECISIONS.md](A0_DECISIONS.md). None was chosen with
+any Arborama result in view.
 
-| # | Where the text is silent or cannot be followed | Recommendation |
+| # | Where the text is silent or cannot be followed | Decision |
 |---|---|---|
 | T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.18 m) |
-| T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | A ground filter, chosen on plots' data alone and fixed in A0. **Not chosen yet** |
+| T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | The SMRF filter in PDAL at its published defaults, on each thinned cloud, never tuned |
 | T3 | Weiser stem position. The paper defines it as the mean of a slice through the bottom of the stem. No field position is published | Model position at the stem's foot; truth error 0, a stated limit |
 | T4 | Weiser file suffixes (140m, 200m, 300m) | They are the plot's side, says the paper, and there is one file a plot. Nothing to choose |
 | T5 | TreeML's models give order 0 to loose pieces that join nothing (a median of 47 a tree) as well as to the stem | The stem is the first branch. The other reading moves the crown base by 0.16 m at most |

@@ -77,3 +77,34 @@ had stamped at least five cells a card, as `shade_area` does, which raised the o
 
 In the development runs arm M's 90% bands missed the true top of all five trees and the true stem of four. The registered estimators
 stay in 0.2.0 and are tested as written.
+
+## Readings T1 to T13: truth tables and real-track inputs (sections 3, 7.1, 7.2, 7.3 and 7.4)
+
+Decided by Tim Welch on 23 December 2026, after the truth tables had been drafted ([TRUTH_TABLES.md](TRUTH_TABLES.md)) and before any
+Arborama output was built for, joined to or compared with a confirmatory tree.
+
+| # | Question | Decision |
+|---|---|---|
+| T1 | **Weiser height. This replaces a named truth.** The authors publish no ground-scan height for these trees | The top of the tree's own ground-scan cloud above the ground at its stem. Ground scans can miss treetops, and the authors trust airborne and drone heights more, so an apparent overestimate by the model may be a missed top. Drone height stays the secondary truth, is reported beside it, and gives the truth error |
+| T2 | **Weiser ground class.** The airborne clouds carry one class for every point, and Arborama needs ground points | The filter fixed below |
+| T3 | Weiser stem position | Compared at the foot of the stem, as the authors define it. No error is published and no field position exists, so the truth error is 0, a stated limit |
+| T4 | Weiser file names (140m, 200m, 300m) | The side of the plot, not a flying height. One file a plot |
+| T5 | TreeML gives branch order 0 to loose pieces as well as to the stem | The stem is the first branch |
+| T6 | Cylinders of no length in 11 Wytham models | Left out |
+| T7 | Wytham "run 1" | The file numbered 1. The runs are numbered 0 to 9 |
+| T8 | The crown projection area that multiplies the leaf area index | The one the data's authors publish, as in the LeafGen test |
+| T9 | Leaf seeds and place of the scenes | Seeds from 30001 (Wytham) and 40001 (TreeML) in drawn order. TreeML scenes stand in Munich |
+| T10 | Which of two agreeing offsets gate G1 applies | The one from house fronts |
+| T11 | Christchurch height classes | Lower limits 5, 8, 11, 14, 17 and 20 m; the 2,000 trees shared in proportion to class size |
+| T12 | "Survey Accurate" trees in Christchurch. The text counts 247, without its own date filter | The two-year date filter applies to them too. 36 are left, so trunk position there is weak evidence |
+| T13 | 2,089 Christchurch records that appear twice, alike in every field | Counted once |
+
+### T2: the ground filter
+
+The Simple Morphological Filter (Pingel, Clarke and McBride 2013, doi:10.1016/j.isprsjprs.2012.12.002) as PDAL implements it (`filters.smrf`), at PDAL's published defaults, written out so
+that a later version cannot change them: cell 1 m, slope 0.15, scalar 1.25, threshold 0.5 m, window 18 m, no cut net, on last and only
+returns. Ground becomes class 2 and every other point class 1.
+
+It runs on each thinned cloud by itself, because those clouds stand for flights of that density. Its ground is compared with the
+ground-scan ground at the stems and the difference is reported. **The settings are not changed whatever that comparison shows.** The
+settings were written here before the filter was run on any Weiser cloud.
