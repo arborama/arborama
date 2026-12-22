@@ -464,7 +464,7 @@ def _given_crown(ctx: Context, rows):
     e = dict(ctx.entry)
     e.update({"x": round(x - ox, 3), "y": round(y - oy, 3), "z": round(z, 3),
               "height": round(float(chm[top]), 2), "crown_area_m2": round(area, 2),
-              "crown_radius": round(math.sqrt(area / math.pi), 2), "returns": int(len(X)),
+              "crown_radius": round(math.sqrt(area / math.pi), 6), "returns": int(len(X)),
               "outline": np.round(ring - [ox, oy], 2).tolist(),
               "seed": [round(sx - ox, 3), round(sy - oy, 3)], "position_basis": basis})
     return e, X, info

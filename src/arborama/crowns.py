@@ -120,7 +120,7 @@ def segment(chm: np.ndarray, cell: float, min_height: float = 3.0, min_area: flo
         h = chm[sl][m]
         table.append({"id": int(new), "top_rc": [int(r[old - 1]), int(c[old - 1])], "height": round(float(h.max()), 2),
                       "area_m2": round(float(m.sum() * cell * cell), 2),
-                      "radius_m": round(math.sqrt(m.sum() * cell * cell / math.pi), 2),
+                      "radius_m": round(math.sqrt(m.sum() * cell * cell / math.pi), 6),
                       "slice": [sl[0].start, sl[0].stop, sl[1].start, sl[1].stop]})
     return lab, table
 

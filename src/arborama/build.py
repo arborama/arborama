@@ -234,6 +234,7 @@ def stage_crowns(scene, force=False, log=print):
     # 2: world coordinates in float64 (Arborama 0.2). Part of the stage's key, so a scene built with 0.1, whose
     # crowns were assigned in float32, rebuilds its crowns (and, through crowns.json, its trees)
     prm["world_xy"] = 2
+    prm["radius_decimals"] = 6     # the crown radius as the outline's area gives it, no longer rounded to 1 cm
     st = Stage(scene, "crowns", ins, prm, force, log)
     out = [w / "crowns.json", w / "crown_labels.npy", w / "crown_xyz.npy", w / "crown_starts.npy"]
     if st.done():

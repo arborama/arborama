@@ -308,7 +308,7 @@ def stage_manifest(scene, force=False, log=print):
         s = ev["summary"]
         trees.append({"key": c["key"], "x": c["x"], "y": c["y"], "z": c["z"],
                       "height": round(float(stt.get("height_target_m") or c["height"]), 2),
-                      "crown_radius": c["crown_radius"], "form": c["form"], "class": "lidar_crown",
+                      "crown_radius": round(float(c["crown_radius"]), 2), "form": c["form"], "class": "lidar_crown",
                       "photo_colour": c.get("photo_colour"), "model": f"trees/{c['key']}/lod0.glb",
                       "bytes": stt.get("glb_bytes"), "triangles": (stt.get("triangles") or {}).get("total"),
                       "evidence": s, "checks": ev.get("checks")})

@@ -56,6 +56,9 @@
     "geometry_limits": {"type": "object", "additionalProperties": {"type": "number"},
                         "description": "scored quantities the geometry was built with at a limited value, and that value (procedural.GEOMETRY_LIMITS); the scored value stays the estimate"},
     "scored": {"$ref": "#/$defs/scored"},
+    "surfaces_file": {"type": "object", "required": ["name", "sha256"], "properties": {"name": {"type": "string"},
+                      "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+                      "description": "with --surfaces: the member's file of leaf cards and wood cylinders"},
     "labels": {"type": "object", "description": "the evidence label each scored quantity received in this member",
                "additionalProperties": {"$ref": "#/$defs/label"}},
     "envelope": {

@@ -87,6 +87,9 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   reported model diameter is the one at 1.4 m (before, the flared base: a 40 cm stem was reported as 47 cm).
 - Fix: `arborama uncertainty` members for palms and cabbage trees failed with a missing-key error. Their fronds and
   strap leaves now count as leaves and their stems as wood; the crown is a template, so its envelope class is profile.
+- The crown radius is the radius of the circle with the outline's area, no longer rounded to 1 cm (`crowns.json`; the
+  scene manifest still gives centimetres). The crowns stage's key changes, so scenes rebuild their crowns.
+- With `--surfaces` each member records the name and sha256 of its surfaces file (`surfaces_file`).
 - The run record's source hash reads the package's `.py` files only, so a stray file such as `.DS_Store` no longer
   makes finished trees run again.
 

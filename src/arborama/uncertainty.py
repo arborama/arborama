@@ -51,6 +51,7 @@ varied parts can change; whether it covers the real tree at the stated rate is w
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import shutil
@@ -156,15 +157,19 @@ def scored(spec, parts: dict, base, opts: dict, ref: dict, rng) -> dict:
         c["samples"] = int(len(S))
         cells[name] = c
     envelope = {**env.info(), "stem_xy_m": [_r6(base[0]), _r6(base[1])], "ground_z_m": _r6(base[2])}
+    surfaces = {}
     if opts.get("surfaces_dir"):
         p = Path(opts["surfaces_dir"])
         p.mkdir(parents=True, exist_ok=True)
         i = np.arange(1, len(sk.pos))
-        np.savez_compressed(p / f"m{opts['k']:02d}.npz", frame=np.array(["scene local frame, metres"]),
+        f = p / f"m{opts['k']:02d}.npz"
+        np.savez_compressed(f, frame=np.array(["scene local frame, metres"]),
                             card_pos=cards.pos + base, card_normal=cards.normal, card_roll=cards.roll,
                             card_scale=cards.scale, card_opaque=np.array([opaque]),
                             wood_p0=sk.pos[sk.parent[i]] + base, wood_p1=sk.pos[i] + base, wood_r=r[i])
-    return {"scored": out, "labels": labels, "envelope": envelope, "envelope_cells": cells}
+        # ties the surfaces the scoring code reads to this member
+        surfaces = {"surfaces_file": {"name": f.name, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}}
+    return {"scored": out, "labels": labels, "envelope": envelope, "envelope_cells": cells, **surfaces}
 
 
 def draw_dbh(estimate_m: float, s: float, rng) -> float:
@@ -437,7 +442,6 @@ def source_hash() -> str:
     package ships nothing but .py files (a test holds it to that)."""
     global _SRC_HASH
     if _SRC_HASH is None:
-        import hashlib
         root = Path(__file__).resolve().parent
         h = hashlib.sha256()
         for f in sorted(root.rglob("*")):

@@ -4,6 +4,7 @@
 (docs/calibration/PREREGISTRATION.md, sections 3 and 5)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -519,6 +520,12 @@ def test_stage_keys_carry_the_float64_fixes(synthetic_scene):
     assert json.loads((st / "buildings.json").read_text())["params"]["colour_xy"] == 2
 
 
+def test_the_crown_radius_is_that_of_the_outline_s_area(synthetic_scene):
+    """Section 3: "circle of equal area". Rounding it to 1 cm broke exact ties with a truth measured on a raster."""
+    for c in _crowns(synthetic_scene):
+        assert c["crown_radius"] == pytest.approx(math.sqrt(c["crown_area_m2"] / math.pi), abs=1e-6)
+
+
 def test_surfaces_and_scene_inputs_are_part_of_the_skip_key(synthetic_scene):
     """A tree already written is skipped only when everything that changes its output is the same: adding
     --surfaces must run it again and write the surfaces."""
@@ -533,6 +540,9 @@ def test_surfaces_and_scene_inputs_are_part_of_the_skip_key(synthetic_scene):
     assert lines[-1].endswith("1 trees x 2 members")
     assert sorted(p.name for p in sdir.glob("*.npz")) == ["m00.npz", "m01.npz"]
     doc = json.loads((uncertainty.out_dir(synthetic_scene, "G") / f"{c['key']}.json").read_text())
+    for m in doc["members"]:                    # each member names its own file, by content
+        f = sdir / m["surfaces_file"]["name"]
+        assert m["surfaces_file"]["sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
     assert doc["run"]["surfaces"] is True and doc["run"]["crown_params"]["stem_rule"] == "top"
     assert {"crowns.json", "crown_xyz.npy", "dem.npy", "veg_attr.npy"} <= set(doc["run"]["inputs"])
     assert doc["run"]["arborama"] == uncertainty.run_record({})["arborama"]
