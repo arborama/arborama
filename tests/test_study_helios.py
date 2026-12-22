@@ -95,6 +95,21 @@ def test_a_written_scene(tmp_path, foliage):
     assert again == m and sim.write("LINZ-mid", foliage, tmp_path / "o", QSM, (v, f), "t2", PRESET)["strip_y_m"] != ys
 
 
+def test_scattered_leaves_keep_each_voxel_s_area():
+    v, f = _leaves()
+    V, F = sim.scattered_leaves(v, f, np.random.default_rng(1))
+    lo, shape, cell, lad = sim.leaf_area_grid(v, f)
+    lo2, shape2, cell2, lad2 = sim.leaf_area_grid(V, F)
+    assert np.array_equal(cell + (lo / 0.5).round().astype(int), cell2 + (lo2 / 0.5).round().astype(int))
+    assert lad2 == pytest.approx(lad)
+    # spherical: |n . d| averages 0.5 in any direction
+    big = sim.scattered_leaves(*_leaves(4000), np.random.default_rng(2))
+    T = big[0][big[1]]
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    assert np.abs(n).mean(0) == pytest.approx([0.5] * 3, abs=0.02)
+
+
 def test_foliage_changes_only_the_leaves(tmp_path):
     v, f = _leaves()
     a, b = (sim.write("LINZ-mid", k, tmp_path / k, QSM, (v, f), "t1", PRESET) for k in ("F1", "F2"))

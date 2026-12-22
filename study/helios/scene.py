@@ -10,7 +10,10 @@
 HELIOS++ is an external program under its own licence (GPL/LGPL). These scripts write its input files and run it; no
 part of it is included here. Presets are in presets.json; the scanner file is written from the preset.
 
-FOLIAGE is F1 (explicit two-sided leaf triangles), F2 (the same leaves as a 0.5 m voxel grid) or W (wood alone). The
+FOLIAGE is F1 (explicit two-sided leaf triangles), F2 (the same leaves as a 0.5 m voxel grid) or W (wood alone).
+**F2 must not be used with HELIOS++ 2.2.2**: a ray that crosses one voxel skips the next, so every second layer of a crown
+catches nothing (check_voxels.py). F2S is the replacement proposed for amendment A0: each voxel's leaf area as small
+leaves of random place and orientation inside it, which is what a voxel of foliage stands for. The
 tree's base stands at (0, 0, 0) on a flat 60 m x 60 m ground plane, wood as closed 16-sided cylinders. Three parallel
 strips run east; the tree's place across the swath is drawn uniformly over the part of it that keeps the whole plane in
 view from every strip. Every draw is seeded by the tree's name and the preset, so one simulation can be repeated alone."""
@@ -33,7 +36,7 @@ SEED = 20261220
 HALF = 30.0                                     # half the plane's side
 VERSION = "2.2.2"
 GROUND, WOOD, LEAF = 1, 2, 3                    # scene part ids, which are the returns' hit objects
-STREAM = {"phase": 0, "trace": 1, "noise": 2}
+STREAM = {"phase": 0, "trace": 1, "noise": 2, "scatter": 3}
 G_SPHERICAL = 0.5                               # mean projection of a spherical leaf angle distribution, any direction
 
 
@@ -91,10 +94,26 @@ def leaf_area_grid(v, f, size: float = 0.5):
     return lo * size, shape, cell, np.bincount(inv.ravel(), area) / size ** 3
 
 
+def scattered_leaves(v, f, g, size: float = 0.5, leaf_m2: float = 0.002):
+    """The leaves' area, voxel by voxel, as equilateral triangles of about leaf_m2 with uniform places and spherical
+    orientations. Each voxel keeps its leaf area exactly. (vertices, faces); a leaf's centre lies inside its voxel."""
+    lo, _, cell, lad = leaf_area_grid(v, f, size)
+    area = lad * size ** 3
+    n = np.maximum(1, np.round(area / leaf_m2)).astype(int)
+    j = np.repeat(np.arange(len(n)), n)
+    c = lo + (cell[j] + g.random((len(j), 3))) * size
+    a = g.normal(size=(len(j), 3))
+    a /= np.linalg.norm(a, axis=1)[:, None]
+    b = np.cross(a, g.normal(size=(len(j), 3)))
+    b /= np.linalg.norm(b, axis=1)[:, None]
+    r = np.sqrt((area / n)[j] * 4 / (3 * math.sqrt(3)))[:, None]             # an equilateral triangle's circumradius
+    P = np.stack([c + r * (math.cos(t) * a + math.sin(t) * b) for t in (0, 2 * math.pi / 3, 4 * math.pi / 3)], 1)
+    return P.reshape(-1, 3), np.arange(3 * len(j)).reshape(-1, 3)
+
+
 def write_vox(path: Path, origin, shape, cell, lad, size: float = 0.5) -> None:
-    """HELIOS++'s detailed-voxel file. In 2.2.2 a ray crosses a voxel of side s with probability exp(-PadBVTotal x its
-    path): the field is used as the extinction coefficient, with no leaf-angle factor. The density written is therefore
-    G x LAD, G = 0.5 for spherical leaf angles, so that the grid lets through what the leaves would."""
+    """HELIOS++'s detailed-voxel file, holding the extinction coefficient G x LAD (G = 0.5 for spherical leaf angles),
+    which is what 2.2.2 takes the field PadBVTotal for in the voxels it does not skip."""
     head = ["VOXEL SPACE"] + [f"#{n}: " + " ".join(f"{x:.6f}" for x in p) for n, p in (
         ("min_corner", origin), ("max_corner", np.asarray(origin) + np.asarray(shape) * size))]
     head += ["#split: " + " ".join(str(int(x)) for x in shape), f"#res: {size:.6f}",
@@ -146,7 +165,7 @@ def scene_xml(foliage: str) -> str:
     def obj(i, f):
         return f'<part id="{i}"><filter type="objloader"><param type="string" key="filepath" value="data/{f}.obj"/></filter></part>\n'
     p = obj(GROUND, "ground") + obj(WOOD, "wood")
-    if foliage == "F1":
+    if foliage in ("F1", "F2S"):
         p += obj(LEAF, "leaves")
     elif foliage == "F2":
         # no intersectionMode: 2.2.2 drops empty voxels only when the default, transmittive, is left unnamed
@@ -161,7 +180,7 @@ def digest(p: Path) -> str:
 
 def write(preset_name: str, foliage: str, out: Path, qsm: dict, leaves, name: str, preset: dict | None = None) -> dict:
     """Write one simulation's folder. qsm: start, axis, length, radius; leaves: (vertices, faces from 0) in its frame."""
-    if foliage not in ("F1", "F2", "W"):
+    if foliage not in ("F1", "F2", "F2S", "W"):
         raise ValueError(foliage)
     preset = preset or load_preset(preset_name)
     d = out / "data"
@@ -180,6 +199,8 @@ def write(preset_name: str, foliage: str, out: Path, qsm: dict, leaves, name: st
         area = float(0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1).sum())
         if foliage == "F1":
             write_obj(d / "leaves.obj", v, f, two_sided=True)
+        elif foliage == "F2S":
+            write_obj(d / "leaves.obj", *scattered_leaves(v, f, generator("scatter", name, "")), two_sided=True)
         else:
             write_vox(d / "leaves.vox", *leaf_area_grid(v, f))
     ys = strips(preset, name, preset_name)
@@ -193,6 +214,16 @@ def write(preset_name: str, foliage: str, out: Path, qsm: dict, leaves, name: st
     return meta
 
 
+def run_helios(folder: Path, seed: int, threads: int = 1) -> None:
+    """Run HELIOS++ on data/survey.xml in a folder. $HELIOS is the program; $HELIOS_ASSETS, if the program does not know
+    it, the folder that holds HELIOS++'s own data/platforms.xml."""
+    assets = ["--assets", ".", "--assets", os.environ["HELIOS_ASSETS"]] if os.environ.get("HELIOS_ASSETS") else []
+    with open(folder / "helios.log", "w") as fh:
+        subprocess.run([os.environ["HELIOS"], "data/survey.xml", *assets, "--output", "out", "--seed", str(seed),
+                        "--gpsStartTime", "1700000000", "-j", str(threads)], cwd=folder, stdout=fh,
+                       stderr=subprocess.STDOUT, check=True)
+
+
 def trace(out: Path, threads: int = 1) -> None:
     exe = os.environ["HELIOS"]
     v = subprocess.run([exe, "--version"], capture_output=True, text=True)
@@ -202,9 +233,7 @@ def trace(out: Path, threads: int = 1) -> None:
     for f, h in m["sha256"].items():
         if digest(out / "data" / f) != h:
             raise RuntimeError(f"{f} changed since the scene was written")
-    with open(out / "helios.log", "w") as fh:
-        subprocess.run([exe, "data/survey.xml", "--output", "out", "--seed", str(m["helios_seed"]), "--gpsStartTime",
-                        "1700000000", "-j", str(threads)], cwd=out, stdout=fh, stderr=subprocess.STDOUT, check=True)
+    run_helios(out, m["helios_seed"], threads)
 
 
 # ------------------------------------------------------------------ survey noise and the point cloud
@@ -285,7 +314,7 @@ def main(argv=None) -> None:
     sub = ap.add_subparsers(dest="do", required=True)
     w = sub.add_parser("write")
     w.add_argument("preset")
-    w.add_argument("foliage", choices=("F1", "F2", "W"))
+    w.add_argument("foliage", choices=("F1", "F2S", "F2", "W"))
     w.add_argument("out", type=Path)
     w.add_argument("--qsm", type=Path, required=True)
     w.add_argument("--leaves", type=Path)
