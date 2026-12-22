@@ -1,4 +1,4 @@
-# Truth tables: what is there, and the readings they need
+# Truth tables: what is there, and the readings they needed
 
 23 December 2026. Working record for amendments A0 and A1 of the [pre-registration](PREREGISTRATION.md). Everything here comes
 from the published sources alone. No Arborama output has been built for, joined to or compared with a confirmatory tree.
@@ -32,6 +32,20 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 
 The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The 60 clouds of each density came out at
 14.95 to 15.05 and 5.98 to 6.04.
+
+## Weiser ground
+
+The filter of T2 ran once on the 120 thinned clouds, after its settings were entered (f826cc3). `weiser_classify.py` writes the clouds and
+`weiser_ground_check.py` compares them with the ground scans, for the record only. At the 83 scored stems of the five plots read so far, five
+thinnings each, the filter's ground (median within 2 m) against the scan ground:
+
+| Density | Median | 5th to 95th percentile | More than 0.5 m apart | No ground point within 2 m |
+|---|---|---|---|---|
+| 15 returns/m² | +0.06 m | −0.33 to +0.52 m | 25 of 410 | 5 of 415 |
+| 6 returns/m² | +0.05 m | −0.30 to +0.60 m | 41 of 374 | 41 of 415 |
+
+The plot medians run from −0.09 to +0.19 m (BR05). A ground set too high makes a tree look too short by the same amount, and that stays in the
+study's result. The other seven plots follow when their scans are read.
 
 ## LeafGen
 

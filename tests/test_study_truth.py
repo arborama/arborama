@@ -256,3 +256,27 @@ def test_gate_g1_finds_a_known_offset_both_ways(tmp_path):
     assert np.allclose(rg.fit([(f, W, rg.wall_tree(W))]), true, atol=0.03)
     low = np.c_[g.uniform(0, 30, (500, 2)), g.uniform(0, 0.4, 500)]                  # a flat patch is not a front
     assert len(rg.fronts(low)) == 0
+
+
+def test_ground_filter_finds_the_ground_and_keeps_the_points_in_order():
+    import shutil
+
+    import laspy
+    if not shutil.which("pdal"):
+        pytest.skip("PDAL is not installed")
+    from weiser_classify import SMRF, ground
+    assert SMRF == {"type": "filters.smrf", "cell": 1.0, "slope": 0.15, "scalar": 1.25, "threshold": 0.5, "window": 18.0,
+                    "cut": 0.0, "returns": "last, only"}                # as entered in A0_DECISIONS.md before the first run
+    r = np.random.default_rng(1)
+    n = 20000
+    x, y = r.uniform(0, 60, n), r.uniform(0, 60, n)
+    crown = np.hypot(x - 30, y - 30) < 5
+    up = crown & (r.random(n) < 0.7)
+    z = 0.05 * x + np.where(up, r.uniform(8, 15, n), 0)
+    h = laspy.LasHeader(point_format=6, version="1.4")
+    h.scales, h.offsets = [0.001] * 3, [465000, 5428000, 0]
+    a = laspy.LasData(h)
+    a.x, a.y, a.z = x + 465000, y + 5428000, z
+    a.return_number = a.number_of_returns = np.ones(n, np.uint8)
+    g = ground(a)
+    assert g[~up].mean() > 0.99 and not g[up].any()
