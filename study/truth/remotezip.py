@@ -6,11 +6,15 @@ import sys
 import time
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 
 
 class Remote(io.RawIOBase):
-    def __init__(self, url, block=1 << 20):
+    streams = 1
+
+    def __init__(self, url, block=1 << 20, streams=1):
+        self.streams = streams
         self.url, self.pos, self.block, self.cache = url, 0, block, {}
         with self._open("bytes=0-0") as u:
             if u.status != 206:
@@ -28,7 +32,14 @@ class Remote(io.RawIOBase):
                 time.sleep(5 * (k + 1))
 
     def _range(self, a, b):
-        """Bytes a to b, asked for again when the answer breaks off."""
+        """Bytes a to b, asked for again when the answer breaks off. Several streams share a long range."""
+        n = -(-(b + 1 - a) // self.streams)
+        if self.streams > 1 and n >= 1 << 20:
+            with ThreadPoolExecutor(self.streams) as ex:
+                return b"".join(ex.map(self._piece, range(a, b + 1, n), [min(b, i + n - 1) for i in range(a, b + 1, n)]))
+        return self._piece(a, b)
+
+    def _piece(self, a, b):
         for k in range(12):
             try:
                 with self._open(f"bytes={a}-{b}") as u:

@@ -102,7 +102,7 @@ def main():
     with urllib.request.urlopen(r, timeout=60) as u:
         f, = json.load(u)["files"]
     outer = zipfile.ZipFile(Remote(f["download_url"])).getinfo(INNER[kind])
-    z = zipfile.ZipFile(Member(f["download_url"], outer))
+    z = zipfile.ZipFile(Member(f["download_url"], outer, streams=5))
     items = [i for i in z.infolist() if i.filename.endswith(".txt") and (kind == "trees" or i.filename.endswith("_building.txt"))]
     items = items[part::parts]
     man = out / f"manifest_{part}of{parts}.jsonl"

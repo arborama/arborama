@@ -31,10 +31,10 @@ KEEP_M = 3.0
 class Member(io.RawIOBase):
     """A stored (uncompressed) zip member as a file of its own, read ahead in 16 MB blocks."""
 
-    def __init__(self, url, info):
+    def __init__(self, url, info, streams=1):
         if info.compress_type != zipfile.ZIP_STORED:
             raise ValueError("compressed member")
-        self.r = Remote(url, block=1 << 24)
+        self.r = Remote(url, block=1 << 24, streams=streams)
         self.r.seek(info.header_offset + 26)
         n = int.from_bytes(self.r.read(2), "little") + int.from_bytes(self.r.read(2), "little")
         self.a, self.size, self.pos = info.header_offset + 30 + n, info.file_size, 0

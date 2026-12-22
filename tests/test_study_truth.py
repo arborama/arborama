@@ -43,6 +43,9 @@ def test_a_zip_is_read_by_ranges_and_a_member_in_one():
     s = Served(buf.getvalue(), 1000)
     z = zipfile.ZipFile(s)
     assert {i.filename: z.read(i) for i in z.infolist()} == want
+    big = Served(g.bytes(9_000_001), 1 << 23)
+    big.streams = 4                                                        # one range, four requests, the same bytes
+    assert big._range(5, 9_000_000) == big.data[5:] and big.asked == 4
     s = Served(buf.getvalue(), 1000)
     z = zipfile.ZipFile(s)
     big = z.getinfo("d/2.bin")
@@ -217,7 +220,7 @@ def test_compressed_scans_are_unpacked_first(monkeypatch, tmp_path):
         z.writestr("a.laz", data, zipfile.ZIP_DEFLATED)
         z.writestr("b.laz", data, zipfile.ZIP_STORED)
     b = b.getvalue()
-    monkeypatch.setattr(wg, "Remote", lambda url, block=1 << 20: Served(b, block))
+    monkeypatch.setattr(wg, "Remote", lambda url, block=1 << 20, streams=1: Served(b, block))
     for i in zipfile.ZipFile(io.BytesIO(b)).infolist():
         f, copy = wg.scan("", i, tmp_path / "parts")
         assert f.read() == data and (copy is None) == (i.filename == "b.laz")
