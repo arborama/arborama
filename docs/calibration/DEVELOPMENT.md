@@ -278,3 +278,34 @@ card at its own area lowers the shadow by 12 to 26% on the medians. The
 model is then still 1.2 to 2.7 times the reference. The
 registered text can be read either way, so the change waits for a
 decision and is not in the candidate.
+
+### Voxel foliage in HELIOS++ 2.2.2
+
+`study/helios/check_voxels.py` flew over a 2 m deep block of small leaves
+with spherical orientations, one ray a pulse. Explicit leaves let 36% of
+rays through and theory says 37%. In the 0.5 m voxel grid every second
+layer caught nothing. A ray that leaves one voxel starts again just inside
+the next one, whose entry then lies behind it and is discarded. The same
+leaf area scattered at random inside each voxel gave 38% and the steady
+thinning with depth of the explicit leaves. F2 must not be run on this
+version as a voxel grid. The replacement waits for a decision.
+
+The test used a Mac build of 2.2.2 with return energies unlike those of
+the Linux build of the development runs, so it looked at geometry only.
+Do not trace study clouds on that build.
+
+### Beam divergence
+
+HELIOS++ logs a default of 3 mrad for survey legs that name no divergence.
+The development runs did not use it. On tree 1390b the furthest returns
+lie 0.43 m and 0.39 m from the tree at 0.25 and 0.23 mrad. The outermost
+sub-ray allows 0.42 m and 0.38 m. At 3 mrad it would allow 5 m.
+`study/helios/check_footprint.py` repeats the check on any traced scene.
+
+### Presets
+
+`study/helios/presets.json` holds drafts from open tiles. Auckland 2024 was
+flown at about 2,020 m with a circular scan near 20 degrees off nadir and a
+mean pulse rate of 1.02 MHz. The LINZ-mid proxy uses 2,500 m, straight
+lines and 1.5 MHz. The sensor of the Munich flight is not named in any
+source found, so that preset has no divergence yet.
