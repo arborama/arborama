@@ -431,16 +431,19 @@ _SRC_HASH = None
 
 
 def source_hash() -> str:
-    """sha256 of Arborama's own source (every file of the arborama package but caches, by relative path and
-    content), so outputs written by other code under the same version number are not taken as current."""
+    """sha256 of Arborama's own source (every .py file of the arborama package, by relative path and content), so
+    outputs written by other code under the same version number are not taken as current. Hidden files and folders and
+    any other kind of file are left out: a .DS_Store that Finder drops in the folder is not a change of code. The
+    package ships nothing but .py files (a test holds it to that)."""
     global _SRC_HASH
     if _SRC_HASH is None:
         import hashlib
         root = Path(__file__).resolve().parent
         h = hashlib.sha256()
         for f in sorted(root.rglob("*")):
-            if f.is_file() and "__pycache__" not in f.parts and f.suffix not in (".pyc", ".pyo"):
-                h.update(f.relative_to(root).as_posix().encode() + b"\0")
+            rel = f.relative_to(root)
+            if f.suffix == ".py" and f.is_file() and not any(p.startswith(".") for p in rel.parts):
+                h.update(rel.as_posix().encode() + b"\0")
                 h.update(f.read_bytes() + b"\0")
         _SRC_HASH = h.hexdigest()
     return _SRC_HASH

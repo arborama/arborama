@@ -77,8 +77,8 @@ def group_of(form: str | None) -> str:
 
 
 def params(preset: str = "global") -> dict:
-    """Parameters per group for a Jucker et al. (2017) preset (JUCKER keys). Palms use the broadleaf DBH fit only
-    as a fallback (the palm template sets its own stem)."""
+    """Parameters per group for a Jucker et al. (2017) preset (JUCKER keys). Palms use the broadleaf DBH fit,
+    which palm stems do not follow; their evidence says so."""
     if preset == "usda_utd_urban":
         out = {}
         for g in GROUPS:

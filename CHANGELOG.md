@@ -76,6 +76,19 @@ For the calibration study in `docs/calibration/PREREGISTRATION.md`.
   now computed in double precision; a rebuilt crowns stage can assign a few edge returns differently. The crowns
   stage's key changes with the fix, so a scene built with 0.1 rebuilds its crowns (and trees) on the next build.
 - Fix: the same single-precision error in the buildings stage's roof photo-colour lookup; its key changes too.
+- Fix: several workers drawing the same missing leaf atlas at once could read or delete each other's half-written
+  file. Each now writes a private temporary file and renames it into place (5ad9b93).
+- Fix: palms are built at their estimated stem diameter (or, in `arborama uncertainty`, the member's drawn one). Before,
+  a palm with no recorded diameter always took its template's stem (84 cm for *Phoenix*, 60 cm for an unnamed palm)
+  and was labelled guessed. The allometry is a fit to branched trees and usually makes a palm stem too thin: the
+  evidence says so and gives the template's stem as `template_value`. Record `dbh_cm` in the inventory where you can.
+  A clump's stems share the diameter, and the evidence records the one each is built at.
+- Fix: the 8 cm minimum thickness of cabbage-tree branches no longer thickens a thinner stem at 1.4 m, and the
+  reported model diameter is the one at 1.4 m (before, the flared base: a 40 cm stem was reported as 47 cm).
+- Fix: `arborama uncertainty` members for palms and cabbage trees failed with a missing-key error. Their fronds and
+  strap leaves now count as leaves and their stems as wood; the crown is a template, so its envelope class is profile.
+- The run record's source hash reads the package's `.py` files only, so a stray file such as `.DS_Store` no longer
+  makes finished trees run again.
 
 ## 0.1.1 (20 December 2026)
 

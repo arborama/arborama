@@ -124,6 +124,7 @@ PALM_GENERA = {
                  "stem_colour": (0.50, 0.45, 0.38), "r0": 0.3},
 }
 CABBAGE_GENERA = {"Cordyline", "Dracaena", "Yucca"}
+CABBAGE_BRANCH_MIN_RADIUS_M = 0.04
 # inventory fields a tree record may carry (any subset); names are Arborama's own, see docs/inventory.md
 INVENTORY_FIELDS = ("height_m", "dbh_cm", "crown_height_m", "crown_diameter_m", "trunk_height_m", "trunk_lean_deg",
                     "crown_lean_deg", "stems", "transparency_pct")
@@ -1362,7 +1363,7 @@ def build_tree(spec: Spec, out_dir: str, bark=None, log=print, render_debug: boo
     os.makedirs(out_dir, exist_ok=True)
     rng = np.random.default_rng(spec.seed)
     if spec.form == "palm" or (spec.genus in PALM_GENERA) or (spec.genus in CABBAGE_GENERA):
-        return build_palm_like(spec, out_dir, log=log)
+        return build_palm_like(spec, out_dir, log=log, parts=parts)
     arch_name, arch = arch_for(spec)
     r_cap = float(max(1.3 * spec.crown_radius, 1.0))
     if len(spec.pts) >= 25:
@@ -1626,7 +1627,22 @@ def frond_colour(spec: Spec):
     return np.array([0.45, 0.55, 0.24]), {"status": "guessed", "basis": "default sunlit palm green"}
 
 
-def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
+def _mesh_cards(mesh) -> foliage.Cards:
+    """A leaf mesh as cards, one a triangle (its centre, its normal, an edge whose square is its area), so the
+    measures of arborama.quantities read fronds and strap leaves as they read a broadleaf crown's cards."""
+    T = np.asarray(mesh.positions, float)[np.asarray(mesh.faces, int)]
+    c = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    a2 = np.linalg.norm(c, axis=1)
+    k = a2 > 1e-12
+    n = int(k.sum())
+    return foliage.Cards(T[k].mean(axis=1), c[k] / a2[k][:, None], np.zeros(n), np.sqrt(0.5 * a2[k]),
+                         np.zeros(n, int), np.zeros(n, int), np.zeros(n, bool), np.ones(n))
+
+
+def build_palm_like(spec: Spec, out_dir: str, log=print, parts: dict | None = None) -> dict:
+    """Palms and cabbage trees: a template fitted to the height and spread. The stem is built at the spec's stem
+    diameter (measured, or estimated from the allometry, or an uncertainty member's draw), as other trees are."""
+    from ..quantities import stem_at
     from .gltf import write_glb
     t0 = time.time()
     os.makedirs(out_dir, exist_ok=True)
@@ -1665,8 +1681,8 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
             heads.append(last)
         P = np.asarray(nodes)
         par = np.asarray(parents)
-        r, rinfo = pipe_radii(P, par, spec.dbh, spec.stems > 1)
-        r = np.maximum(r, 0.04)
+        # branches at least 8 cm thick, unless that would thicken the stem where its diameter is set (1.4 m)
+        r, rinfo = pipe_radii(P, par, spec.dbh, spec.stems > 1, r_min=CABBAGE_BRANCH_MIN_RADIUS_M)
         curves, ages = [], []
         for h in heads:
             C = P[h]
@@ -1691,8 +1707,9 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
         finfo = {"heads": len(heads), "leaves": len(curves)}
         top_z = float(max(fm.positions[:, 2].max(), wm.positions[:, 2].max()))
         reach = float(np.percentile(np.hypot(fm.positions[:, 0], fm.positions[:, 1]), 95))
-        stem_r = float(r[1])
+        dbh_model = stem_at(P, par, r, 1.4, spec.stems > 1)[1]
         dbh_part = dict(B["dbh"])
+        wood = (P, par, r)
     else:
         if spec.genus in PALM_GENERA:
             pg = PALM_GENERA[spec.genus]
@@ -1705,14 +1722,18 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
         # ~0.6 L below it.
         Lp = pg["prior"]
         crown_h = 1.4 * Lp
-        r0 = spec.dbh / 2 if spec.basis.get("dbh", {}).get("status") == "measured" else pg["r0"]
-        dbh_part = (dict(B["dbh"]) if spec.basis.get("dbh", {}).get("status") == "measured" else
-                    _p("guessed", f"palm template stem radius for {spec.genus or 'a palm of this size'} "
-                                  f"({pg['r0']:.2f} m; palm stems do not follow the broadleaf allometry)",
-                       value=round(2 * pg["r0"], 3)))
+        r0 = spec.dbh / 2
+        dbh_part = dict(B["dbh"])
+        if dbh_part.get("status") != "measured":
+            dbh_part["basis"] = (f"{dbh_part['basis']}; a fit to trees with branched crowns, which palm stems do not "
+                                 "follow (no palm fit is used)")
+            dbh_part["template_value"] = round(2 * pg["r0"], 3)     # a usual stem for this palm; not used
         k = int(min(max(spec.stems, 1), 4))
         if k > 1:
             r0 = r0 / math.sqrt(k) * 1.15
+            dbh_part["built_value"] = round(2 * r0, 3)
+            dbh_part["built_limit"] = (f"a clump of {k} stems shares the diameter: each stem is built at "
+                                       f"1.15 / sqrt({k}) of it")
         if pg["bark"] == "ringed":
             bark_alb, hgt = _ringed_bark(pg["stem_colour"], seed=1)
         else:
@@ -1790,7 +1811,10 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
                  "basis": f"procedural {pg['bark']} palm stem in a general colour (not measured)"}
         top_z = float(max(fm.positions[:, 2].max(), wm.positions[:, 2].max()))
         reach = float(np.percentile(np.hypot(fm.positions[:, 0], fm.positions[:, 1]), 95))
-        stem_r = r0
+        dbh_model = 2 * r0
+        # the stems alone: fronds are leaves, not wood, in the measures over the model
+        si = np.asarray(stem_idx)
+        wood = (P[si], np.where(par[si] < 0, -1, np.searchsorted(si, np.maximum(par[si], 0))), r[si])
     glb = os.path.join(out_dir, "lod0.glb")
     B["dbh"] = dbh_part
     ev_sum = {"geometry": "guessed", "position": B["position"]["status"], "height": B["height"]["status"],
@@ -1821,21 +1845,21 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
     checks["passed"] = sum(1 for v in checks.values() if isinstance(v, dict) and v.get("pass"))
     checks["of"] = sum(1 for v in checks.values() if isinstance(v, dict) and "pass" in v)
     checks["failed"] = [k for k, v in checks.items() if isinstance(v, dict) and "pass" in v and not v["pass"]]
-    parts = dict(B)
-    parts["architecture"] = _p("guessed", "cabbage-tree form: a branched stem with tufts of strap leaves"
+    ev_parts = dict(B)
+    ev_parts["architecture"] = _p("guessed", "cabbage-tree form: a branched stem with tufts of strap leaves"
                                if cabbage else f"palm template (arborama.trees.palm) fitted to the height, crown height and "
                                                f"spread; {spec.genus or 'generic'} frond count and length")
-    parts["bark"] = _p(binfo["evidence"], binfo["basis"])
-    parts["leaf_colour"] = _p(cbasis["status"], cbasis["basis"])
-    parts["leaf_texture"] = _p("guessed", "procedural strap leaves" if cabbage else "procedural frond texture")
-    evidence = {"schema": SCHEMA_EVIDENCE, "key": spec.key, "class": spec.cls, "summary": ev_sum, "parts": parts,
+    ev_parts["bark"] = _p(binfo["evidence"], binfo["basis"])
+    ev_parts["leaf_colour"] = _p(cbasis["status"], cbasis["basis"])
+    ev_parts["leaf_texture"] = _p("guessed", "procedural strap leaves" if cabbage else "procedural frond texture")
+    evidence = {"schema": SCHEMA_EVIDENCE, "key": spec.key, "class": spec.cls, "summary": ev_sum, "parts": ev_parts,
                 "checks": {k: v for k, v in checks.items()}, "check_reference": CHECK_REFERENCE}
     stats = {"tree_id": spec.key, "key": spec.key, "kind": "palm", "class": spec.cls, "species": spec.species,
              "genus": spec.genus, "form": spec.form, "architecture": arch_name, "procedural": True,
              "height_inventory_m": H if spec.inventory.get("height_m") else None,
              "height_model_m": round(top_z, 2),
              "dbh_inventory_cm": round(spec.dbh * 100, 1) if B["dbh"]["status"] == "measured" else None,
-             "dbh_model_cm": round(2 * stem_r * 100, 1), "dbh_source": {"status": B["dbh"]["status"],
+             "dbh_model_cm": round(dbh_model * 100, 1), "dbh_source": {"status": B["dbh"]["status"],
                                                                          "basis": B["dbh"]["basis"]},
              "stems_inventory": spec.stems if spec.basis["stems"]["status"] == "measured" else None,
              "fronds": finfo, "radii": rinfo, "wood_mesh": minfo, "bark_texture": binfo,
@@ -1851,6 +1875,15 @@ def build_palm_like(spec: Spec, out_dir: str, log=print) -> dict:
     _write_json(os.path.join(out_dir, "evidence.json"), evidence)
     write_skeleton(os.path.join(out_dir, "skeleton.json"), P, par, r)
     log(f"[{spec.key}] {arch_name}: checks {checks['passed']}/{checks['of']} failed {checks['failed']}")
+    if parts is not None:           # the model itself, for measures over it (arborama.uncertainty)
+        wp, wpar, wr = wood
+        # the crown is a template, not grown into the envelope, so every band-sector is of class 'profile'
+        env = Envelope(spec.pts, H, spec.crown_base, float(max(1.3 * R, 1.0)), spec.form, R)
+        env.cls[:] = 0
+        parts.update({"skeleton": skel_mod.Skeleton(wp, wpar, np.zeros(len(wp)), np.ones(len(wp), int),
+                                                    np.zeros(0, int), 0.3),
+                      "radii": wr, "cards": _mesh_cards(fm), "env": env,
+                      "opaque": float((fatlas[..., 3] > 0.45 * 255).mean())})     # the GLB's alpha cutoff
     return stats
 
 
