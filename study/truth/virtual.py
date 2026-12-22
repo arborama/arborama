@@ -44,15 +44,25 @@ def treeml_qsm(text: str):
             "place": c("posInBranch").astype(int)}
 
 
+DETACHED = 99            # the order given here to pieces with no parent, which TreeQSM calls order 0 like the stem
+
+
 def check(q):
-    """The model's first cylinder must be the stem's first: every truth is measured from its foot."""
+    """The model ready for the truth operators, and what was changed. Its first cylinder must be the stem's foot: every
+    truth is measured from it. The stem is the first branch. TreeML's models also give order 0 to pieces that join
+    nothing; those stay in the model (volume, crown) but are not stem. Cylinders of no length have no surface or
+    volume and are left out (11 of the drawn Wytham models hold a few)."""
     n = len(q["radius"])
     if not all(np.isfinite(q[k]).all() and len(q[k]) == n for k in ("start", "axis", "length", "radius")):
         raise ValueError("gaps in the model")
-    if q["BranchOrder"][0] or q["place"][0] != 1 or (q["length"] <= 0).any() or (q["radius"] <= 0).any():
+    if q["BranchOrder"][0] or q["place"][0] != 1 or (q["length"] < 0).any() or (q["radius"] <= 0).any() or not q["length"][0]:
         raise ValueError("the first cylinder is not the stem's foot, or a cylinder has no size")
-    if len(set(q["branch"][q["BranchOrder"] == 0])) != 1:
-        raise ValueError("more than one branch of order 0")
+    k = q["length"] > 0
+    q = {a: v[k] for a, v in q.items()}
+    loose = (q["BranchOrder"] == 0) & (q["branch"] != q["branch"][0])
+    pieces = len(set(q["branch"][loose]))
+    q["BranchOrder"] = np.where(loose, DETACHED, q["BranchOrder"])
+    return q, {"cylinders_without_length": int(n - k.sum()), "detached_pieces": pieces, "detached_cylinders": int(loose.sum())}
 
 
 def one(job):
@@ -64,8 +74,12 @@ def one(job):
         else:
             with zipfile.ZipFile(src[0]) as z:
                 q = treeml_qsm(z.read(src[1]).decode())
-        check(q)
+        q, changed = check(q)
         v = table.virtual_truth(q, None, source=source, name=t["id"])
+        other = v["crown_base_m"]
+        if changed["detached_pieces"]:              # the other reading: every order-0 cylinder is stem
+            other = table.virtual_truth({**q, "BranchOrder": np.where(q["BranchOrder"] == DETACHED, 0, q["BranchOrder"])}, None,
+                                        source=source, name=t["id"])["crown_base_m"]
     except (ValueError, KeyError) as e:
         return {"id": t["id"], "source": source, "group": t["group"], "problem": str(e)}, None
     c = v["cells"]
@@ -74,7 +88,8 @@ def one(job):
            "crown_radius_wood_m": v["crown_radius_m"], "crown_radius_p95_wood_m": v["crown_radius_p95_m"],
            "dbh_cm": v["dbh_cm"], "wood_volume_5cm_m3": v["wood_volume_5cm_m3"],
            "stem_x_from_foot_m": float(v["trunk_xy_m"][0]), "stem_y_from_foot_m": float(v["trunk_xy_m"][1]),
-           "lai": t["lai"], "bands": len(c["n"]), "counted_cells_wood": int(c["counted"].sum())}
+           "lai": t["lai"], "bands": len(c["n"]), "counted_cells_wood": int(c["counted"].sum()),
+           **changed, "crown_base_wood_all_order0_m": other}
     return row, {"n": c["n"].tolist(), "r": np.round(c["r"], 5).tolist()}
 
 

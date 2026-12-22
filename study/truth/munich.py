@@ -78,6 +78,8 @@ def one(job):
         z = np.load(cloud)
         o = np.array([*np.floor(s), 0.0])
         P = z["xyz"].astype(float) + (z["origin"] - o)
+        foot = P[P[:, 2] < np.percentile(P[:, 2], 1) + 0.5]                   # the cloud must stand on the authors' stem
+        row["cloud_foot_from_stem_m"] = float(np.hypot(*(np.median(foot[:, :2], axis=0) - (s - o[:2]))))
         n, ground = g2(P[:, :2] + o[:2], als, s, r["base_z"])
         c = op.truth_cells(P, s - o[:2], r["base_z"])
         row.update(cloud_points=int(z["raw_points"]), cloud_points_thinned=len(P), cloud_top_above_base=float(
@@ -88,7 +90,8 @@ def one(job):
         try:
             with zipfile.ZipFile(qsm[0]) as zf:
                 q = treeml_qsm(zf.read(qsm[1]).decode())
-            check(q)
+            q, changed = check(q)
+            row.update(changed)
             a = q["axis"] / np.linalg.norm(q["axis"], axis=1)[:, None]
             p0 = q["start"] - q["start"][0]
             p1 = p0 + a * q["length"][:, None]

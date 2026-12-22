@@ -72,7 +72,8 @@ class Thin:
 
 
 def numbers(f, sha, size=1 << 24):
-    """x y z from a text stream, a block at a time. A file's rows are x y z intensity, in some projects with a fifth column."""
+    """x y z from a text stream, a block at a time. A file's rows are x y z intensity, in some projects with one or more
+    columns after them. munich.py checks each cloud's foot against the authors' stem."""
     rest, width = b"", None
     while True:
         b = f.read(size)
@@ -85,7 +86,7 @@ def numbers(f, sha, size=1 << 24):
         if text.strip():
             width = width or len(text.split(b"\n", 1)[0].split())
             a, rows = np.fromstring(text, sep=" "), text.count(b"\n") + (not text.endswith(b"\n"))
-            if width not in (4, 5) or len(a) != width * rows:
+            if not 4 <= width <= 9 or len(a) != width * rows:
                 raise ValueError(f"{len(a)} numbers in {rows} rows of {width}")
             yield a.reshape(-1, width)[:, :3]
         if not b:

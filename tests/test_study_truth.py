@@ -63,7 +63,8 @@ def test_a_treeml_model_gives_its_truths(tmp_path):
     post = [(1, 0, i + 1, 5, 5, -6 + i, 0, 0, 1, 1, 0.2) for i in range(8)]
     text = _csv([*post, (2, 1, 1, 5, 5, 0, 1, 0, 0, 2, 0.03)])
     q = virtual.treeml_qsm(text)
-    virtual.check(q)
+    q, changed = virtual.check(q)
+    assert set(changed.values()) == {0}
     p = tmp_path / "q.zip"
     with zipfile.ZipFile(p, "w") as z:
         z.writestr("a.csv", text)
@@ -72,7 +73,12 @@ def test_a_treeml_model_gives_its_truths(tmp_path):
     assert row["height_wood_m"] == pytest.approx(8) and row["dbh_cm"] == pytest.approx(40)
     assert row["wood_volume_5cm_m3"] == pytest.approx(math.pi * (0.04 * 8 + 0.0009 * 2))
     assert row["crown_base_wood_m"] == pytest.approx(6, abs=0.03) and row["counted_cells_wood"] == (np.array(cells["n"]) >= 10).sum()
-    for bad in ([*post[1:]], [*post, (3, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0.1)], [(1, 1, 1, *post[0][3:]), *post[1:]]):
+    # a loose piece called order 0 is not stem, and a cylinder of no length is left out; the volume counts the piece
+    more = virtual.one(({"id": "a", "group": "", "third": "", "height_m": 8, "lai": 2.0}, "TreeML", "treeml", _zip(tmp_path, _csv(
+        [*post, (3, 0, 1, 5, 5, 1, 0, 0, 1, 1, 0.1), (2, 1, 1, 5, 5, 0, 1, 0, 0, 0, 0.03)]))))[0]
+    assert (more["detached_pieces"], more["cylinders_without_length"], more["cylinders"]) == (1, 1, 9)
+    assert more["wood_volume_5cm_m3"] == pytest.approx(math.pi * (0.04 * 8 + 0.01)) and "problem" not in more
+    for bad in ([*post[1:]], [(1, 1, 1, *post[0][3:]), *post[1:]]):
         assert "problem" in virtual.one(({"id": "a", "group": "", "third": "", "height_m": 8, "lai": 2.0}, "TreeML",
                                          "treeml", _zip(tmp_path, _csv(bad))))[0]
 
@@ -156,6 +162,8 @@ def test_treeml_clouds_are_turned_thinned_and_read_in_blocks():
     assert len(np.concatenate(list(tc.numbers(io.BytesIO(text.rstrip(b"\n")), hashlib.sha256(), 500)))) == 5000
     five = b"".join(b"%d.5 2 3 9 2.0\n" % i for i in range(5000))                    # some projects carry a fifth column
     assert np.array_equal(np.concatenate(list(tc.numbers(io.BytesIO(five), hashlib.sha256(), 700)))[:, 0], np.arange(5000) + 0.5)
+    six = b"".join(b"%d.5 2 3 9 2.0 7\n" % i for i in range(300))
+    assert np.concatenate(list(tc.numbers(io.BytesIO(six), hashlib.sha256()))).shape == (300, 3)
     for bad in (five + b"1 2 3 4\n", b"1 2 3 4\n1 2 x 4\n", b"1 2 3\n"):
         with pytest.raises(ValueError):
             list(tc.numbers(io.BytesIO(bad), hashlib.sha256()))
