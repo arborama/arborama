@@ -7,8 +7,9 @@
   Wellington scene of 8,142 trees, 9% of the vegetation returns changed crown and 19% of the tree heights changed by
   more than 0.5 m. In an Amsterdam scene (northings near 485,000 m) the figures were 0.2% and 0.1%.
   **Rebuild scenes made with 0.1.0 or 0.1.1:** run `arborama build <scene>`. The crowns and every tree are built again.
-- Fix: a tree's model is built again when the scene's crowns are newer than it. Before, a model that existed was kept
-  even after its crown had changed.
+  Then run `arborama export`, `arborama uncertainty` and `arborama serve --build-only` again if you use their output.
+- Fix: a tree's model and its error bars are made again when the scene's crowns are newer than them. Before, they were
+  kept even after the crown had changed.
 - Fix: the same error in the lookup of roof colours in the orthophoto.
 - Fix: several builds drawing the same missing leaf texture at once could read or delete each other's half-written
   file.

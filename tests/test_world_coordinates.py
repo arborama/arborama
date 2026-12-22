@@ -41,3 +41,19 @@ def test_a_tree_older_than_the_crowns_is_built_again(synthetic_scene):
     build.stage_trees(synthetic_scene, log=lambda *a: None)
     after = [p.stat().st_mtime_ns for p in stats]
     assert after[0] > before[0] and after[1:] == before[1:] and len(keys) > 1
+
+
+def test_error_bars_older_than_the_crowns_are_made_again(synthetic_scene):
+    from arborama import uncertainty
+    lines = []
+
+    def run():
+        uncertainty.ensemble(synthetic_scene, members=2, workers=1, limit=1, log=lines.append)
+        return next(x for x in reversed(lines) if "members" in x)
+
+    run()
+    assert " 0 trees" in run()
+    crowns = synthetic_scene.path("work", "crowns.json").stat().st_mtime_ns
+    for f in synthetic_scene.path("out", "uncertainty", "x").parent.glob("t*.json"):
+        os.utime(f, ns=(crowns - 1, crowns - 1))
+    assert " 1 trees" in run()

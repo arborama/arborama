@@ -162,8 +162,13 @@ def ensemble(scene, members: int = 8, limit: int | None = None, keys_file: str |
         c["atlas"] = library.atlas_for(lib, None, c["form"], c["key"])
         groups.setdefault(c["atlas"]["path"], []).append(c.get("photo_colour"))
     ref = {k: (np.median([v for v in vs if v], axis=0).tolist() if any(vs) else None) for k, vs in groups.items()}
+    crowns_at = (w / "crowns.json").stat().st_mtime_ns
+
+    def current(f):                    # a result older than the crowns belongs to the crown as it was
+        return f.exists() and f.stat().st_mtime_ns >= crowns_at
+
     todo = [(c, allom, sources, ref[c["atlas"]["path"]], members, str(out)) for c in crowns
-            if not (out / f"{c['key']}.json").exists()]
+            if not current(out / f"{c['key']}.json")]
     log(f"[uncertainty] {len(todo)} trees x {members} members")
     t0 = time.time()
     res = {}

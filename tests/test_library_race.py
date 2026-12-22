@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Tim Welch
 """A cold atlas cache may be shared by concurrent scene builds."""
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
 
 import numpy as np
@@ -30,6 +31,9 @@ def test_concurrent_atlas_publication(tmp_path, monkeypatch):
     assert len(list(tmp_path.iterdir())) == 1
     with Image.open(paths[0]) as im:
         np.testing.assert_array_equal(im, rgba)
+    plain = tmp_path / "plain"
+    plain.write_bytes(b"")
+    assert Path(paths[0]).stat().st_mode == plain.stat().st_mode      # as readable as any other file of this user
 
 
 def test_failed_save_cleans_private_file(tmp_path, monkeypatch):
