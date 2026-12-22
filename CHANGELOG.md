@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.2 (23 December 2026)
 
 - Fix: LiDAR returns were assigned to crowns in single precision. In a national grid whose northings run to millions
   of metres (New Zealand, UTM zones), that moved returns by up to 0.25 m, and many went to the wrong cell or crown. In a
