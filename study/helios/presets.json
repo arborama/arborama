@@ -3,15 +3,16 @@
  "note": "Drafts for amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. A null is a value nobody has found yet, and a preset holding one cannot be used.",
  "presets": {
   "LINZ-mid": {
-   "height_m": 2500,
-   "speed_m_s": 166,
-   "pulse_hz": 1500000,
-   "scan_hz": 300,
+   "height_m": 2020,
+   "speed_m_s": 100,
+   "pulse_hz": 1020000,
+   "scan_hz": 149,
    "scan_angle_deg": 20,
-   "strip_spacing_m": 570,
+   "strip_spacing_m": 300,
+   "usable_half_m": 600,
    "target_returns_per_m2": 15,
    "scanner": {
-    "optics": "rotating",
+    "optics": "conic",
     "beam_divergence_rad": 0.00023,
     "pulse_length_ns": 4,
     "max_returns": 7
@@ -22,15 +23,7 @@
     "range_sd_m": 0.0249,
     "strip_sd_m": 0.08
    },
-   "basis": "The development proxy of 21 December 2026, on which the spread gate was run. Auckland Part 1 (Leica TerrainMapper-2) in fact flew at about 2,020 m and 70 m/s with a mean pulse rate of 1.02 MHz and a CIRCULAR scan, every pulse near 20 degrees off nadir. Pulse length is assumed (3 to 5 ns reported for the older TerrainMapper). Accuracy: vertical 0.069 m and horizontal 0.38 m at 95% (survey report); between strips 0.08 m (NZ base specification, a fallback).",
-   "proposed": {
-    "height_m": 2020,
-    "pulse_hz": 1020000,
-    "scan_hz": 149,
-    "scan_angle_deg": 20,
-    "scanner_optics": "conic",
-    "speed_m_s": null
-   }
+   "basis": "Auckland Part 1 2024, Leica TerrainMapper-2: about 2,020 m, a circular scan of 149 turns a second near 20 degrees off nadir, 1.02 MHz on average (the sensor lowers its rate towards the swath's edge, HELIOS++ cannot). The three strips keep the plane inside the inner 600 m of the 735 m half swath, where a constant rate gives a density within 10% of the mean. Speed set for 15 returns a square metre over three strips (the aircraft flew at 70 to 74 m/s, with one to three strips over a place). Beam 0.23 mrad at 1/e2 (Leica). Pulse length assumed: contractors give 3 to 5 ns for the older model. Accuracy: vertical 0.069 m and horizontal 0.38 m at 95% (survey report). Between strips 0.08 m (NZ base specification, a fallback)."
   },
   "LINZ-mid-6": {
    "thin_of": "LINZ-mid",

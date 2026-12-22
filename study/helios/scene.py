@@ -10,13 +10,14 @@
 HELIOS++ is an external program under its own licence (GPL/LGPL). These scripts write its input files and run it; no
 part of it is included here. Presets are in presets.json; the scanner file is written from the preset.
 
-FOLIAGE is F1 (explicit two-sided leaf triangles), F2 (the same leaves as a 0.5 m voxel grid) or W (wood alone).
-**F2 must not be used with HELIOS++ 2.2.2**: a ray that crosses one voxel skips the next, so every second layer of a crown
-catches nothing (check_voxels.py). F2S is the replacement proposed for amendment A0: each voxel's leaf area as small
-leaves of random place and orientation inside it, which is what a voxel of foliage stands for. The
+FOLIAGE is F1 (explicit two-sided leaf triangles), F2 (the same leaves as 0.5 m voxels of foliage) or W (wood alone).
+F2 writes each voxel's leaf area as small leaves of random place and orientation inside it, which is what a voxel of
+foliage stands for (amendment of 23 December 2026, docs/calibration/A0_DECISIONS.md). HELIOS++ 2.2.2's own voxel grid
+cannot be used: a ray that crosses one voxel skips the next, so every second layer of a crown catches nothing
+(check_voxels.py, the only use of the grid, "F2-grid", here). The
 tree's base stands at (0, 0, 0) on a flat 60 m x 60 m ground plane, wood as closed 16-sided cylinders. Three parallel
 strips run east; the tree's place across the swath is drawn uniformly over the part of it that keeps the whole plane in
-view from every strip. Every draw is seeded by the tree's name and the preset, so one simulation can be repeated alone."""
+view from every strip. A circular scan (optics "conic") also looks ahead and behind, so its strips are flown longer. Every draw is seeded by the tree's name and the preset, so one simulation can be repeated alone."""
 from __future__ import annotations
 
 import argparse
@@ -125,10 +126,24 @@ def write_vox(path: Path, origin, shape, cell, lad, size: float = 0.5) -> None:
 
 # ------------------------------------------------------------------ HELIOS++ input
 
+def swath_half(preset: dict) -> float:
+    return preset["height_m"] * math.tan(math.radians(preset["scan_angle_deg"]))
+
+
+def first_return_density(preset: dict, y) -> float:
+    """First returns a m2 on flat ground at distance y from the strip's line, one strip: even across the swath for
+    straight scan lines, and rising towards the edge for a circular scan at a constant pulse rate."""
+    r, rate = swath_half(preset), preset["pulse_hz"] / preset["speed_m_s"]
+    if preset["scanner"]["optics"] == "conic":
+        return rate / (math.pi * np.sqrt(r * r - np.asarray(y, float) ** 2))
+    return rate / (2 * r) * np.ones_like(np.asarray(y, float))
+
+
 def strips(preset: dict, name: str, label: str):
     """The three strips' y. With the tree at y = 0, each strip sees the whole plane when |y| + 30 m lies within the
-    swath's half width; the middle strip's y is drawn uniformly over the places where all three do."""
-    half = preset["height_m"] * math.tan(math.radians(preset["scan_angle_deg"]))
+    swath's half width (or usable_half_m, for a circular scan, whose edges are far denser than its middle); the middle
+    strip's y is drawn uniformly over the places where all three do."""
+    half = preset.get("usable_half_m") or swath_half(preset)
     d = preset["strip_spacing_m"]
     room = half - HALF - d
     if room <= 0:
@@ -150,8 +165,9 @@ def scanner_xml(preset: dict) -> str:
 
 def survey_xml(preset: dict, ys) -> str:
     leg = ""
+    end = 45 + (math.ceil(swath_half(preset)) if preset["scanner"]["optics"] == "conic" else 0)
     for y in ys:
-        for x, on in ((-45, "true"), (45, "false")):
+        for x, on in ((-end, "true"), (end, "false")):
             leg += (f'<leg><platformSettings x="{x}" y="{y}" z="{preset["height_m"] - 0.7:g}" onGround="false" '
                     f'movePerSec_m="{preset["speed_m_s"]}"/><scannerSettings active="{on}" pulseFreq_hz="{preset["pulse_hz"]}" '
                     f'scanAngle_deg="{preset["scan_angle_deg"]}" scanFreq_hz="{preset["scan_hz"]}" '
@@ -165,9 +181,9 @@ def scene_xml(foliage: str) -> str:
     def obj(i, f):
         return f'<part id="{i}"><filter type="objloader"><param type="string" key="filepath" value="data/{f}.obj"/></filter></part>\n'
     p = obj(GROUND, "ground") + obj(WOOD, "wood")
-    if foliage in ("F1", "F2S"):
+    if foliage in ("F1", "F2"):
         p += obj(LEAF, "leaves")
-    elif foliage == "F2":
+    elif foliage == "F2-grid":
         # no intersectionMode: 2.2.2 drops empty voxels only when the default, transmittive, is left unnamed
         p += (f'<part id="{LEAF}"><filter type="detailedvoxels"><param type="string" key="filepath" '
               'value="data/leaves.vox"/></filter></part>\n')
@@ -180,7 +196,7 @@ def digest(p: Path) -> str:
 
 def write(preset_name: str, foliage: str, out: Path, qsm: dict, leaves, name: str, preset: dict | None = None) -> dict:
     """Write one simulation's folder. qsm: start, axis, length, radius; leaves: (vertices, faces from 0) in its frame."""
-    if foliage not in ("F1", "F2", "F2S", "W"):
+    if foliage not in ("F1", "F2", "F2-grid", "W"):
         raise ValueError(foliage)
     preset = preset or load_preset(preset_name)
     d = out / "data"
@@ -199,7 +215,7 @@ def write(preset_name: str, foliage: str, out: Path, qsm: dict, leaves, name: st
         area = float(0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1).sum())
         if foliage == "F1":
             write_obj(d / "leaves.obj", v, f, two_sided=True)
-        elif foliage == "F2S":
+        elif foliage == "F2":
             write_obj(d / "leaves.obj", *scattered_leaves(v, f, generator("scatter", name, "")), two_sided=True)
         else:
             write_vox(d / "leaves.vox", *leaf_area_grid(v, f))
@@ -314,7 +330,7 @@ def main(argv=None) -> None:
     sub = ap.add_subparsers(dest="do", required=True)
     w = sub.add_parser("write")
     w.add_argument("preset")
-    w.add_argument("foliage", choices=("F1", "F2S", "F2", "W"))
+    w.add_argument("foliage", choices=("F1", "F2", "W"))
     w.add_argument("out", type=Path)
     w.add_argument("--qsm", type=Path, required=True)
     w.add_argument("--leaves", type=Path)

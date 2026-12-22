@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Tim Welch
-"""Does the F2 voxel grid stop rays as the leaves it was made from do? (section 7.1, F1 against F2)
+"""Does HELIOS++'s voxel grid stop rays as the leaves it was made from do? (section 7.1, F1 against F2)
 
     HELIOS=/path/to/helios++ python study/helios/check_voxels.py OUT
 
 A 10 m x 10 m x 2 m block of small leaves with spherical orientations and a leaf area density of 1 m2/m3 is flown over
 four times with one ray a pulse: as explicit leaves, as the grid scene.py writes (0.5 x density), as a grid holding the
-plain density, and as that leaf area scattered inside each voxel (F2S). Theory: the share of rays that pass is
+plain density, and as that leaf area scattered inside each voxel (F2). Theory: the share of rays that pass is
 exp(-0.5 x 1 x path), and the hits thin out steadily with depth. Writes OUT/voxel_check.json.
 
 HELIOS++ 2.2.2 fails (22 December 2026): the layers 0.5 to 1.0 m and 1.5 to 2.0 m deep catch nothing. Leaving a voxel,
@@ -55,7 +55,7 @@ def fly(out: Path, kind: str, v, f) -> dict:
     else:
         lo, shape, cell, lad = sim.leaf_area_grid(v, f)
         sim.write_vox(d / "leaves.vox", lo, shape, cell, lad / (sim.G_SPHERICAL if kind == "plain density" else 1))
-    xml = sim.scene_xml("F1" if mesh else "F2")
+    xml = sim.scene_xml("F1" if mesh else "F2-grid")
     (d / "scene.xml").write_text("\n".join(x for x in xml.splitlines() if "wood.obj" not in x))
     (d / "scanner.xml").write_text(sim.scanner_xml(PRESET))
     (d / "survey.xml").write_text(sim.survey_xml(PRESET, [0.0]).replace('beamSampleQuality="3"', 'beamSampleQuality="1"'))

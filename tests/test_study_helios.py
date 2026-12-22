@@ -69,14 +69,15 @@ def test_the_voxel_file_holds_the_extinction_of_the_leaves(tmp_path):
     assert [float(r[3]) for r in rows] == [1.0, 0.2]
 
 
-@pytest.mark.parametrize("foliage", ["F1", "F2", "W"])
+@pytest.mark.parametrize("foliage", ["F1", "F2", "F2-grid", "W"])
 def test_a_written_scene(tmp_path, foliage):
     v, f = _leaves()
     m = sim.write("LINZ-mid", foliage, tmp_path / "s", QSM, (v, f), "t1", PRESET)
     d = tmp_path / "s" / "data"
     parts = [(p.get("id"), p.find("filter").get("type"), p.find("filter/param").get("value")) for p in
              ET.parse(d / "scene.xml").iter("part")]
-    leaf = {"F1": [("3", "objloader", "data/leaves.obj")], "F2": [("3", "detailedvoxels", "data/leaves.vox")], "W": []}
+    leaf = {"F1": [("3", "objloader", "data/leaves.obj")], "F2": [("3", "objloader", "data/leaves.obj")],
+            "F2-grid": [("3", "detailedvoxels", "data/leaves.vox")], "W": []}
     assert parts == [("1", "objloader", "data/ground.obj"), ("2", "objloader", "data/wood.obj")] + leaf[foliage]
     assert all((tmp_path / "s" / p[2]).is_file() for p in parts) and set(m["sha256"]) == {p.name for p in d.iterdir()}
     s = ET.parse(d / "scanner.xml").find("scanner")
@@ -114,7 +115,7 @@ def test_foliage_changes_only_the_leaves(tmp_path):
     v, f = _leaves()
     a, b = (sim.write("LINZ-mid", k, tmp_path / k, QSM, (v, f), "t1", PRESET) for k in ("F1", "F2"))
     same = {k for k in a["sha256"] if a["sha256"][k] == b["sha256"].get(k)}
-    assert same == {"wood.obj", "ground.obj", "scanner.xml", "survey.xml"} and a["helios_seed"] == b["helios_seed"]
+    assert same == {"wood.obj", "ground.obj", "scanner.xml", "survey.xml", "scene.xml"} and a["helios_seed"] == b["helios_seed"]
 
 
 def _strip(y, n=4000):
@@ -187,7 +188,21 @@ def test_presets_are_complete_or_marked_as_drafts():
                 sim.load_preset(n)
         else:
             q = sim.load_preset(n)
-            half = q["height_m"] * math.tan(math.radians(q["scan_angle_deg"]))
-            assert max(abs(sim.strips(q, "t", n))) + 30 <= half
+            ys = [sim.strips(q, f"t{i}", n) for i in range(400)]
+            assert np.abs(ys).max() + 30 <= q.get("usable_half_m", sim.swath_half(q))
             # three strips of first returns over the flat plane give the target density
-            assert 3 * q["pulse_hz"] / (q["speed_m_s"] * 2 * half) == pytest.approx(q["target_returns_per_m2"], rel=0.06)
+            dens = np.array([sim.first_return_density(q, y).sum() for y in ys])
+            assert dens.mean() == pytest.approx(q["target_returns_per_m2"], rel=0.06)
+            assert dens.max() / dens.min() < 1.25
+
+
+def test_a_circular_scan_flies_past_the_plane_and_is_denser_at_its_edge():
+    p = {**PRESET, "scanner": {**PRESET["scanner"], "optics": "conic"}}
+    r = sim.swath_half(p)
+    legs = list(ET.fromstring(sim.survey_xml(p, [0.0]).split("\n", 1)[1]).iter("leg"))
+    assert [float(x.find("platformSettings").get("x")) for x in legs] == [-45 - math.ceil(r), 45 + math.ceil(r)]
+    assert sim.first_return_density(p, 0.99 * r) > 5 * sim.first_return_density(p, 0.0)
+    # every pulse lands somewhere: the density summed across the swath is the pulses a metre flown
+    a = np.linspace(-math.pi / 2, math.pi / 2, 100001)[1:-1]
+    assert np.trapezoid(sim.first_return_density(p, r * np.sin(a)) * r * np.cos(a), a) == pytest.approx(
+        p["pulse_hz"] / p["speed_m_s"], rel=1e-3)
