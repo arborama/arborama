@@ -211,7 +211,7 @@ def stage_buildings(scene, force=False, log=print, min_area_m2: float = 12.0, ce
     from .trees import gltf
     w = scene.path("work", "x").parent
     st = Stage(scene, "buildings", [w / "bld.npy", w / "dem.npy", w / "ortho.tif"],
-               {"min_area": min_area_m2, "cell": cell_out}, force, log)
+               {"min_area": min_area_m2, "cell": cell_out, "colour_xy": 2}, force, log)
     out_dir = scene.path("out", "buildings", "x").parent
     if st.done():
         return
@@ -255,8 +255,10 @@ def stage_buildings(scene, force=False, log=print, min_area_m2: float = 12.0, ce
                          "colour": "measured", "colour_basis": "orthophoto colour under each roof corner (walls: a "
                          "lighter copy of the roof colour, guessed)"}}
     if len(T):
-        orr = np.clip(((V[:, 1] + origin[1] - obox[1]) / ocell).astype(int), 0, rgb.shape[0] - 1)
-        occ = np.clip(((V[:, 0] + origin[0] - obox[0]) / ocell).astype(int), 0, rgb.shape[1] - 1)
+        # float64, as in the crowns stage; "colour_xy" above is part of the key, so older scenes rebuild
+        vx, vy = V[:, 0].astype(np.float64) + origin[0], V[:, 1].astype(np.float64) + origin[1]
+        orr = np.clip(((vy - obox[1]) / ocell).astype(int), 0, rgb.shape[0] - 1)
+        occ = np.clip(((vx - obox[0]) / ocell).astype(int), 0, rgb.shape[1] - 1)
         C = ndimage.uniform_filter(rgb.astype(np.float32), size=(5, 5, 1))[orr, occ] / 255
         C[kind == 1] = np.clip(C[kind == 1] * 0.85 + 0.08, 0, 1)
         np.savez_compressed(out_dir / "buildings.npz", verts=V, tris=T, colors=C.astype(np.float16))

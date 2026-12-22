@@ -195,6 +195,9 @@ def stage_crowns(scene, force=False, log=print):
     prm["stem_rule"] = stem_rule
     merge = float(scene.build.get("crown_merge_drop_m", 0.0))   # > 0: join crowns split by a rough canopy model
     prm["crown_merge_drop_m"] = merge
+    # 2: world coordinates in float64 (Arborama 0.1.2). Part of the stage's key, so a scene whose crowns were assigned
+    # in float32 rebuilds its crowns (and, through crowns.json, its trees)
+    prm["world_xy"] = 2
     st = Stage(scene, "crowns", ins, prm, force, log)
     out = [w / "crowns.json", w / "crown_labels.npy", w / "crown_xyz.npy", w / "crown_starts.npy"]
     if st.done():
@@ -209,7 +212,9 @@ def stage_crowns(scene, force=False, log=print):
     xyz = np.load(w / "veg_xyz.npy")
     attr = np.load(w / "veg_attr.npy")
     hag = attr[:, 0]
-    wx, wy = xyz[:, 0] + origin[0], xyz[:, 1] + origin[1]
+    # world coordinates in float64: float32 local values plus an integer origin stay float32 in NumPy, which at
+    # national grid coordinates puts returns up to a quarter of a metre off and into the wrong cell
+    wx, wy = xyz[:, 0].astype(np.float64) + origin[0], xyz[:, 1].astype(np.float64) + origin[1]
     r, c, ok = lidar.cell_index(wx, wy, box, ccell, lab.shape)
     owner = np.zeros(len(xyz), np.int32)
     owner[ok] = lab[r[ok], c[ok]]
@@ -247,7 +252,7 @@ def stage_crowns(scene, force=False, log=print):
         P = xyz[order[starts[i]:starts[i + 1]]]
         pos_basis = None
         if stem_rule == "centroid" and len(P) >= 30:
-            x, y = float(P[:, 0].mean() + origin[0]), float(P[:, 1].mean() + origin[1])
+            x, y = float(P[:, 0].mean(dtype=np.float64) + origin[0]), float(P[:, 1].mean(dtype=np.float64) + origin[1])
             z = float(lidar.bilinear(dem, box[0], box[1], grid["cell"], np.array([x]), np.array([y]))[0])
             pos_basis = ("centroid of the crown's own airborne returns; the real stem may stand elsewhere under "
                          "the crown")
