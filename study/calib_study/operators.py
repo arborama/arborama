@@ -133,7 +133,7 @@ def axis_distance(P, p0, p1, r):
         u = b - a
         t = np.clip((P - a) @ u / max(u @ u, 1e-12), 0, 1)
         d = np.linalg.norm(P - (a + t[:, None] * u), axis=1)
-        k = d - ri < best - rad            # the cylinder the point is nearest to, or deepest in
+        k = d < best                       # the radius is the stem's where the axis is nearest
         best[k], rad[k] = d[k], ri
     return best, rad
 
@@ -168,12 +168,14 @@ def fit_circle(xy):
 
 
 def stem_from_cloud(points, stem_xy, ground_z: float, start_m: float = 1.3, slice_m: float = 0.5,
-                    reach_m: float = 1.0, max_rms_m: float = 0.05, min_points: int = 10, max_radius_m: float = 1.0):
+                    reach_m: float = 1.0, max_rms_m: float = 0.05, min_points: int = 10, max_radius_m: float = 1.0,
+                    dbh_m: float | None = None):
     """The Weiser track's stem: circles fitted to 0.5 m slices of the thinned TLS cloud from 1.3 m up, each on the
     points within 1 m of the previous centre, accepted when the RMS residual is under 0.05 m. It stops at the first
     slice not accepted; above it the axis goes on straight up from the last centre with the last radius, and below
     the first slice straight down. A slice of under 10 points, or a circle of over 1 m radius (wider than the points it
-    is fitted to), is not accepted. Returns ((p0, p1, r), slices accepted), or (None, 0)."""
+    is fitted to), is not accepted. With no slice accepted the axis is vertical through stem_xy with the TLS DBH, dbh_m, if it is given.
+    Returns ((p0, p1, r) or None, slices accepted)."""
     P = np.asarray(points, float).reshape(-1, 3)
     h = P[:, 2] - ground_z
     c, C = np.asarray(stem_xy, float), []
@@ -188,7 +190,10 @@ def stem_from_cloud(points, stem_xy, ground_z: float, start_m: float = 1.3, slic
         C.append((c[0], c[1], ground_z + z + slice_m / 2, f[1]))
         z += slice_m
     if not C:
-        return None, 0
+        if dbh_m is None:
+            return None, 0
+        x, y = np.asarray(stem_xy, float)
+        return (np.array([[x, y, ground_z]]), np.array([[x, y, ground_z + top + 1.0]]), np.array([dbh_m / 2])), 0
     C = np.array(C)
     nodes = np.vstack([[C[0, 0], C[0, 1], ground_z], C[:, :3], [C[-1, 0], C[-1, 1], ground_z + max(top, z) + 1.0]])
     return (nodes[:-1], nodes[1:], np.r_[C[:, 3], C[-1, 3]]), len(C)

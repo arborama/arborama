@@ -33,6 +33,12 @@ def test_exchangeable_truth_is_covered_about_90_percent():
         assert bands.covers(x[:, 1:], x[:, 0], 90).mean() == pytest.approx(want, abs=0.004)
 
 
+def test_a_truth_on_a_band_end_is_covered():
+    x = np.arange(1, 30.0)                  # 29 members: the ends sit at 1.5 and 28.5
+    assert bands.covers(x, 1.5, 90) and bands.covers(x, 28.5, 90) and not bands.covers(x, 1.4999, 90)
+    assert recalibrate.fit_k([Case("a", [np.arange(-15.5, 16)], [148.5])], "additive") == 10.0
+
+
 def test_scales_and_inflation():
     assert bands.to_scale(0.0, "log01") == pytest.approx(math.log(0.1))
     assert bands.inflate(np.array([1.0, 2, 4]), 2, "additive") == pytest.approx([0, 2, 6])
@@ -113,8 +119,11 @@ def test_point_error_and_bias_against_spread():
     assert (e["bias"], e["mae"], e["rmse"]) == pytest.approx((1, 5 / 3, math.sqrt(17 / 3)))
     x = np.arange(1, 33.0)
     # median 16.5; the band 1.65 to 31.35 has half-width 14.85
-    b = scores.bias_and_spread([x, x, x], [10.5, 14.5, 20.5], "additive")
+    b = scores.bias_and_spread([[x], [x], [x]], [[10.5], [14.5], [20.5]], "additive")
     assert (b["bias"], b["spread"], b["ratio"]) == pytest.approx((2, 14.85, 2 / 14.85))
+    # one tree of three cells counts once: its bias is their mean, 2 here, beside trees at 6 and -4
+    b = scores.bias_and_spread([[x, x, 2 * x], [x], [x]], [[16.5, 14.5, 29], [10.5], [20.5]], "additive")
+    assert b["bias"] == pytest.approx(2) and b["spread"] == pytest.approx(14.85)
 
 
 def test_cluster_bootstrap_moves_whole_groups():
@@ -236,6 +245,10 @@ def test_held_out_folds():
     # a fold that finds no k fails the quantity, whatever the pooled cell says
     f = a + _cases([0] * 7 + [1e6] * 3, lambda i: "b")
     assert recalibrate.held_out(f, "additive", clusters=False)["recalibration"] == "fails"
+    # one group alone leaves nothing to train on: too few folds, not a need for k > 10
+    r = recalibrate.held_out(_cases([0] * 120), "additive")
+    assert r["recalibration"] == "inconclusive" and not r["needs_k_above_10"]
+    assert recalibrate.held_out(_cases([0] * 120), "additive", clusters=False)["recalibration"] == "inconclusive"
     # four plots are too few folds: inconclusive
     g = np.random.default_rng(0)
     p = [Case(str(i), [g.normal(size=32)], [g.normal()], f"p{i % 4}") for i in range(400)]
@@ -261,6 +274,10 @@ def test_relabelling():
     assert r["trunk_xy_m"]["median_radius_over_crown"] == pytest.approx(2 / 1.9) and r["trunk_xy_m"]["guessed"]
     r = recalibrate.relabel([narrow], 1.0, [Case("a", [xy], [(0, 0)])], 2.0, {"a": 2.1})
     assert not r["dbh_cm"]["guessed"] and not r["trunk_xy_m"]["guessed"]
+    # k over 10: past the limit at 10 already, or left undecided; a zero-width quantity is not relabelled
+    r = recalibrate.relabel([narrow], None, [Case("a", [xy], [(0, 0)])], None, {"a": 11.0})
+    assert r["dbh_cm"]["guessed"] is True and r["trunk_xy_m"]["guessed"] is None
+    assert recalibrate.relabel([], None, [], None, {}) == {}
 
 
 # ------------------------------------------------------------------ hypotheses
@@ -272,6 +289,7 @@ def test_hypotheses():
     assert hypotheses.h3({"trunk_xy_m": None, "dbh_cm": 2.0, "height_m": 2.0})
     assert not hypotheses.h3({"trunk_xy_m": None, "dbh_cm": 2.0, "height_m": 2.05})
     assert hypotheses.h3({"trunk_xy_m": None, "dbh_cm": None, "height_m": None})     # nothing is strictly greater
+    assert hypotheses.h3({"dbh_cm": 2.0, "height_m": 1.0}) and hypotheses.h3({"height_m": 1.0}) is None
     d, lo, hi = hypotheses.paired_gap([0, 0, 1, 0], [1, 1, 1, 1], list("aabb"))
     assert d == -0.75 and (lo, hi) == (-1, -0.5)
     assert hypotheses.h4({"a": (0, -2, -1), "b": (0, -2, -1), "c": (0, -1, 1)}) and not hypotheses.h4(

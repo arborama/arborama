@@ -5,6 +5,7 @@ cell scored from end to end on the synthetic scene."""
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 
@@ -121,6 +122,13 @@ def test_a_leaning_stem_is_removed_whole():
     assert op.crown_base(op.sample_cylinders(*stem, RNG(0)), stem, 0.0) is None
 
 
+def test_the_stem_s_radius_is_the_one_at_the_sample_s_height():
+    # 0.4 m thick below 2 m, 0.2 m above: 0.35 m out is inside the margin below the step and outside it above
+    stem = (np.array([[0, 0, 0], [0, 0, 2.0]]), np.array([[0, 0, 2], [0, 0, 6.0]]), np.array([0.4, 0.2]))
+    d, r = op.axis_distance([[0.35, 0, 1.9], [0.35, 0, 2.05]], *stem)
+    assert d == pytest.approx([0.35, 0.35]) and r.tolist() == [0.4, 0.2]
+
+
 def test_circles_and_the_weiser_stem():
     a = np.linspace(0, 2 * math.pi, 60)
     c, r, rms = op.fit_circle(np.c_[3 + 0.25 * np.cos(a), -1 + 0.25 * np.sin(a)])
@@ -140,6 +148,8 @@ def test_circles_and_the_weiser_stem():
     assert p1[n - 1, 0] == pytest.approx(lean * 5.55, abs=0.03)
     assert p1[-1, 0] == p1[-2, 0] and p1[-1, 2] > 12                         # straight up above the last slice
     assert op.stem_from_cloud(crown, (0, 0), 0.0)[0] is None
+    (p0, p1, r), n = op.stem_from_cloud(crown, (2, 3), 0.0, dbh_m=0.5)       # no slice: straight up, the TLS DBH
+    assert n == 0 and r.tolist() == [0.25] and p0.tolist() == [[2, 3, 0]] and p1[0, 2] > 12
 
 
 # ------------------------------------------------------------------ other truths
@@ -177,63 +187,105 @@ def test_shadow_truth_of_a_flat_plate():
 
 # ------------------------------------------------------------------ the refusal check and one cell
 
-EXPECT = {"version": "0.2.0", "source_hash": "0123456789abcdef", "arm": "G", "seed": 20261220, "dbh_height_m": 1.3,
+CROWNS = {"min_tree_height_m": 3.0, "min_crown_area_m2": 4.0, "crown_merge_drop_m": 0.0, "stem_rule": "top"}
+EXPECT = {"version": "0.2.0", "crown_params": CROWNS, "source_hash": "0123456789abcdef", "arm": "G", "seed": 20261220, "dbh_height_m": 1.3,
           "trunk_height_m": 1.3, "unit": "pulse", "segments": "own", "library": "lib-1", "inputs": {"grid.json": "a"}}
 
 
-def _doc(rows=None):
-    rows = rows if rows is not None else [{"member": k, "scored": {}} for k in range(32)]
-    return {"schema": runrecord.SCHEMA, "arm": "G", "members": rows, "members_built": len(rows), "members_failed": 0,
+def _row(k, key="t0", **scored):
+    s = {"height_m": 10.0, "crown_base_m": 3.0, "crown_radius_m": 4.0, "dbh_cm": 30.0, "wood_volume_5cm_m3": 1.0,
+         "shadow_day_m2h": 100.0, "trunk_xy_m": [0.0, 0.0], **scored}
+    return {"member": k, "growth_key": f"{key}~s20261220~{k}", "scored": s, "labels": dict.fromkeys(s, "estimated"),
+            "envelope": {}, "surfaces_file": {"name": f"m{k:02d}.npz", "sha256": "0" * 64}}
+
+
+def _doc(rows=None, key="t0"):
+    rows = rows if rows is not None else [_row(k, key) for k in range(32)]
+    return {"schema": runrecord.SCHEMA, "arm": "G", "key": key, "members": rows, "members_built": len(rows), "members_failed": 0,
             "run": {"arm": "G", "members": 32, "seed": 20261220, "dbh_height_m": 1.3, "trunk_height_m": 1.3,
-                    "unit": "pulse", "segments": "own", "surfaces": True, "crown_params": {"stem_rule": "top"},
+                    "unit": "pulse", "segments": "own", "surfaces": True, "crown_params": dict(CROWNS),
                     "crown_base_rule": "p5", "allometry": "global", "library": "lib-1", "inputs": {"grid.json": "a"},
                     "arborama": "0.2.0+src.0123456789abcdef"}}
 
 
 def test_the_refusal_check():
-    assert runrecord.problems(_doc(), EXPECT) == []
+    assert runrecord.problems(_doc(), EXPECT, "t0") == []
     for path, bad in ((("run", "arborama"), "0.2.0"), (("run", "arborama"), "0.2.0.dev0+src.0123456789abcdef"),
                       (("run", "arborama"), "0.2.0+src.0123456789abcdee"), (("run", "crown_base_rule"), "lowest"),
-                      (("run", "allometry"), "usda_utd_urban"), (("run", "crown_params"), {"stem_rule": "centroid"}),
+                      (("run", "allometry"), "usda_utd_urban"), (("run", "crown_params"), {**CROWNS, "stem_rule": "centroid"}),
+                      (("run", "crown_params"), {**CROWNS, "min_tree_height_m": 30}), (("run", "crown_params"), []),
+                      (("run", "inputs"), ["a"]), (("key",), "t1"), (("members",), None), (("members",), ["x"] * 32),
                       (("run", "crown_params"), None), (("run", "members"), 31), (("run", "seed"), 0),
                       (("run", "dbh_height_m"), 1.4), (("run", "trunk_height_m"), 0.0), (("run", "surfaces"), False),
                       (("run", "surfaces"), 1), (("run", "unit"), "strip"), (("run", "segments"), "given"),
                       (("run", "inputs"), {"grid.json": "b"}), (("run", "library"), None), (("run", "arm"), "M"),
                       (("arm",), "M"), (("schema",), "arborama.tree-uncertainty/1"), (("run",), None),
-                      (("members_built",), 31), (("members",), [{"member": 0, "scored": {}}] * 32)):
+                      (("members_built",), 31), (("members",), [_row(0)] * 32), (("members",), [_row(k) for k in range(28)])):
         d = _doc()
         at = d
         for k in path[:-1]:
             at = at[k]
         at[path[-1]] = bad
-        assert runrecord.problems(d, EXPECT), path
+        assert runrecord.problems(d, EXPECT, "t0"), path
     for k in EXPECT:                                         # a value the caller leaves out is a refusal
-        assert runrecord.problems(_doc(), {x: v for x, v in EXPECT.items() if x != k})
-    assert runrecord.problems(_doc(), {**EXPECT, "version": "0.2.0.dev0"})
+        assert runrecord.problems(_doc(), {x: v for x, v in EXPECT.items() if x != k}, "t0")
+    assert runrecord.problems(_doc(), EXPECT)
+    assert runrecord.problems(_doc(), {**EXPECT, "version": "0.2.0.dev0"}, "t0")
+    centroid = _doc()
+    centroid["run"]["crown_params"]["stem_rule"] = "centroid"           # not even when the caller expects it
+    assert runrecord.problems(centroid, {**EXPECT, "crown_params": centroid["run"]["crown_params"]}, "t0")
     g = _doc()
     g["run"]["segments"], g["given_segment"] = "given", {"sha256": "x"}
-    assert not runrecord.problems(g, {**EXPECT, "segments": "given", "given_sha256": "x"})
-    assert runrecord.problems(g, {**EXPECT, "segments": "given", "given_sha256": "y"})
+    assert not runrecord.problems(g, {**EXPECT, "segments": "given", "given_sha256": "x"}, "t0")
+    assert runrecord.problems(g, {**EXPECT, "segments": "given", "given_sha256": "y"}, "t0")
     bad = _doc()
     bad["run"]["seed"] = 1
     with pytest.raises(runrecord.Refused, match="1 of 2 files refused(.|\n)*b: seed is 1"):
-        runrecord.check_cell({"a": _doc(), "b": bad}, EXPECT)
+        runrecord.check_cell({"a": _doc(), "b": bad}, EXPECT, {"a": "t0", "b": "t0"})
     with pytest.raises(runrecord.Refused):
-        runrecord.check_cell({}, EXPECT)
+        runrecord.check_cell({}, EXPECT, {})
+
+
+def test_a_member_must_be_whole_and_the_tree_s_own():
+    def one(r):
+        return runrecord.problems(_doc([r] + [_row(k) for k in range(1, 32)]), EXPECT, "t0")
+
+    assert one(_row(0)) == []
+    for bad in ({"height_m": math.nan}, {"height_m": None}, {"height_m": "30"}, {"height_m": True}, {"dbh_cm": math.inf},
+                {"trunk_xy_m": [0.0, math.nan]}, {"trunk_xy_m": [0.0]}, {"trunk_xy_m": 1.0}):
+        assert one(_row(0, **bad)), bad
+    for k, v in (("scored", None), ("scored", {}), ("labels", {}), ("envelope", None), ("surfaces_file", None),
+                 ("surfaces_file", {"name": "m01.npz", "sha256": "0" * 64}), ("growth_key", "t1~s20261220~0"),
+                 ("growth_key", "t0~s20261220~5"), ("growth_key", "t0~0"), ("member", None), ("member", "0"),
+                 ("member", False), ("member", 0.0)):
+        assert one({**_row(0), k: v}), (k, v)
+    # a member that failed to build is no reason to refuse, if it is counted
+    d = _doc([{"member": 0, "failed": "no crown"}] + [_row(k) for k in range(1, 32)])
+    d["members_built"], d["members_failed"] = 31, 1
+    assert runrecord.problems(d, EXPECT, "t0") == []
+
+
+def test_surfaces_are_the_members_own(tmp_path):
+    f = tmp_path / "m00.npz"
+    np.savez(f, wood_r=np.ones(3))
+    m = {"member": 0, "surfaces_file": {"name": f.name, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}}
+    assert runrecord.read_surfaces(f, m)["wood_r"].tolist() == [1, 1, 1]
+    np.savez(f, wood_r=np.zeros(3))
+    with pytest.raises(runrecord.Refused, match="m00.npz"):
+        runrecord.read_surfaces(f, m)
 
 
 def _cell(n_trees=6, seed=0):
     g = RNG(seed)
     files, truths = {}, {}
     for t in range(n_trees):
-        rows = [{"member": k, "labels": {q: "estimated" for q in (*table.SCALARS, "trunk_xy_m")},
-                 "scored": {"height_m": 10 + t + g.normal(), "crown_base_m": 3 + g.normal(), "crown_radius_m": 4.0,
-                            "dbh_cm": 30 * math.exp(g.normal(0, 0.45)), "wood_volume_5cm_m3": 0.0 if k < 5 else 1.0 + k,
-                            "shadow_day_m2h": 100.0 + k, "trunk_xy_m": g.normal(size=2).tolist()}} for k in range(32)]
-        files[f"t{t}"] = _doc(rows)
+        rows = [_row(k, f"t{t}", height_m=10 + t + g.normal(), crown_base_m=3 + g.normal(), crown_radius_m=4.0,
+                     dbh_cm=30 * math.exp(g.normal(0, 0.45)), wood_volume_5cm_m3=0.0 if k < 5 else 1.0 + k,
+                     shadow_day_m2h=100.0 + k, trunk_xy_m=g.normal(size=2).tolist()) for k in range(32)]
+        files[f"t{t}"] = _doc(rows, f"t{t}")
         truths[f"t{t}"] = {"height_m": 10.0 + t, "crown_base_m": 50.0, "crown_radius_m": 4.0, "dbh_cm": 30.0,
                            "wood_volume_5cm_m3": 10.0, "shadow_day_m2h": 116.0, "trunk_xy_m": [0.1, 0.0],
-                           "ground_z_m": 0.0, "cells": None, "group": "Wytham" if t % 2 else "TreeML"}
+                           "ground_z_m": 0.0, "cells": None, "key": f"t{t}", "group": "Wytham" if t % 2 else "TreeML"}
     return files, truths
 
 
@@ -260,7 +312,48 @@ def test_a_cell_from_end_to_end():
         table.score_cell(bad, truths, EXPECT)
 
 
-def test_the_envelope_in_a_cell():
+def test_lost_trees_replicates_and_labels():
+    files, truths = _cell()
+    del files["t5"]
+    r, cases = table.score_cell(files, truths, EXPECT, n_boot=20)
+    assert r["height_m"]["n"] == 5 and r["height_m"]["not_scored"] == {"no output file": 1}
+    assert table.with_lost_trees([1, 1, 1], lost=1)["coverage"] == 0.75
+    assert table.with_lost_trees([1, 1, 0], list("aab"), ["b"])["groups"] == 2
+    t = r["trunk_xy_m"]
+    assert t["bias_spread"]["ratio"] == pytest.approx(t["bias_spread"]["bias"] / t["bias_spread"]["spread"])
+    assert t["point_error"]["rmse"] >= t["point_error"]["mae"]
+    # five replicates: t0 found in all, t1 in three, t2 in two
+    H = {c.id: c for c in cases["height_m"]}
+    reps = [{t: H[t] for t, n in (("t0", 5), ("t1", 3), ("t2", 2)) if k < n} for k in range(5)]
+    got, found, few = table.join_replicates(reps)
+    assert [(c.id, len(c.truth), c.info["replicates"]) for c in got] == [("t0", 5, 5), ("t1", 3, 3)]
+    assert found == {"t0": 5, "t1": 3, "t2": 2} and few == ["t2"]
+    assert table.score_cases(got, "height_m", False, 10)["indicators"] == 8
+    # truth-error draws differ between replicates and arms
+    x = [table.scalar_case("t0", {**files["t0"], "arm": a}, truths["t0"], "height_m", 0.5, replicate=k)[0].members[0][0]
+         for a, k in (("G", 0), ("G", 1), ("M", 0), ("G", 0))]
+    assert len(set(x)) == 3 and x[0] == x[3]
+    # a label's interval carries the plots, like the main one
+    c = [table.Case(str(i), H["t0"].members, [10.0 if i // 20 % 2 else 99.0], str(i // 20), {"label": "estimated"})
+         for i in range(120)]
+    s = table.score_cases(c, "height_m", True, 10)
+    assert s["by_label"]["estimated"] == s["coverage"]["90"] and s["coverage"]["90"]["deff"] == pytest.approx(20)
+    assert [len(a) for a in table.axis_cases(cases["trunk_xy_m"])] == [5, 5]
+
+
+def test_truth_error_sizes():
+    from calib_study import sigma
+    # differences 1, -1, 3: mean 1, variance (0 + 4 + 4) / 2 = 4, so 2 / sqrt(2)
+    assert sigma.paired([2, 1, 5], [1, 2, 2]) == pytest.approx(math.sqrt(2))
+    assert sigma.paired([math.e, 1, 9], [1, 1, np.nan], "log") == pytest.approx(math.sqrt(0.5) / math.sqrt(2))
+    # plots a (offsets 1, 3) and b (10, 10): residuals -1, 1, 0, 0; 2 / (4 - 2) = 1, over sqrt(2)
+    assert sigma.paired_position([[1, 0], [3, 0], [10, 0], [10, 0]], np.zeros((4, 2)), list("aabb")) == pytest.approx(
+        (math.sqrt(0.5), 0))
+    # variances 1 and 4 about their own means: sqrt(2.5)
+    assert sigma.pooled_within([[1, 2, 3], [10, 12, 14]]) == pytest.approx(math.sqrt(2.5))
+
+
+def test_the_envelope_in_a_cell(tmp_path):
     """Members that are drums of radius 3 +- 0.1 m, and a truth drum of 3 m (every cell covered) or 4 m (none)."""
     files, _ = _cell(1)
     doc = files["t0"]
@@ -269,15 +362,15 @@ def test_the_envelope_in_a_cell():
     for k, m in enumerate(doc["members"]):
         m["envelope"] = _env(["m" * 16, "b" * 16, "p" * 16])
 
-    def surfaces(tree, k):
-        r = 3 + (k - 15.5) / 155
-        p = np.c_[r * ring, np.zeros(40)]
-        return {"wood_p0": p + [0, 0, 2.001], "wood_p1": p + [0, 0, 4.999], "wood_r": np.full(40, 0.01)}
+        p = np.c_[(3 + (k - 15.5) / 155) * ring, np.zeros(40)]
+        f = tmp_path / f"m{k:02d}.npz"
+        np.savez(f, wood_p0=p + [0, 0, 2.001], wood_p1=p + [0, 0, 4.999], wood_r=np.full(40, 0.01))
+        m["surfaces_file"]["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
 
     for R, want in ((3.01, 1.0), (4.0, 0.0)):
         P = np.c_[np.repeat(R * ring, 300, 0), np.tile(np.linspace(2.01, 4.99, 300), 40)]
-        truth = {"height_m": 5.0, "trunk_xy_m": [0, 0], "ground_z_m": 0.0, "cells": op.truth_cells(P, (0, 0), 0.0)}
-        res, cases = table.score_cell(files, {"t0": truth}, EXPECT, surfaces, leaf_on=False, n_boot=20)
+        truth = {"height_m": 5.0, "trunk_xy_m": [0, 0], "ground_z_m": 0.0, "cells": op.truth_cells(P, (0, 0), 0.0), "key": "t0"}
+        res, cases = table.score_cell(files, {"t0": truth}, EXPECT, lambda t: tmp_path, leaf_on=False, n_boot=20)
         e = res["envelope"]
         assert e["n"] == 1 and e["indicators"] == 48 and e["coverage"]["90"]["coverage"] == want
         assert {k: v["cells"] for k, v in e["by_class"].items()} == {"measured": 16, "blended": 16, "profile": 16}

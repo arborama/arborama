@@ -1,0 +1,6 @@
+{"frozen": false, "presets": {
+ "LINZ-mid": {"height_m": 2500, "speed_m_s": 166, "pulse_hz": 1500000, "scan_hz": 300, "scan_angle_deg": 20, "strip_spacing_m": 570, "target_returns_per_m2": 15,
+  "scanner": {"optics": "rotating", "beam_divergence_rad": 0.00023, "pulse_length_ns": 4, "max_returns": 7},
+  "noise": {"platform_xy_sd_m": 0.193878, "platform_z_sd_m": 0.024893, "range_sd_m": 0.024893, "strip_sd_m": 0.08}},
+ "LINZ-mid-6": {"thin_of": "LINZ-mid", "target_returns_per_m2": 6},
+ "LINZ-low": {"height_m": null}, "AHN4-like": {"height_m": null}, "3DEP-like": {"height_m": null}, "Bavaria-like": {"height_m": null}}}

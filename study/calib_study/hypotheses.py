@@ -22,11 +22,14 @@ def h2(verdicts, underpowered) -> str:
     return "not supported (underpowered)" if any(underpowered) else "not supported"
 
 
-def h3(k: dict) -> bool:
+def h3(k: dict) -> bool | None:
     """Arm M: no other quantity has a k strictly greater than the smaller of trunk position's and DBH's. k: quantity ->
-    k on all Weiser plots, None for k > 10; zero-width quantities left out."""
+    k on all Weiser plots, None for k > 10; zero-width quantities left out. If one of the two is itself left out, the
+    other stands alone; None (cannot be judged) when both are."""
     v = {q: np.inf if x is None else x for q, x in k.items()}
-    lim = min(v["trunk_xy_m"], v["dbh_cm"])
+    lim = min((v[q] for q in ("trunk_xy_m", "dbh_cm") if q in v), default=None)
+    if lim is None:
+        return None
     return not any(x > lim for q, x in v.items() if q not in ("trunk_xy_m", "dbh_cm"))
 
 

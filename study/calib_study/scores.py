@@ -63,12 +63,13 @@ def point_error(medians, truths) -> dict:
 
 def bias_and_spread(members, truths, scale: str) -> dict:
     """On the quantity's scale: bias, the median over trees of (ensemble median - truth); spread, the median over
-    trees of the half-width of the 90% band; and their ratio. members: one array a tree."""
+    trees of the half-width of the 90% band; and their ratio. members, truths: for each tree a list with one entry a
+    unit (envelope cell, thinning replicate); a tree's own bias and half-width are the means over its units."""
     med, half = [], []
-    for x, t in zip(members, truths):
-        lo, hi = bands.to_scale(np.array(bands.central_band(x, 90)), scale)
-        med.append(np.median(bands.to_scale(x, scale)) - float(bands.to_scale(t, scale)))
-        half.append((hi - lo) / 2)
+    for X, T in zip(members, truths):
+        ends = [bands.to_scale(np.array(bands.central_band(x, 90)), scale) for x in X]
+        med.append(np.mean([np.median(bands.to_scale(x, scale)) - float(bands.to_scale(t, scale)) for x, t in zip(X, T)]))
+        half.append(np.mean([(hi - lo) / 2 for lo, hi in ends]))
     b, s = float(np.median(med)), float(np.median(half))
     return {"bias": b, "spread": s, "ratio": b / s if s > 0 else None}
 

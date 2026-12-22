@@ -12,6 +12,7 @@ LEVELS = (50, 80, 90)
 SCALE = {"height_m": "additive", "crown_base_m": "additive", "crown_radius_m": "log01", "dbh_cm": "log",
          "wood_volume_5cm_m3": "log", "shadow_day_m2h": "log", "envelope": "log01", "trunk_xy_m": "position"}
 MIN_MEMBERS, MEMBERS = 28, 32
+TOL = 1e-9
 
 
 def to_scale(x, scale: str):
@@ -57,9 +58,11 @@ def inflate(x, k: float, scale: str, shift: float = 0.0):
 
 
 def covers(x, truth, level: float):
-    """Whether the central band holds the truth, its ends included."""
+    """Whether the central band holds the truth, its ends included (to 1e-9 of their size: a truth that sits exactly on
+    an end must not be lost to rounding in the interpolation)."""
     lo, hi = central_band(x, level)
-    return (lo <= truth) & (truth <= hi)
+    tol = TOL * np.maximum(1.0, np.abs(truth))
+    return (lo - tol <= truth) & (truth <= hi + tol)
 
 
 # ------------------------------------------------------------------ trunk position
@@ -82,7 +85,7 @@ def disc_radius(xy, level: float, k: float = 1.0) -> float:
 
 def disc_covers(xy, truth, level: float, k: float = 1.0, shift=(0.0, 0.0)) -> bool:
     d = np.hypot(*(np.asarray(truth, float) - (centre(xy) - np.asarray(shift, float))))
-    return bool(d <= disc_radius(xy, level, k))
+    return bool(d <= disc_radius(xy, level, k) + TOL)
 
 
 # ------------------------------------------------------------------ truth error

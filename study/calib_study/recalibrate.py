@@ -64,7 +64,7 @@ def k_table(cases, scale: str, shift=0.0):
             r = np.array([bands.disc_radius(x, 90) for x in c.members])
             d = np.array([np.hypot(*(np.asarray(t, float) - (bands.centre(x) - s)))
                           for x, t in zip(c.members, c.truth)])
-            rows.append((d[:, None] <= GRID[None] * r[:, None]).mean(0))
+            rows.append((d[:, None] <= GRID[None] * r[:, None] + bands.TOL).mean(0))
         return np.array(rows)
     return np.column_stack([coverages(cases, scale, 90, k, shift) for k in GRID])
 
@@ -103,14 +103,16 @@ def held_out(cases, scale: str, clusters: bool = True, spread_only: bool = False
     shift = median_bias(cases, scale) if spread_only and cases else 0.0
     k_all = None if not cases else fit_k(cases, scale, shift) if spread_only else smallest_k(table)
     iv = interval(y, n_ind, g if clusters else None)
-    needs_more = bool(cases) and (k_all is None or any(k is None for k in ks.values()))
+    # with a single group there is nothing to train on: that is too few folds, not a need for k > 10
+    needs_more = bool(cases) and (k_all is None or (len(groups) > 1 and any(k is None for k in ks.values())))
     v = verdict(iv)
-    if clusters and len(groups) < min_folds:
+    if len(groups) < (min_folds if clusters else 2):
         v = INCONCLUSIVE
     result = "fails" if needs_more or v == MISCALIBRATED else "succeeds" if v == CALIBRATED else "inconclusive"
     fitted = [k for k in ks.values() if k is not None]
     return {"k": k_all, "k_folds": ks, "k_range": [min(fitted), max(fitted)] if fitted else None,
-            "needs_k_above_10": needs_more, "held_out": iv, "verdict": v, "per_group": per, "recalibration": result}
+            "needs_k_above_10": needs_more, "folds_above_10": [u for u, k in ks.items() if k is None and len(groups) > 1],
+            "flag_k_above_3": k_all is None or k_all > 3, "held_out": iv, "verdict": v, "per_group": per, "recalibration": result}
 
 
 def test_c(results: dict, power: dict) -> dict:
@@ -129,18 +131,25 @@ def test_c(results: dict, power: dict) -> dict:
 
 
 def relabel(dbh_cases, dbh_k, trunk_cases, trunk_k, crown_radius: dict) -> dict:
-    """Section 8d, arm M, k fitted on all Weiser plots. crown_radius: tree id -> truth overall crown radius (m)."""
+    """Section 8d, arm M, k fitted on all Weiser plots. crown_radius: tree id -> truth overall crown radius (m). A k of
+    None is over 10: the widths are then taken at 10, which they exceed, so a limit passed there is passed, and one not
+    passed is left undecided (None). No cases: a zero-width quantity, not relabelled."""
     out = {}
-    if dbh_k is not None:
+
+    def label(q, m, limit, k):
+        return {**q, "limit": limit, "k_above_10": k is None, "guessed": True if m > limit else None if k is None else False}
+
+    if dbh_cases:
+        k = dbh_k or 10.0
         half = []
         for c in dbh_cases:
-            h = [np.diff(np.log(bands.central_band(bands.inflate(x, dbh_k, "log"), 90)))[0] / 2 for x in c.members]
+            h = [np.diff(np.log(bands.central_band(bands.inflate(x, k, "log"), 90)))[0] / 2 for x in c.members]
             half.append(float(np.mean(h)))
         m = float(np.median(half))
-        out["dbh_cm"] = {"median_half_width_log": m, "limit": math.log(3), "guessed": m > math.log(3)}
-    if trunk_k is not None:
-        r = [float(np.mean([bands.disc_radius(x, 90, trunk_k) for x in c.members])) / crown_radius[c.id]
+        out["dbh_cm"] = label({"median_half_width_log": m}, m, math.log(3), dbh_k)
+    if trunk_cases:
+        r = [float(np.mean([bands.disc_radius(x, 90, trunk_k or 10.0) for x in c.members])) / crown_radius[c.id]
              for c in trunk_cases]
         m = float(np.median(r))
-        out["trunk_xy_m"] = {"median_radius_over_crown": m, "limit": 1.0, "guessed": m > 1}
+        out["trunk_xy_m"] = label({"median_radius_over_crown": m}, m, 1.0, trunk_k)
     return out
