@@ -8,7 +8,9 @@
 Every Current record inside the flight's capture area enters the matching (christchurch_stems.csv). The scored set
 is a random sample of 2,000 of them at least 5 m tall, stratified by height class, plus every "Survey Accurate" one at
 least 5 m tall. Observation dates must lie within two years of the flight's middle date, for both parts. A record that
-the layer holds twice, alike in every field, counts once.
+the layer holds twice, alike in every field, counts once. A "Survey Accurate" tree with the status "Defects Liability" (alive, still the
+planting contractor's) that meets the same date and height rules is scored and enters the matching too, but is never sampled
+(reading T12). No other record that is not Current is used.
 
 Two choices the text leaves open were settled as reading T11: the height classes (5 to under 8, 8 to 11, 11 to 14, 14 to 17,
 17 to 20 and 20 m or more) and their shares (in proportion to their size, largest remainders)."""
@@ -30,6 +32,7 @@ FLIGHT = (dt.date(2024, 12, 10), dt.date(2025, 1, 20))
 MIDDLE = FLIGHT[0] + (FLIGHT[1] - FLIGHT[0]) / 2
 CLASSES = (5, 8, 11, 14, 17, 20)
 SAMPLE = 2000
+LIVE = ("Current", "Defects Liability")                 # the second only for "Survey Accurate" trees (T12)
 
 
 def day(ms):
@@ -70,11 +73,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     R = [json.loads(x) for x in gzip.open(snap, "rt", encoding="utf-8")]
     n = collections.Counter(records=len(R))
-    R = [r for r in R if r["attributes"]["ServiceStatus"] == "Current" and r.get("geometry")
+    R = [r for r in R if r["attributes"]["ServiceStatus"] in LIVE and r.get("geometry")
          and np.isfinite([r["geometry"]["x"], r["geometry"]["y"]]).all()]
-    n["current_with_a_place"] = len(R)
+    n["current_with_a_place"] = sum(r["attributes"]["ServiceStatus"] == LIVE[0] for r in R)
+    n["live_with_a_place"] = len(R)
     R = [json.loads(k) for k in dict.fromkeys(json.dumps(r, sort_keys=True) for r in R)]          # the same row twice is one tree
-    n["repeated_rows_folded"] = n["current_with_a_place"] - len(R)
+    n["repeated_rows_folded"] = n["live_with_a_place"] - len(R)
     if len({r["attributes"]["TreeID"] for r in R}) != len(R):
         raise SystemExit("one tree id, two different records")
     xy = np.array([[r["geometry"]["x"], r["geometry"]["y"]] for r in R])
@@ -97,10 +101,13 @@ def main():
         rows.append({"id": a["TreeID"], "x": x, "y": y, "height_m": h if h and h > 0 else None,
                      "crown_radius_m": c / 2 if c and c > 0 else None, "dbh_cm": dbh_cm(a["DiameterAtBreastHeight"]),
                      "observed": seen, "within_two_years": int(dated),
-                     "survey_accurate": int((a["LocationCertainty"] or "").strip().lower() == "survey accurate")})
-    n["inside_the_flight"] = len(rows)
-    tall = [r for r in rows if r["within_two_years"] and r["height_m"] and r["height_m"] >= CLASSES[0]]
-    n["dated_and_5_m_or_taller"] = len(tall)
+                     "survey_accurate": int((a["LocationCertainty"] or "").strip().lower() == "survey accurate"),
+                     "status": a["ServiceStatus"]})
+    ok = [r["within_two_years"] and (r["height_m"] or 0) >= CLASSES[0] for r in rows]
+    extra = [r for r, k in zip(rows, ok) if k and r["status"] != LIVE[0] and r["survey_accurate"]]
+    tall = [r for r, k in zip(rows, ok) if k and r["status"] == LIVE[0]]
+    rows = [r for r in rows if r["status"] == LIVE[0]]
+    n["current_inside_the_flight"], n["dated_and_5_m_or_taller"] = len(rows), len(tall)
     tall.sort(key=lambda r: r["id"])
     cls = np.digitize([r["height_m"] for r in tall], CLASSES) - 1
     sizes = [int((cls == i).sum()) for i in range(len(CLASSES))]
@@ -110,8 +117,12 @@ def main():
     for i, r in enumerate(tall):
         r["in_sample"] = int(i in sample)
         r["scored"] = int(r["in_sample"] or r["survey_accurate"])
-    n["survey_accurate_5_m_or_taller_any_date"] = sum(r["survey_accurate"] and (r["height_m"] or 0) >= CLASSES[0] for r in rows)
-    n["survey_accurate_scored"] = sum(r["survey_accurate"] for r in tall)
+    n["survey_accurate_current_5_m_or_taller_any_date"] = sum(r["survey_accurate"] and (r["height_m"] or 0) >= CLASSES[0] for r in rows)
+    for r in extra:
+        r["in_sample"], r["scored"] = 0, 1
+    n["survey_accurate_current_scored"], n["survey_accurate_defects_liability_scored"] = sum(r["survey_accurate"] for r in tall), len(extra)
+    rows, tall = rows + extra, tall + extra
+    n["enter_the_matching"] = len(rows)
     n["scored"] = sum(r["scored"] for r in tall)
     for q in ("height_m", "crown_radius_m", "dbh_cm"):
         n["scored_with_" + q] = sum(1 for r in tall if r["scored"] and r[q] is not None)

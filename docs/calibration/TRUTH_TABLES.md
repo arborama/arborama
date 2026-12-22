@@ -28,7 +28,7 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 | Virtual | 230 Wytham and 230 TreeML trees as drawn: 200 and 200 confirmatory (67, 67 and 66 a third), 30 and 30 development. All 460 models give every wood truth |
 | Weiser | 258 trees with ground and airborne scans, in 12 plots: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. 1,491 stems enter the matching |
 | Munich | not final. A trial on the first 944 clouds: 940 pass gate G2 and 933 would be scored. 3,746 of the 3,755 trees have a model (the paper says 3,744) |
-| Christchurch | 2,035 trees: 2,000 sampled and the survey-accurate ones. 125,549 Current records enter the matching |
+| Christchurch | 2,083 trees: 2,000 sampled and 84 survey-accurate, one of them in both. 125,597 records enter the matching: 125,549 Current and the 48 of T12 |
 
 The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The plot boundary is the cloud's convex hull. The 60 clouds of each density came out at
 14.95 to 15.05 and 5.98 to 6.04.
@@ -112,5 +112,5 @@ any Arborama result in view.
 | T9 | Leaf seeds, and where the scenes stand | Seeds 30001 up (Wytham) and 40001 up (TreeML) in drawn order. TreeML scenes stand in Munich, for the sun's height |
 | T10 | Gate G1: which of two agreeing offsets is applied | The house fronts'. They differ by 0.015 m |
 | T11 | Christchurch height classes and shares | 5, 8, 11, 14, 17 and 20 m; shares in proportion to size |
-| T12 | Christchurch "Survey Accurate" trees. The text counts 247: 168 "Current" and 79 "Defects Liability", with no date filter | Both of the text's filters apply. 36 are left: of the other 132 Current trees 110 have no date and 22 an older one. 48 of the 79 have a date within two years, so counting them as live would give 84 |
+| T12 | Christchurch "Survey Accurate" trees. The text counts 247: 168 "Current" and 79 "Defects Liability", with no date filter, though it also says "Current" only | Both statuses, with the date filter: 36 + 48 = 84. Of the other 163, 117 have no date and 46 an older one |
 | T13 | 2,089 Christchurch records appear twice, alike in every field | Counted once |

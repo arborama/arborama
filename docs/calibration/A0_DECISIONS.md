@@ -96,7 +96,7 @@ Arborama output was built for, joined to or compared with a confirmatory tree.
 | T9 | Leaf seeds and place of the scenes | Seeds from 30001 (Wytham) and 40001 (TreeML) in drawn order. TreeML scenes stand in Munich |
 | T10 | Which of two agreeing offsets gate G1 applies | The one from house fronts. The two differ by 0.015 m |
 | T11 | Christchurch height classes | Lower limits 5, 8, 11, 14, 17 and 20 m; the 2,000 trees shared in proportion to class size |
-| T12 | "Survey Accurate" trees in Christchurch. The text counts 247, which applies neither of its own filters: 168 are "Current" and 79 "Defects Liability" | Both filters apply, "Current" only and the two-year date. 36 are left (of the other 132 Current trees 110 have no date and 22 an older one), so trunk position there is weak evidence. Counting the dated "Defects Liability" trees as live would give 84 |
+| T12 | "Survey Accurate" trees in Christchurch. **The text is at odds with itself:** its filter says status "Current" only, but its count of 247 "live" trees is 168 "Current" and 79 "Defects Liability" (alive, still the planting contractor's), with no date filter | Both statuses count, and the two-year date filter applies: 36 + 48 = 84. The 48 are scored for every quantity and enter the matching. The sample of 2,000 is still drawn from "Current" trees alone, and no other "Defects Liability" record is used. This replaces an answer of 36 given earlier the same day, before the 79 had been noticed |
 | T13 | 2,089 Christchurch records that appear twice, alike in every field | Counted once |
 
 ### T2: the ground filter

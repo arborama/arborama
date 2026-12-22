@@ -124,7 +124,7 @@ def test_the_christchurch_sample(tmp_path, monkeypatch):
     rows = []
     for i in range(3000):
         rows.append({"attributes": {
-            "TreeID": i, "ServiceStatus": "Current" if i % 10 else "Removed", "ObservationDate": ms if i % 7 else 0,
+            "TreeID": i, "ServiceStatus": "Defects Liability" if i % 100 == 51 else "Current" if i % 10 else "Removed", "ObservationDate": ms if i % 7 else 0,
             "Height": float(g.integers(1, 26)), "CrownSpread": 6.0, "DiameterAtBreastHeight": 0.3,
             "LocationCertainty": "Survey Accurate" if i % 50 == 1 else "Approximate"},
             "geometry": {"x": 1570000.0 + i, "y": 5180000.0}})
@@ -139,11 +139,15 @@ def test_the_christchurch_sample(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "o" / "christchurch.json").read_text())
     import csv
     T = list(csv.DictReader(open(tmp_path / "o" / "christchurch_stems.csv")))
-    assert len(T) == d["counts"]["inside_the_flight"] and all(int(t["id"]) % 10 and int(t["id"]) < 2500 + 1 for t in T)
+    assert len(T) == d["counts"]["enter_the_matching"] and all(int(t["id"]) % 10 and int(t["id"]) < 2500 + 1 for t in T)
     s = [t for t in T if t["scored"] == "1"]
     assert sum(t["in_sample"] == "1" for t in T) == 500 and all(float(t["height_m"]) >= 5 and int(t["id"]) % 7 for t in s)
     tall = [t for t in T if float(t["height_m"]) >= 5 and int(t["id"]) % 7 and t["survey_accurate"] == "1"]
     assert tall and all(t["scored"] == "1" for t in tall) and len(s) == d["counts"]["scored"] >= 500
+    dl = {r["attributes"]["TreeID"] for r in rows if r["attributes"]["ServiceStatus"] == "Defects Liability" and
+          r["attributes"]["Height"] >= 5 and r["attributes"]["TreeID"] % 7 and r["attributes"]["TreeID"] <= 2500}
+    got = [t for t in T if t["status"] != "Current"]                                # only the scored ones enter, none is sampled
+    assert dl and {int(t["id"]) for t in got} == dl and all(t["scored"] == "1" and t["in_sample"] == "0" for t in got)
 
 
 def test_treeml_clouds_are_turned_thinned_and_read_in_blocks():
