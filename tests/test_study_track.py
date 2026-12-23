@@ -116,3 +116,72 @@ def test_counts_for_the_simulation():
     assert c["quantities"]["shadow_day_m2h"]["sources"] == [60, 60] and set(c["quantities"]) == set(bands.SCALE) - {"dbh"}
     r = power.run({**c, "provisional": True}, 50)
     assert set(r["quantities"]) == set(c["quantities"])
+
+
+def test_a_tree_without_a_truth_is_not_a_lost_tree():
+    import track
+    t = {"height_m": 9.0, "dbh_cm": None, "crown_base_m": 0.0, "trunk_xy": [0, 0], "cells": {"n": [[0, 9], [10, 0]]}}
+    assert track.has_truth(t, "height_m") and track.has_truth(t, "crown_base_m") and track.has_truth(t, "trunk_xy_m")
+    assert not track.has_truth(t, "dbh_cm") and not track.has_truth(t, "wood_volume_5cm_m3")
+    assert track.has_truth(t, "envelope") and not track.has_truth({"cells": {"n": [[9, 9]]}}, "envelope")
+    assert not track.has_truth({"cells": None}, "envelope")
+
+
+def test_lost_trees_are_counted_against_the_truths_asked_for(monkeypatch):
+    import track
+    from calib_study import table
+    trees = {"a": {"group": "p", "height_m": 9.0, "dbh_cm": 30.0}, "b": {"group": "p", "height_m": 8.0, "dbh_cm": None},
+             "c": {"group": "q", "height_m": 7.0, "dbh_cm": 20.0}}
+    m = {"report": {}, "unmatched": ["b", "c"], "matched": {"a": {}}}
+    monkeypatch.setattr(track, "scene_files", lambda c, s: ({"a": {}}, {"a": trees["a"]}, {"a": None}, m))
+    monkeypatch.setattr(track, "expected", lambda f, c: None)
+
+    class Case:
+        id, group, truth, members = "a", "p", [9.0], [np.arange(32.0)[:, None]]
+    monkeypatch.setattr(table, "score_cell", lambda *a, quantities=(), **k: ({}, {q: [Case()] for q in quantities}))
+    monkeypatch.setattr(table, "score_cases", lambda *a, **k: {"coverage": {"90": None}})
+    monkeypatch.setattr(table, "tree_scores", lambda k, q: {"cov90": 1.0})
+    c = {"name": "x", "role": "Munich", "arm": "M", "leaf_on": False, "real": True, "no_truth": ["crown_radius_m", "wood_volume_5cm_m3",
+         "crown_base_m", "envelope"], "scenes": [{"folder": "p", "replicate": 0, "doc": {"trees": trees}}]}
+    doc, _ = track.score(c, 2)
+    Q = doc["quantities"]
+    assert Q["height_m"]["lost_trees"] == 2 and Q["dbh_cm"]["lost_trees"] == 1       # b has no DBH truth, so only c was lost
+
+
+def test_the_christchurch_cell(tmp_path, monkeypatch):
+    import csv
+
+    import laspy
+    rows = [("a", 1570995, 5180500, 1, 1, 9), ("b", 1571003, 5180500, 0, 0, 8), ("c", 1571500, 5180500, 1, 0, 7), ("d", 1571400, 5180400, 0, 0, "")]
+    (tmp_path / "t" / "christchurch").mkdir(parents=True)
+    with open(tmp_path / "t" / "christchurch" / "christchurch_stems.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "x", "y", "scored", "survey_accurate", "height_m", "crown_radius_m", "dbh_cm"])
+        w.writerows([*r, 2.5, ""] for r in rows)
+    (tmp_path / "t" / "truth_errors.json").write_text(json.dumps({"Christchurch": {"height_m": {"uniform": 0.5}, "crown_radius_m": {
+        "uniform": 0.25, "if_spread_is_a_radius": 0.5}}}))
+    h = laspy.LasHeader(point_format=6, version="1.4")
+    h.scales, h.offsets = [0.01] * 3, [1570000, 5180000, 0]
+    a = laspy.LasData(h)
+    a.x, a.y, a.z = np.array([[1570000, 1571999], [5180000, 5180999], [0, 1.0]])
+    (tmp_path / "laz").mkdir()
+    a.write(tmp_path / "laz" / "x.laz")
+
+    def run(*more):
+        monkeypatch.setattr(sys, "argv", ["x", "christchurch", *(str(tmp_path / p) for p in ("t", "laz", "r")), "M", *more])
+        scenes.main()
+    run("--dry")
+    assert not (tmp_path / "r").exists()
+    run()
+    run("--spread-is-radius")
+    c = track.load(tmp_path / "r" / "christchurch_M.json")
+    S = {s["folder"]: s["doc"] for s in c["scenes"]}
+    one, two = S["christchurch/1570_5180"], S["christchurch/1571_5180"]
+    assert set(one["trees"]) == {"a"} and {t["id"] for t in one["stems"]} == {"a", "b"}              # b is over the edge, and competes
+    assert set(two["trees"]) == {"c"} and {t["id"]: t["scored"] for t in two["stems"]} == {"a": False, "b": False, "c": True, "d": False}
+    assert one["trees"]["a"]["trunk_xy"] == [1570995, 5180500] and two["trees"]["c"]["trunk_xy"] is None
+    assert c["sigma"]["crown_radius_m"] == [0.25, "uniform"] and c["dbh_height_m"] == 1.4 and c["crs"] == "EPSG:2193"
+    t = track.truth_of(two["trees"]["c"], (1571000, 5180000), "k")
+    assert t["trunk_xy_m"] is None and not track.has_truth(two["trees"]["c"], "trunk_xy_m") and track.has_truth(one["trees"]["a"], "trunk_xy_m")
+    s = track.load(tmp_path / "r" / "christchurch_M_spread_is_radius.json")
+    assert s["scenes"][0]["doc"]["trees"]["a"]["crown_radius_m"] == 5 and s["sigma"]["crown_radius_m"] == [0.5, "uniform"]

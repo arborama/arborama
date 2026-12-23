@@ -5,7 +5,8 @@
 
     PYTHONPATH=study:src python study/scenes.py virtual TABLES RUNS PRESET FOLIAGE ARM [--development | --confirmatory]
     PYTHONPATH=study:src python study/scenes.py weiser TABLES INPUTS RUNS DENSITY ARM
-    PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM
+    PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM [--registered-dbh]
+    PYTHONPATH=study:src python study/scenes.py christchurch TABLES TILES RUNS ARM [--spread-is-radius] [--dry]
 
 Writes RUNS/<cell>.json and a truth file a scene, and puts each scene's cloud in its raw/lidar folder (a link). The virtual
 clouds are the folders scene.py leaves, RUNS/<preset>/<foliage>/<tree>. truth errors come from TABLES/truth_errors.json.
@@ -63,14 +64,16 @@ def weiser_truth(r, cells) -> dict:
             "group": r["plot"]}
 
 
-def munich_truth(r, cells, offset) -> dict:
-    """The truth's bands start at the TreeML base; the model's start at the airborne ground under the same stem."""
-    return {"height_m": num(r, "height_m"), "crown_base_m": num(r, "crown_base_m"), "dbh_cm": num(r, "dbh_cm"),
+def munich_truth(r, cells, offset, registered_dbh=False) -> dict:
+    """The truth's bands start at the TreeML base; the model's start at the airborne ground under the same stem. The DBH is left out
+    where reading T14 leaves it out, or with registered_dbh only where the table has none."""
+    return {"height_m": num(r, "height_m"), "crown_base_m": num(r, "crown_base_m"),
+            "dbh_cm": num(r, "dbh_cm") if registered_dbh or r["dbh_scored"] == "1" else None,
             "wood_volume_5cm_m3": num(r, "wood_volume_5cm_m3"), "trunk_xy": [num(r, "x") + offset[0], num(r, "y") + offset[1]],
             "ground_z": num(r, "als_ground_z"), "cells": cells, "group": r["project"]}
 
 
-def write_cell(runs, cell, scenes) -> Path:
+def write_cell(runs, cell, scenes, truth="truth.json") -> Path:
     """scenes: [{folder, bbox, replicate, clouds, stems, trees}]"""
     runs.mkdir(parents=True, exist_ok=True)
     out = []
@@ -81,8 +84,8 @@ def write_cell(runs, cell, scenes) -> Path:
             q = d / "raw" / "lidar" / p.name
             if not q.exists():
                 os.symlink(p.resolve(), q)
-        (d / "truth.json").write_text(json.dumps({"stems": s["stems"], "trees": s["trees"]}))
-        out.append({"folder": s["folder"], "bbox": s["bbox"], "replicate": s.get("replicate", 0), "truth": f"{s['folder']}/truth.json"})
+        (d / truth).write_text(json.dumps({"stems": s["stems"], "trees": s["trees"]}))
+        out.append({"folder": s["folder"], "bbox": s["bbox"], "replicate": s.get("replicate", 0), "truth": f"{s['folder']}/{truth}"})
     p = runs / f"{cell['name']}.json"
     p.write_text(json.dumps({**cell, "scenes": out}, indent=1))
     print(p, len(out), "scenes,", sum(len(s["trees"]) for s in scenes), "scored trees")
@@ -163,13 +166,69 @@ def munich(a):
         b = box([[num(r, "x") + off[0], num(r, "y") + off[1]] for r in rows])
         tiles = [t for t in sorted(a.tiles.glob("laser_*.laz")) if meets(t.name, b)]
         scenes.append({"folder": f"munich/{p}", "clouds": tiles, "bbox": b,
-                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off) for r in rows if r["scored"] == "1"},
+                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off, a.registered_dbh) for r in rows if r["scored"] == "1"},
                        "stems": [{"id": r["id"], "x": num(r, "x") + off[0], "y": num(r, "y") + off[1], "scored": r["scored"] == "1",
                                   "height_m": num(r, "height_m")} for r in rows]})
-    write_cell(a.runs, {"name": f"munich_{a.arm}", "role": "Munich", "arm": a.arm, "leaf_on": False, "real": True, "crs": "EPSG:25832",
+    tag = "_registered_dbh" if a.registered_dbh else ""         # the same scenes and builds, another truth (T14, reported beside)
+    write_cell(a.runs, {"name": f"munich_{a.arm}{tag}", "role": "Munich" + tag.replace("_", " "), "arm": a.arm, "leaf_on": False, "real": True, "crs": "EPSG:25832",
                         "vegetation_classes": [20], "trunk_height_m": 0.0, "dbh_height_m": 1.3, "sigma": sigmas(a.tables, "Munich"),
                         "no_truth": ["crown_radius_m", "shadow_day_m2h"] + ([] if g1["passes"] else ["trunk_xy_m"]),
-                        "lidar_credit": "Bayerische Vermessungsverwaltung, CC BY 4.0"}, scenes)
+                        "lidar_credit": "Bayerische Vermessungsverwaltung, CC BY 4.0"}, scenes, f"truth{tag}.json")
+
+
+def christchurch_scenes(R, size=1000.0) -> dict:
+    """{(east, north) of a block's corner: (scored trees in it, every stem of its scene)}. A scored tree belongs to the one block
+    it stands in. The scene reaches MARGIN further, and every record in it enters the matching."""
+    P = np.array([[float(r["x"]), float(r["y"])] for r in R])
+    block = [tuple(k) for k in (np.floor(P / size) * size).tolist()]
+    own = {}
+    for r, k in zip(R, block):
+        if r["scored"] == "1":
+            own.setdefault(k, []).append(r)
+    out = {}
+    for k in sorted(own):
+        near = ((P >= np.array(k) - MARGIN) & (P < np.array(k) + size + MARGIN)).all(1)
+        out[k] = own[k], [R[i] for i in np.flatnonzero(near)]
+    return out
+
+
+def christchurch_truth(r, group, spread_is_radius=False) -> dict:
+    """Heights and spreads are visual estimates. A trunk position counts only where the council calls it survey accurate."""
+    c = num(r, "crown_radius_m")
+    return {"height_m": num(r, "height_m"), "crown_radius_m": c if c is None or not spread_is_radius else 2 * c, "dbh_cm": num(r, "dbh_cm"),
+            "trunk_xy": [num(r, "x"), num(r, "y")] if r["survey_accurate"] == "1" else None, "group": group}
+
+
+def christchurch(a):
+    """TILES holds the 2024-25 flight's .laz files. They meet a scene by the box in their own header. --dry lists what is needed."""
+    sig = json.loads((a.tables / "truth_errors.json").read_text())["Christchurch"]
+    S = christchurch_scenes(read(a.tables / "christchurch/christchurch_stems.csv"))
+    if a.dry:
+        print(len(S), "scenes,", sum(len(o) for o, _ in S.values()), "scored trees,", sum(len(n) for _, n in S.values()), "stems")
+        return
+    import laspy
+    boxes = {}
+    for f in sorted(a.tiles.glob("*.la[sz]")):
+        with laspy.open(f) as h:
+            boxes[f] = [*h.header.mins[:2], *h.header.maxs[:2]]
+    scenes = []
+    for (e, n), (own, near) in S.items():
+        b, name, ids = [e - MARGIN, n - MARGIN, e + 1000 + MARGIN, n + 1000 + MARGIN], f"{e / 1000:.0f}_{n / 1000:.0f}", {r["id"] for r in own}
+        tiles = [f for f, t in boxes.items() if t[0] < b[2] + 70 and t[2] > b[0] - 70 and t[1] < b[3] + 70 and t[3] > b[1] - 70]
+        if not tiles:
+            raise SystemExit(f"no cloud for scene {name}")
+        scenes.append({"folder": f"christchurch/{name}", "clouds": tiles, "bbox": b,
+                       "trees": {r["id"]: christchurch_truth(r, name, a.spread_is_radius) for r in own},
+                       "stems": [{"id": r["id"], "x": num(r, "x"), "y": num(r, "y"), "scored": r["id"] in ids, "height_m": num(r, "height_m")}
+                                 for r in near]})
+    tag = "_spread_is_radius" if a.spread_is_radius else ""
+    r = sig["crown_radius_m"]
+    write_cell(a.runs, {"name": f"christchurch_{a.arm}{tag}", "role": "Christchurch" + tag.replace("_", " "), "arm": a.arm, "leaf_on": True,
+                        "real": True, "crs": "EPSG:2193", "vegetation_classes": a.vegetation_classes, "trunk_height_m": 0.0, "dbh_height_m": 1.4,
+                        "sigma": {"height_m": [sig["height_m"]["uniform"], "uniform"],
+                                  "crown_radius_m": [r["if_spread_is_a_radius" if a.spread_is_radius else "uniform"], "uniform"]},
+                        "no_truth": ["crown_base_m", "wood_volume_5cm_m3", "shadow_day_m2h", "envelope"],
+                        "lidar_credit": a.credit}, scenes, f"truth{tag}.json")
 
 
 def meets(name, b, side=1000, pad=70):
@@ -212,7 +271,8 @@ def join_sources(out: Path, stem: str) -> None:
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n, args in (("virtual", ("tables", "runs")), ("weiser", ("tables", "inputs", "runs")), ("munich", ("tables", "tiles", "runs"))):
+    for n, args in (("virtual", ("tables", "runs")), ("weiser", ("tables", "inputs", "runs")), ("munich", ("tables", "tiles", "runs")),
+                    ("christchurch", ("tables", "tiles", "runs"))):
         p = sub.add_parser(n)
         for x in args:
             p.add_argument(x, type=Path)
@@ -223,8 +283,15 @@ def main():
             p.add_argument("density", choices=("LINZ-mid", "LINZ-low", "full"))
             p.add_argument("--ground", type=Path, help="the same clouds with their ground classified")
         p.add_argument("arm", choices=("G", "M"))
+        if n == "munich":
+            p.add_argument("--registered-dbh", action="store_true", help="every published DBH that is a number, as registered")
         if n == "virtual":
             p.add_argument("--confirmatory", dest="group", action="store_const", const="confirmatory", default="development")
+        if n == "christchurch":
+            p.add_argument("--spread-is-radius", action="store_true", help="the sensitivity analysis of section 7.4")
+            p.add_argument("--vegetation-classes", type=int, nargs="*", help="as the flight's own report names them")
+            p.add_argument("--credit", default="", help="the credit line the source asks for")
+            p.add_argument("--dry", action="store_true", help="only count the scenes; needs no cloud")
     p = sub.add_parser("join")
     p.add_argument("out", type=Path)
     p.add_argument("stem")
@@ -232,7 +299,7 @@ def main():
     if a.cmd == "join":
         join_sources(a.out, a.stem)
     else:
-        {"virtual": virtual, "weiser": weiser, "munich": munich}[a.cmd](a)
+        {"virtual": virtual, "weiser": weiser, "munich": munich, "christchurch": christchurch}[a.cmd](a)
 
 
 if __name__ == "__main__":

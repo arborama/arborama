@@ -109,3 +109,20 @@ It runs on each thinned cloud by itself, because those clouds stand for flights 
 full-density clouds that section 7.2 also reports. Its ground is compared with the
 ground-scan ground at the stems and the difference is reported. **The settings are not changed whatever that comparison shows.** The
 settings were written here before the filter was run on any Weiser cloud.
+
+## T14: Munich trunk diameters (section 7.3). This changes a registered rule
+
+Decided by Tim Welch on 23 December 2026 ("Yes to T14"), before any Arborama output was built for, joined to or compared with a Munich tree.
+
+The text takes the DBH in TreeML's table as the truth for every scored tree. Set against the diameter of the same tree's model at 1.3 m (the
+operator of the virtual track), the median ratio is 1.01 and half of the 3,746 trees with a model lie between 1.00 and 1.06. Some values are impossible,
+up to kilometres, and the table marks a missing one with 2.7e308.
+
+**Rule.** A tree is scored for DBH only if the published value is a number and lies within a factor of 1.25 of its model's diameter, which is
+about five times the registered truth error (0.042 in log units). The published value stays the truth. The model only decides whether it is used.
+
+- 354 of the 3,746 trees with a model fall outside. Among the 3,705 scored trees it is 350: 332 published values are too large, 7 too small, 8 are missing,
+  and 3 models have no stem at 1.3 m. 3,355 trees in all 40 projects are scored for DBH.
+- These trees stay in for height, crown base, envelope, trunk position, wood volume and the matching. They are not counted as trees Arborama lost.
+- **Limit.** The rule keeps the trees whose stems are easy to measure from the ground, so DBH coverage in Munich speaks for those trees.
+- **Reported beside it:** the DBH result on the truth as registered, without the 8 trees that have no value (`scenes.py munich --registered-dbh`).

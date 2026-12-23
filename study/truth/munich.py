@@ -26,6 +26,13 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 VEGETATION, GROUND, REACH = 20, 2, 25.0
+DBH_FACTOR = 1.25                                               # T14: how far a published DBH may lie from its tree's model
+
+
+def dbh_usable(published_cm, model_cm) -> bool:
+    """T14: the published DBH is a number, and within a factor of 1.25 of the stem diameter of the tree's model at 1.3 m. The table
+    marks a missing value with 2.7e308 m, which is infinite in cm."""
+    return bool(model_cm and published_cm and np.isfinite(published_cm) and 1 / DBH_FACTOR <= published_cm / model_cm <= DBH_FACTOR)
 
 
 def tile_facts(las, name):
@@ -98,6 +105,8 @@ def one(job):
             p0 = q["start"] - q["start"][0]
             p1 = p0 + a * q["length"][:, None]
             st = q["BranchOrder"] == 0
+            at = op.stem_at((p0[st], p1[st], q["radius"][st]), 1.3)
+            row["dbh_model_cm"] = None if at is None else 100 * at[1]
             g = np.random.default_rng([20261220, 11, int(r["row"])])
             row.update(wood_volume_5cm_m3=op.wood_volume(p0, p1, q["radius"]), crown_base_m=op.crown_base(
                 op.sample_cylinders(p0, p1, q["radius"], g), (p0[st], p1[st], q["radius"][st]), 0.0))
@@ -136,6 +145,9 @@ def main():
         res = list(ex.map(one, jobs, chunksize=16))
     for r, _ in res:
         r["scored"] = int(bool(r["has_model"] and r.get("passes_g2") and r["id"] not in dev and "problem" not in r))
+        r["dbh_scored"] = int(bool(r["scored"] and dbh_usable(r["dbh_cm"], r.get("dbh_model_cm"))))
+        if not np.isfinite(r["dbh_cm"]):
+            r["dbh_cm"] = None
     keys = list(dict.fromkeys(k for r, _ in res for k in r))
     with open(out / "munich_truth.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, keys)
@@ -147,7 +159,7 @@ def main():
         print(p, hashlib.sha256((out / p).read_bytes()).hexdigest())
     n_c = sum("passes_g2" in r for r, _ in res)
     print(len(res), "trees,", n_c, "with a cloud,", sum(r.get("passes_g2", 0) for r, _ in res), "pass G2,",
-          sum(r["scored"] for r, _ in res), "scored")
+          sum(r["scored"] for r, _ in res), "scored,", sum(r["dbh_scored"] for r, _ in res), "of them for DBH")
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "study" / "truth"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "study"))
 import christchurch as ch  # noqa: E402
 import remotezip  # noqa: E402
 import virtual  # noqa: E402
@@ -311,3 +312,22 @@ def test_the_ground_check_takes_scans_of_stems_that_are_not_scored(tmp_path, mon
     wc.main()
     d = json.loads((tmp_path / "o.json").read_text())
     assert d["stems"] == 1 and d["LINZ-mid"]["stem_replicates"] == 1 and d["LINZ-mid"]["median_m"] == 0.2
+
+
+def test_a_munich_dbh_counts_only_near_its_models(tmp_path):
+    import munich
+    import scenes
+    assert munich.DBH_FACTOR == 1.25
+    ok = [(40, 40), (50, 40), (32, 40)]
+    no = [(50.1, 40), (31.9, 40), (float("inf"), 40), (0, 40), (40, None), (None, 40), (float("nan"), 40)]
+    assert all(munich.dbh_usable(*v) for v in ok) and not any(munich.dbh_usable(*v) for v in no)
+    r = {"height_m": "9", "crown_base_m": "2", "dbh_cm": "513.8", "dbh_scored": "0", "wood_volume_5cm_m3": "1", "x": "1", "y": "2",
+         "als_ground_z": "0", "project": "p"}
+    assert scenes.munich_truth(r, None, (0, 0))["dbh_cm"] is None                    # kept for everything else
+    assert scenes.munich_truth(r, None, (0, 0))["height_m"] == 9 and scenes.munich_truth(r, None, (0, 0), True)["dbh_cm"] == 513.8
+    assert scenes.munich_truth({**r, "dbh_scored": "1"}, None, (0, 0))["dbh_cm"] == 513.8
+    assert scenes.munich_truth({**r, "dbh_cm": ""}, None, (0, 0), True)["dbh_cm"] is None          # no value: in neither
+    s = [{"folder": "munich/p", "bbox": [0, 0, 1, 1], "stems": [], "trees": {}}]
+    a, b = (json.loads(scenes.write_cell(tmp_path, {"name": n}, s, t).read_text())["scenes"][0]["truth"]
+            for n, t in (("m", "truth.json"), ("m_registered_dbh", "truth_registered_dbh.json")))
+    assert a != b and (tmp_path / a).is_file() and (tmp_path / b).is_file()

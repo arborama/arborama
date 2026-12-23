@@ -27,7 +27,7 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 |---|---|
 | Virtual | 230 Wytham and 230 TreeML trees as drawn: 200 and 200 confirmatory (67, 67 and 66 a third), 30 and 30 development. All 460 models give every wood truth |
 | Weiser | 258 trees with ground and airborne scans, in 12 plots: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. 1,491 stems enter the matching |
-| Munich | 3,705 trees in 40 projects. Of the 3,755, 9 have no model (3,746 do; the paper says 3,744), 12 fail gate G2 and 30 are development trees, one of them among the 12 |
+| Munich | 3,705 trees in 40 projects, 3,355 of them for DBH (T14). Of the 3,755, 9 have no model (3,746 do; the paper says 3,744), 12 fail gate G2 and 30 are development trees, one of them among the 12 |
 | Christchurch | 2,083 trees: 2,000 sampled and 84 survey-accurate, one of them in both. 125,597 records enter the matching: 125,549 Current and the 48 of T12 |
 
 The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The plot boundary is the cloud's convex hull. The 60 clouds of each density came out at
@@ -35,17 +35,18 @@ The Weiser clouds are thinned as registered, five times each to 15 and 6 returns
 
 ## Weiser ground
 
-The filter of T2 ran once on the 120 thinned clouds. The 12 full-density clouds follow. The settings were entered first (f826cc3). `weiser_classify.py` writes the clouds and
-`weiser_ground_check.py` compares them with the ground scans, for the record only. At the 83 scored stems of the five plots read so far, five
+The filter of T2 ran once on the 120 thinned clouds and the 12 full-density ones. The settings were entered first (f826cc3). `weiser_classify.py` writes the clouds and
+`weiser_ground_check.py` compares them with the ground scans, for the record only. At all 258 scored stems, five
 thinnings each, the filter's ground (median within 2 m) against the scan ground:
 
 | Density | Median | 5th to 95th percentile | More than 0.5 m apart | No ground point within 2 m |
 |---|---|---|---|---|
-| 15 returns/m² | +0.06 m | −0.32 to +0.52 m | 25 of 410 | 5 of 415 |
-| 6 returns/m² | +0.05 m | −0.29 to +0.61 m | 41 of 374 | 41 of 415 |
+| Full | +0.01 m | −0.35 to +0.34 m | 12 of 258 | none |
+| 15 returns/m² | +0.01 m | −0.35 to +0.40 m | 60 of 1,282 | 8 of 1,290 |
+| 6 returns/m² | +0.01 m | −0.37 to +0.46 m | 77 of 1,186 | 104 of 1,290 |
 
-The plot medians run from −0.09 to +0.19 m (BR05). A ground set too high makes a tree look too short by the same amount, and that stays in the
-study's result. The other seven plots follow when their scans are read.
+At 15 returns/m² the plot medians run from −0.10 (SP02) to +0.19 m (BR05). A ground set too high makes a tree look too short by the same amount, and
+that stays in the study's result.
 
 ## LeafGen
 
@@ -59,10 +60,22 @@ All 40 projects. TreeML stems against low airborne returns give an offset of 0.0
 fronts against LoD2 walls give 0.007 m east and −0.011 m north (0.006 m). The two differ by 0.015 m. There is no sign of the 0.8 m
 datum offset the text warned about.
 
+## Truth errors (for amendment A1)
+
+| Track | Quantity | σ | From |
+|---|---|---|---|
+| Weiser | height | 0.212 m | ground scan against drone, 249 trees |
+| Weiser | DBH | 0.108 (log) | ground scan against tape, 77 trees |
+| Weiser | overall crown radius | 0.029 (log of radius + 0.1 m) | ground scan against drone, 249 trees |
+| Weiser | crown base | 2.77 m | ground scan against hypsometer, 77 trees |
+| Munich | wood volume over 5 cm | 0.072 (log) | ten models each of 588 Wytham trees |
+| Munich | crown base | 0.303 m | the same |
+| Munich | DBH | 0.042 (log) | the text |
+
 ## Operating characteristics
 
-Rerun with these counts. Weiser's 258 trees all have every scalar truth, so the scalar figures below are final for the matching's upper
-bound. The envelope figures use the counted cells without leaves until the leaf-on table is done.
+On the final counts, with leaf-on cells for the virtual track. They assume that every scored tree is matched to a crown, so they are upper bounds.
+The provisional counts gave the same figures.
 
 | | Called calibrated, if it is |
 |---|---|
@@ -85,15 +98,15 @@ All stay in the scored set, because the text has no rule for leaving them out. `
 - 11 Wytham models hold a few cylinders of no length.
 - Munich, of the 3,705: 300 clouds have their lowest part more than 1 m from the authors' stem. At 517 trees the airborne ground differs by more
   than 0.5 m from the tree's base, nearly always below it. 54 clouds reach more than 1 m above the published height, one by 38 m.
-- **Munich trunk diameters.** 47 scored trees have a published DBH over 4 m, 8 of them the file's mark for "no value" (2.7e308). See T14.
+- 350 of the 3,705 Munich trees have a published DBH that is missing or far from their model's. They are not scored for DBH (T14).
 
 ## Whole-track scripts
 
 `study/scenes.py` and `study/track.py` take a cell from its folders to its tables, and `study/track_check.py` runs them on the
 five development trees. The virtual cell gives the same scores as the earlier separate script, apart from 0.01 m²·h in one-day
 shadow (the scene's latitude is no longer rounded). A made-up real track of two plots, five thinnings and truth errors also
-runs to its tables. Any tree that is not a development tree is refused until the package is the tagged 0.2.0. A cell file for
-Christchurch is not written, because its airborne cloud is not here.
+runs to its tables. Any tree that is not a development tree is refused until the package is the tagged 0.2.0. The Christchurch
+cell is written and tested on made-up trees. It needs its airborne cloud, the flight's vegetation classes and its credit line.
 
 ## Readings T1 to T13, settled
 
@@ -102,7 +115,7 @@ any Arborama result in view.
 
 | # | Where the text is silent or cannot be followed | Decision |
 |---|---|---|
-| T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.18 m so far, with the authors' stem height as the ground until the plot scans are read) |
+| T1 | **Weiser height.** The text names "the authors' per-tree TLS height". They publish none for these trees, and say scan heights are less reliable than airborne or drone ones | The top of the tree's TLS cloud above the ground. Drone height stays secondary and sets the error (0.21 m) |
 | T2 | **Weiser ground class.** The airborne clouds carry one class for every point. Arborama needs ground points | The SMRF filter in PDAL at its published defaults, on each cloud, never tuned |
 | T3 | Weiser stem position. The paper defines it as the mean of a slice through the bottom of the stem. No field position is published | Model position at the stem's foot; truth error 0, a stated limit |
 | T4 | Weiser file suffixes (140m, 200m, 300m) | They are the plot's side, says the paper, and there is one file a plot. Nothing to choose |
@@ -116,13 +129,14 @@ any Arborama result in view.
 | T12 | Christchurch "Survey Accurate" trees. The text counts 247: 168 "Current" and 79 "Defects Liability", with no date filter, though it also says "Current" only | Both statuses, with the date filter: 36 + 48 = 84. Of the other 163, 117 have no date and 46 an older one |
 | T13 | 2,089 Christchurch records appear twice, alike in every field | Counted once |
 
-## T14, open: Munich trunk diameters
+## T14: Munich trunk diameters
 
-**Not decided and not in section 11.** The registered truth is the DBH in TreeML's table. Set against the diameter of the same tree's model at
-1.3 m (3,746 trees), the median ratio is 1.01 and half of the trees lie between 1.00 and 1.06. But 347 published values are more than 1.25 times
-the model's and 185 more than twice. For 7 the published value is less than 1/1.25 of the model's. The largest model diameter is 0.90 m, while 100
-published ones exceed 1.5 m, on trees as low as 6 m. No Arborama output was involved.
+Accepted by Tim Welch on 23 December 2026 and entered in section 11 and [A0_DECISIONS.md](A0_DECISIONS.md). It changes a registered rule: a published
+DBH counts only within a factor of 1.25 of the tree's model at 1.3 m. The columns `dbh_model_cm` and `dbh_scored` of `munich_truth.csv` carry it. Of
+the 3,746 trees with a model, 354 fall outside. The largest model diameter is 0.90 m, while 100 published ones exceed 1.5 m, on trees as low as 6 m.
 
-Proposal: a Munich tree is scored for DBH only if the published value is a number and lies within a factor of 1.25 of its model's diameter at 1.3 m
-(about five times the registered truth error of 0.042 in log units). The other trees stay in for every other quantity. The result on the
-truth as registered, without the trees that have no value, is reported beside it. The rule favours trees that are easy to measure from the ground, a limit to state.
+## T15, open: clusters in Christchurch
+
+**Not decided and not in section 11.** The intervals of the real tracks allow for trees that go together, by plot on Weiser and by project in Munich.
+Christchurch has neither. `scenes.py christchurch` cuts the city into 1 km squares, 221 of them with a scored tree, and proposes each square as a cluster.
+The Christchurch check is indicative and enters no test.

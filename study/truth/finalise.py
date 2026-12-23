@@ -136,6 +136,8 @@ def doubtful(V, on, W, M, C):
             add("Munich", r, f"airborne ground {num(r, 'als_ground_z') - num(r, 'base_z'):+.1f} m from the tree's base")
         if abs(num(r, "cloud_top_above_base") - num(r, "height_m")) > 1:
             add("Munich", r, "cloud's top over 1 m from the authors' height")
+        if r["scored"] == "1" and r["dbh_scored"] != "1":
+            add("Munich", r, f"published DBH {r['dbh_cm'][:6] or 'missing'} cm, model {r['dbh_model_cm'][:5] or 'none'} cm: not scored for DBH")
     for r in C:
         if r["scored"] == "1":
             for k, n in (("crown_radius_m", "crown spread"), ("dbh_cm", "DBH")):

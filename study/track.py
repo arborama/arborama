@@ -152,14 +152,21 @@ def cmd_build(a) -> None:
 
 def truth_of(t: dict, origin, key: str) -> dict:
     """A truth in the scene's work frame, as calib_study.table wants it."""
-    x, y = t["trunk_xy"]
+    p = t.get("trunk_xy")
     cells = None
     if t.get("cells"):
         n = np.asarray(t["cells"]["n"])
         cells = {"n": n, "r": np.asarray(t["cells"]["r"], float), "counted": n >= 10}
     return {**{k: t.get(k) for k in ("height_m", "crown_base_m", "crown_radius_m", "dbh_cm", "wood_volume_5cm_m3",
                                      "shadow_day_m2h", "group")},
-            "trunk_xy_m": np.array([x - origin[0], y - origin[1]]), "ground_z_m": float(t["ground_z"]), "cells": cells, "key": key}
+            "trunk_xy_m": None if p is None else np.array([p[0] - origin[0], p[1] - origin[1]]), "ground_z_m": float(t.get("ground_z") or 0), "cells": cells, "key": key}
+
+
+def has_truth(t: dict, q: str) -> bool:
+    """Whether the truth file asks for q of this tree. A tree without that truth is not one that Arborama lost."""
+    if q == "envelope":
+        return bool(t.get("cells")) and any(v >= 10 for row in t["cells"]["n"] for v in row)
+    return t.get("trunk_xy" if q == "trunk_xy_m" else q) is not None
 
 
 def expected(files, c) -> object:
@@ -196,9 +203,9 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
     """(results, cases by quantity). Replicates of a real track are joined as section 7.2 says."""
     from calib_study import bands, table
     sigma = {q: tuple(v) for q, v in (c.get("sigma") or {}).items()}
-    per, raw, reports, lost, group, height = {}, {}, {}, {}, {}, {}
     reps = sorted({s["replicate"] for s in c["scenes"]})
     quantities = [q for q in table.QUANTITIES if (c["leaf_on"] or q != "shadow_day_m2h") and not (c["real"] and q in c.get("no_truth", ()))]
+    per, raw, reports, lost, group, height, asked = {}, {}, {}, {}, {}, {}, {q: set() for q in quantities}
     for r in reps:
         files, truths, folder = {}, {}, {}
         for s in (s for s in c["scenes"] if s["replicate"] == r):
@@ -211,6 +218,9 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
                 lost.setdefault(i, []).append(r)
             for i, t in s["doc"]["trees"].items():
                 group[i], height[i] = t.get("group"), t.get("height_m")
+                for q in quantities:
+                    if has_truth(t, q):
+                        asked[q].add(i)
         if not files:
             continue
         exp = expected(files, c)
@@ -232,13 +242,13 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
             res[q]["raw_coverage90"] = table.score_cases(y, q, c["real"], 2)["coverage"]["90"] if y else None
             res[q]["truth_error"] = list(sigma[q])
         # section 7: trees that should have been scored and were not enter as not covered
-        gone = sorted(set(group) - {k.id for k in cases[q]})
+        gone = sorted(asked[q] - {k.id for k in cases[q]})
         if cases[q]:
             y = [table.tree_scores(k, q)["cov90"] for k in cases[q]]
             ind = [len(k.truth) for k in cases[q]]
             res[q]["lost_trees"] = len(gone)
             res[q]["with_lost_trees_as_misses"] = table.with_lost_trees(
-                y, [k.group for k in cases[q]] if c["real"] else None, [group[g] for g in gone] if c["real"] else None, len(gone),
+                y, [k.group for k in cases[q]] if c["real"] else None, [group[g] for g in gone] if c["real"] else None, 0 if c["real"] else len(gone),
                 sum(ind), max(1, round(float(np.mean(ind)))))
         # an arm is judged only on quantities whose every ensemble has width (section 5's gate is run on its own cell)
         # (for the envelope, a tree with no width in any cell: single cells may be empty in every member)
