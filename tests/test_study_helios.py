@@ -174,17 +174,15 @@ def test_the_cloud_is_las_14_with_whole_pulses(tmp_path):
     assert len(np.unique(las.gps_time)) == 12000
 
 
-def test_presets_are_complete_or_marked_as_drafts():
+def test_presets_are_complete():
     doc = json.loads((Path(sim.HERE) / "presets.json").read_text())
     assert set(doc["presets"]) == {"LINZ-mid", "LINZ-mid-6", "LINZ-low", "AHN4-like", "3DEP-like", "Bavaria-like"}
-    assert doc["frozen"] is False
+    assert isinstance(doc["frozen"], bool)
     for n, p in doc["presets"].items():
+        assert "basis" in p or "thin_of" in p
         if "thin_of" in p:
             assert p == {**p, "thin_of": "LINZ-mid", "target_returns_per_m2": 6}
             with pytest.raises(ValueError):
-                sim.load_preset(n)
-        elif None in [*p.values(), *p["scanner"].values(), *p["noise"].values()]:
-            with pytest.raises(ValueError, match="draft"):
                 sim.load_preset(n)
         else:
             q = sim.load_preset(n)
@@ -194,6 +192,14 @@ def test_presets_are_complete_or_marked_as_drafts():
             dens = np.array([sim.first_return_density(q, y).sum() for y in ys])
             assert dens.mean() == pytest.approx(q["target_returns_per_m2"], rel=0.06)
             assert dens.max() / dens.min() < 1.25
+
+
+def test_a_preset_with_a_missing_value_is_refused(tmp_path):
+    doc = json.loads((Path(sim.HERE) / "presets.json").read_text())
+    doc["presets"]["LINZ-low"]["scanner"]["beam_divergence_rad"] = None
+    (tmp_path / "p.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="draft"):
+        sim.load_preset("LINZ-low", tmp_path / "p.json")
 
 
 def test_a_circular_scan_flies_past_the_plane_and_is_denser_at_its_edge():

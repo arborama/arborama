@@ -1,6 +1,6 @@
 {
  "frozen": false,
- "note": "Drafts for amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. A null is a value nobody has found yet, and a preset holding one cannot be used.",
+ "note": "Drafts for amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. Values that are assumed say so in 'basis'. The presets are frozen when A0 is filed.",
  "presets": {
   "LINZ-mid": {
    "height_m": 2020,
@@ -105,8 +105,8 @@
    "target_returns_per_m2": 16,
    "scanner": {
     "optics": "rotating",
-    "beam_divergence_rad": null,
-    "pulse_length_ns": null,
+    "beam_divergence_rad": 0.00025,
+    "pulse_length_ns": 3,
     "max_returns": 7
    },
    "noise": {
@@ -115,7 +115,7 @@
     "range_sd_m": 0.0541,
     "strip_sd_m": 0.05
    },
-   "basis": "Munich, 25 and 27 February 2022. The target is first returns. The sensor is not named anywhere found, so divergence and pulse length are open. Accuracy from the later national standard (0.15 m and 0.30 m at two sigma)."
+   "basis": "Munich, 25 and 27 February 2022. The target is first returns. The sensor is not named anywhere found. Divergence and pulse length are assumptions: 0.25 mrad at 1/e2, the most the RIEGL VQ-1560 II's data sheet allows (the nearest match to the tiles' scan pattern), and 3 ns as in the AHN4-like preset. Accuracy from the later national standard (0.15 m and 0.30 m at two sigma)."
   }
  }
 }

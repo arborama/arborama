@@ -8,11 +8,9 @@ Truth tables: [TRUTH_TABLES.md](TRUTH_TABLES.md).
 
 | # | Item | Needed |
 |---|---|---|
-| 1 | Bavaria-like: beam divergence and pulse length | The survey office's answer, or the fallback below |
-| 2 | Arborama 0.2.0: tag, commit, version DOI | The tag |
-| 3 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. Does not hold the tag |
-| 4 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description. In the data, TreeML's altitude is the lowest point of the tree's cloud (42 trees, median difference 0.000 m, largest 0.16 m). Christchurch publishes no definition |
-| 5 | The software lock file of the simulation server | To be copied here from the server |
+| 1 | Arborama 0.2.0: tag, commit, version DOI | The tag. A0 is filed straight after it |
+| 2 | Bavaria-like: the assumed beam divergence | Tim Welch's yes to freezing it now, by the rule under "Beam divergence in Munich" |
+| 3 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. This track is indicative, enters no test and holds up nothing else |
 
 ## The Auckland block
 
@@ -29,7 +27,7 @@ From `study/helios/presets.json`, where each has its basis and sources. HELIOS++
 | LINZ-low | 2,400 | 55 | 291 | 90 | 29° | 800 | 6 | oscillating | 0.354 | 3.5 | 5 |
 | AHN4-like | 1,400 | 185 | 2,197 | 354 | 29° | 480 | 23 | rotating | 0.25 | 3 | 7 |
 | 3DEP-like | 2,440 | 98 | 1,534 | 225 | 30° | 860 | 16.7 | rotating | 0.23 | 3 | 6 |
-| Bavaria-like | 910 | 210 | 999 | 208 | 26° | 250 | 16 | rotating | open | open | 7 |
+| Bavaria-like | 910 | 210 | 999 | 208 | 26° | 250 | 16 | rotating | 0.25 (assumed) | 3 (assumed) | 7 |
 
 | Preset | Platform, horizontal (m) | Platform, vertical (m) | Range (m) | Between strips (m) |
 |---|---|---|---|---|
@@ -43,15 +41,18 @@ Bavaria-like counts first returns, as registered. The scanners are written by `s
 
 ## Beam divergence in Munich
 
-No source found names the scanner of the flights of 25 and 27 February 2022. The survey office is to be asked. **Fallback, used only if no answer has come by 12 January
-2027 and Tim Welch accepts it: 0.25 mrad at 1/e², with a pulse of 3 ns.**
+No source found names the scanner of the flights of 25 and 27 February 2022. The survey office is to be asked. **Assumption: 0.25 mrad at 1/e², with a pulse of 3 ns.**
 
+- **Why it is frozen now.** Section 9, rule 5 wants every preset frozen before any confirmatory tree is simulated, and allows no change after that. Waiting for the answer would hold up the whole
+  virtual track, though the preset serves only the 230 TreeML trees flown without leaves, for H4 and the Munich part of test (e).
+- **If the office answers later.** The result at 0.25 mrad stays the registered one. If the true figure differs, the 230 flights are repeated with it and the comparison is reported beside, as a deviation.
+  If the answer comes before the preset is frozen, the true figure is used.
 - **Basis.** The tiles show straight, parallel scan lines all in one sense, as a rotating mirror makes, at about 1 MHz and up to 7 returns a pulse. The
   scanner of that kind sold before the flight whose data sheet is at hand, the RIEGL VQ-1560 II, gives at most 0.25 mrad at 1/e². Its two channels cross
   their lines, and the tiles show one direction only, so it is the nearest match and not an identification. Other current scanners give 0.23 (Leica TerrainMapper-2, Optech
   Galaxy T2000, RIEGL VQ-1560 III-S). The Optech Galaxy PRIME gives 0.25 mrad at 1/e, which is about 0.35 at 1/e².
 - **The pulse length is assumed.** 3 ns is the value the AHN4-like and 3DEP-like presets use. The VQ-1560 II's data sheet does not state one.
-- **Fixed on 23 December 2026 before any score that depends on it was seen.** At that point the number of returns from the simulated clouds had been seen: the median
+- **Chosen on 23 December 2026 before any score that depends on it was seen.** At that point the number of returns from the simulated clouds had been seen: the median
   development tree without leaves gives 1,009 returns at 0.15 mrad, 1,363 at 0.25 and 1,659 at 0.40.
 - **Range.** The 30 TreeML development trees are flown and built at 0.15, 0.25 and 0.40 mrad with the same random draws. All three are reported here.
 
@@ -73,14 +74,20 @@ and mean absolute error of the ensemble's median:
   radius. Height errors on those trees are 0.78, 0.66 and 0.66 m; the 30th tree, lost at 0.15 mrad, raises the other two columns. On the same trees, trunk position coverage falls by 34 points from 0.15 to 0.40 mrad (95% interval 14 to 55 points). At 0.25 mrad it
   is 21 points lower than at 0.15 (3 to 38) and 14 points higher than at 0.40 (−7 to 34). For every other quantity the shares in the band differ by 10 points at most,
   within what 29 trees can show.
-- **What follows.** If the fallback is used, the Munich paired comparison (H4) states this range beside its result, and its trunk position result is read with it.
-- **The fallback was not changed** after these figures. Thirty trees do not estimate coverage.
+- **What follows.** With an assumed divergence, the Munich paired comparison (H4) states this range beside its result, and its trunk position result is read with it.
+- **The assumption was not changed** after these figures. Thirty trees do not estimate coverage.
 
 ## Foliage
 
 F1 uses leafgen-py, which passed its run of record on 23 December 2026 on pooled leaves and failed the same check run by run (Octave 10.3.0, LeafGen
 v1.0.0). LeafGen needed three kinds of syntax change to run in Octave, none to the method; they are listed in leafgen-py's README and patch. Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
 from 30001 (Wytham) and 40001 (TreeML) in drawn order. F2 is the same leaf area as scattered small leaves in 0.5 m voxels (D6).
+
+## Base points (section 7)
+
+- **Munich.** Yazdi et al. (2024) take a tree's location as the centre of a circle fitted to the lowest 30 cm of its cloud, so it is a base point. Its altitude is the cloud's lowest point (42 trees read:
+  median difference 0.000 m, largest 0.16 m). Tree height is the vertical distance from the lowest to the highest point.
+- **Christchurch.** The council publishes no definition. The positions are taken as base points, a stated assumption.
 
 ## Envelope classes, from the 0.2.0 code
 
@@ -123,7 +130,7 @@ No quantity is underpowered in any cell.
 
 - AHN4: CC0 1.0, as PDOK's own feed for the AHN states (`service.pdok.nl/rws/ahn/atom/index.xml`, read 23 December 2026).
 - Simulations run on one Nectar instance: r3.xlarge, 16 virtual CPUs (AMD EPYC-Milan), 64 GB, Ubuntu 24.04.5, HELIOS++ 2.2.2 (release build, conda-forge), Python 3.12.15,
-  NumPy 2.5.5, SciPy 1.18.1. The environment's lock file goes into the release with the scoring code.
+  NumPy 2.5.5, SciPy 1.18.1. HELIOS++ 2.2.2 has an environment of its own with Python 3.13.18. Both are locked in `study/env/`.
 - Christchurch 2020–21 was flown with a Leica ALS60 (survey report). It sets no scan angle, as registered.
 - Ground filter for Weiser: PDAL 2.6.0, `filters.smrf`, settings in T2.
 
