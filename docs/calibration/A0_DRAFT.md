@@ -11,7 +11,8 @@ Truth tables: [TRUTH_TABLES.md](TRUTH_TABLES.md).
 | 1 | Bavaria-like: beam divergence and pulse length | The survey office's answer, or the fallback below |
 | 2 | Arborama 0.2.0: tag, commit, version DOI | The tag |
 | 3 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. Does not hold the tag |
-| 4 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description |
+| 4 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description. In the data, TreeML's altitude is the lowest point of the tree's cloud (42 trees, median difference 0.000 m, largest 0.16 m). Christchurch publishes no definition |
+| 5 | The software lock file of the simulation server | To be copied here from the server |
 
 ## The Auckland block
 
@@ -54,7 +55,7 @@ No source found names the scanner of the flights of 25 and 27 February 2022. The
   development tree without leaves gives 1,009 returns at 0.15 mrad, 1,363 at 0.25 and 1,659 at 0.40.
 - **Range.** The 30 TreeML development trees are flown and built at 0.15, 0.25 and 0.40 mrad with the same random draws. All three are reported here.
 
-**Effect of the divergence, development trees only.** Arm M, 32 members, no leaves, 0.2.0 candidate (source hash `0b3ca9ebe4304d93`). Share of trees whose truth lies in the 90% band,
+**Effect of the divergence, development trees only.** Arm M, 32 members, no leaves, Arborama's own crown stage (H4's primary comparison uses given segments), 0.2.0 candidate (source hash `0b3ca9ebe4304d93`). Share of trees whose truth lies in the 90% band,
 and mean absolute error of the ensemble's median:
 
 | Quantity | 0.15 mrad | 0.25 mrad | 0.40 mrad |
@@ -68,8 +69,9 @@ and mean absolute error of the ensemble's median:
 | Wood volume over 5 cm | 76%, 2.11 m³ | 72%, 2.14 m³ (29 trees) | 73%, 2.05 m³ |
 | Envelope cells, mean share | 52%, 0.93 m | 52%, 0.91 m | 50%, 0.95 m |
 
-- **Only trunk position shows a clear effect.** On the 29 trees scored in all three, its coverage falls by 34 points from 0.15 to 0.40 mrad (95% interval 14 to 55 points). At 0.25 mrad it
-  is 21 points lower than at 0.15 (3 to 38) and 14 points higher than at 0.40 (−7 to 34). For every other quantity the shares differ by 10 points at most,
+- **Trunk position coverage and crown radius error show an effect.** On the 29 trees scored in all three, the crown radius error grows from 0.36 to 0.59 m. Munich does not score crown
+  radius. Height errors on those trees are 0.78, 0.66 and 0.66 m; the 30th tree, lost at 0.15 mrad, raises the other two columns. On the same trees, trunk position coverage falls by 34 points from 0.15 to 0.40 mrad (95% interval 14 to 55 points). At 0.25 mrad it
+  is 21 points lower than at 0.15 (3 to 38) and 14 points higher than at 0.40 (−7 to 34). For every other quantity the shares in the band differ by 10 points at most,
   within what 29 trees can show.
 - **What follows.** If the fallback is used, the Munich paired comparison (H4) states this range beside its result, and its trunk position result is read with it.
 - **The fallback was not changed** after these figures. Thirty trees do not estimate coverage.
@@ -96,7 +98,7 @@ five. All 320 members were built. The gate is repeated if the package's source c
 |---|---|
 | Virtual | 460 drawn: 400 confirmatory, 60 development. Counted envelope cells with leaves: 400 trees, 71,639 cells, median 176 a tree |
 | Weiser | 258 trees: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. Counted cells: 258 trees, 72,799 cells, median 286 a tree. The published files hold one airborne cloud a plot, so there is no altitude subset to choose (T4). Stem position: the mean of a slice through the bottom of the stem (T3). Ground: no terrain model is published, so the 1st percentile of the plot scans within 2 m |
-| Munich | 3,705 trees pass gate G2 and have a model, 3,355 of them scored for DBH (T14). TreeML holds 3,746 models. Gate G1 passed: 0.007 m east, −0.011 m north |
+| Munich | 3,705 trees pass gate G2 and have a model, 3,355 of them scored for DBH (T14). Counted cells: 765,704, median 205 a tree. TreeML holds 3,746 models. Gate G1 passed: 0.007 m east, −0.011 m north |
 | Christchurch | 2,083 trees, 125,597 stems in the matching |
 
 Munich trees by project: 2023-01-09_17_2_18 168, 2023-01-09_5_1_37 338, 2023-01-09_tum_campus 65, 2023-01-10_11 49, 2023-01-10_38 20, 2023-01-10_46_13 159, 2023-01-10_47 27, 2023-01-10_7_6 199, 2023-01-11_51 165, 2023-01-12_27 40, 2023-01-12_28 26, 2023-01-12_29 168, 2023-01-12_30 49, 2023-01-12_35_34 213, 2023-01-12_48 20, 2023-01-12_55_53_54 110, 2023-01-12_56 6, 2023-01-12_57 27, 2023-01-12_58 13, 2023-01-12_59 37, 2023-01-12_65_64 313, 2023-01-13_19 64, 2023-01-13_20 90, 2023-01-13_4 32, 2023-01-13_40 20, 2023-01-13_41 140, 2023-01-13_42 24, 2023-01-13_52 81, 2023-01-13_61 8, 2023-01-13_70 117, 2023-01-13_74 174, 2023-01-16_12 35, 2023-01-16_16 64, 2023-01-16_21 76, 2023-01-16_22 27, 2023-01-16_23 64, 2023-01-16_24 38, 2023-01-16_3 38, 2023-01-16_43 75, 2023-01-16_44 326.
