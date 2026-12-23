@@ -1,6 +1,6 @@
 {
- "frozen": false,
- "note": "Drafts for amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. Values that are assumed say so in 'basis'. The presets are frozen when A0 is filed.",
+ "frozen": true,
+ "note": "Frozen in amendment A0. Heights, pulse and line rates, scan angles, return counts and densities are measured from open tiles (22 and 23 December 2026) unless 'basis' says otherwise. The flight is synthetic: three strips instead of the survey's one to three, so the speed is set to give the target density and is not the aircraft's. Beam divergence is the full angle at 1/e2, as HELIOS++ takes it. Values that are assumed say so in 'basis'.",
  "presets": {
   "LINZ-mid": {
    "height_m": 2020,
