@@ -27,7 +27,7 @@ web carry the archive's CRC, and their own sha256 where the whole member was kep
 |---|---|
 | Virtual | 230 Wytham and 230 TreeML trees as drawn: 200 and 200 confirmatory (67, 67 and 66 a third), 30 and 30 development. All 460 models give every wood truth |
 | Weiser | 258 trees with ground and airborne scans, in 12 plots: BR01 15, BR02 42, BR03 41, BR04 9, BR05 35, BR06 29, BR07 15, BR08 13, KA09 15, KA10 11, KA11 16, SP02 17. 1,491 stems enter the matching |
-| Munich | not final. A trial on the first 944 clouds: 940 pass gate G2 and 933 would be scored. 3,746 of the 3,755 trees have a model (the paper says 3,744) |
+| Munich | 3,705 trees in 40 projects. Of the 3,755, 9 have no model (3,746 do; the paper says 3,744), 12 fail gate G2 and 30 are development trees, one of them among the 12 |
 | Christchurch | 2,083 trees: 2,000 sampled and 84 survey-accurate, one of them in both. 125,597 records enter the matching: 125,549 Current and the 48 of T12 |
 
 The Weiser clouds are thinned as registered, five times each to 15 and 6 returns/m². The plot boundary is the cloud's convex hull. The 60 clouds of each density came out at
@@ -83,8 +83,9 @@ All stay in the scored set, because the text has no rule for leaving them out. `
 - 6 Weiser trees have a scan DBH more than about 20% from the tape's. 9 have no leaf-on drone cloud.
 - 5 TreeML models reach more than 1 m above (up to 6.7 m) the height their authors publish.
 - 11 Wytham models hold a few cylinders of no length.
-- Munich, so far: about 5% of the clouds have a lowest part more than 1 m from the authors' stem, and in some the airborne ground lies
-  more than 0.5 m below the tree's base. Both are listed tree by tree when the table is final.
+- Munich, of the 3,705: 300 clouds have their lowest part more than 1 m from the authors' stem. At 517 trees the airborne ground differs by more
+  than 0.5 m from the tree's base, nearly always below it. 54 clouds reach more than 1 m above the published height, one by 38 m.
+- **Munich trunk diameters.** 47 scored trees have a published DBH over 4 m, 8 of them the file's mark for "no value" (2.7e308). See T14.
 
 ## Whole-track scripts
 
@@ -114,3 +115,14 @@ any Arborama result in view.
 | T11 | Christchurch height classes and shares | 5, 8, 11, 14, 17 and 20 m; shares in proportion to size |
 | T12 | Christchurch "Survey Accurate" trees. The text counts 247: 168 "Current" and 79 "Defects Liability", with no date filter, though it also says "Current" only | Both statuses, with the date filter: 36 + 48 = 84. Of the other 163, 117 have no date and 46 an older one |
 | T13 | 2,089 Christchurch records appear twice, alike in every field | Counted once |
+
+## T14, open: Munich trunk diameters
+
+**Not decided and not in section 11.** The registered truth is the DBH in TreeML's table. Set against the diameter of the same tree's model at
+1.3 m (3,746 trees), the median ratio is 1.01 and half of the trees lie between 1.00 and 1.06. But 347 published values are more than 1.25 times
+the model's and 185 more than twice. For 7 the published value is less than 1/1.25 of the model's. The largest model diameter is 0.90 m, while 100
+published ones exceed 1.5 m, on trees as low as 6 m. No Arborama output was involved.
+
+Proposal: a Munich tree is scored for DBH only if the published value is a number and lies within a factor of 1.25 of its model's diameter at 1.3 m
+(about five times the registered truth error of 0.042 in log units). The other trees stay in for every other quantity. The result on the
+truth as registered, without the trees that have no value, is reported beside it. The rule favours trees that are easy to measure from the ground, a limit to state.
