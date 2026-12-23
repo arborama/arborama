@@ -94,17 +94,22 @@ def test_a_cell_short_of_a_cloud_is_refused_and_groups_keep_apart(tmp_path, monk
         "LINZ-mid_W_M_Wytham_development.json", "LINZ-mid_W_M_TreeML_development.json", "LINZ-mid_W_M_TreeML.json"}
 
 
-def test_a_flight_with_other_settings_or_density_is_not_accepted(tmp_path):
+def test_a_flight_with_other_settings_or_pulse_rate_is_not_accepted(tmp_path):
+    sys.path.insert(0, str(STUDY / "helios"))
+    from scene import first_return_density
     p = json.loads((STUDY / "helios" / "presets.json").read_text())["presets"]["LINZ-mid"]
     d = tmp_path / "W" / "t"
     d.mkdir(parents=True)
+    ys = [-250.0, 50.0, 350.0]
+    filed = sum(first_return_density(p, y) for y in ys)
 
-    def put(settings, density, name="t"):
-        (d / "flight.json").write_text(json.dumps({"name": name, "preset": "LINZ-mid", "foliage": "W", "settings": settings}))
-        (d / "audit.json").write_text(json.dumps({"returns_per_m2": density}))
+    def put(settings, share, name="t", returns=15.0):
+        (d / "flight.json").write_text(json.dumps({"name": name, "preset": "LINZ-mid", "foliage": "W", "settings": settings, "strip_y_m": ys}))
+        (d / "audit.json").write_text(json.dumps({"returns_per_m2": returns, "strips": [{"pulses": share * filed * 1200}] * 3}))
         return rv.settings(d, "LINZ-mid", "t")
-    assert put(p, 14.6) is None
-    assert "other settings" in put({**p, "speed_m_s": 1}, 14.6) and "other settings" in put(p, 14.6, "u") and "target" in put(p, 5.0)
+    assert put(p, 1.013) is None and put(p, 1.013, returns=19.1) is None               # the leafiest tree: more returns, the same pulses
+    assert "other settings" in put({**p, "speed_m_s": 1}, 1) and "other settings" in put(p, 1, "u")
+    assert "pulses" in put(p, 0.66) and "pulses" in put(p, 1.2)
 
 
 def test_a_changed_cloud_and_a_second_builder_are_refused(tmp_path):

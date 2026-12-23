@@ -47,14 +47,17 @@ def allowed(group: str) -> None:
 
 
 def settings(d: Path, preset: str, tree: str) -> str | None:
-    """Why a finished flight is not the filed one, or None: its settings, its tree and its density."""
+    """Why a finished flight is not the filed one, or None: its settings, its tree and its pulse rate."""
     m, p = json.loads((d / "flight.json").read_text()), json.loads((HERE / "helios" / "presets.json").read_text())["presets"][preset]
     if m["settings"] != p or (m["name"], m["preset"], m["foliage"]) != (tree, preset, d.parent.name):
         return "flown with other settings: move the folder away and fly again"
-    got = json.loads((d / "audit.json").read_text())["returns_per_m2"]
-    low, high = (0.8, 1.6) if preset == "Bavaria-like" else (0.8, 1.25)                # Bavaria-like's target counts first returns only
-    if not low <= got / p["target_returns_per_m2"] <= high:
-        return f"{got:.1f} returns a m2, target {p['target_returns_per_m2']}"
+    # pulses, not returns: a crown with many leaves splits its pulses into more returns, and that is no fault of the flight
+    sys.path.insert(0, str(HERE / "helios"))
+    from scene import first_return_density
+    want = sum(first_return_density(p, y) for y in m["strip_y_m"])
+    got = sum(s["pulses"] for s in json.loads((d / "audit.json").read_text())["strips"]) / (2 * HALF) ** 2
+    if not 0.95 <= got / want <= 1.05:
+        return f"{got:.1f} pulses a m2, {want:.1f} filed"
     return None
 
 
