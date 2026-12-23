@@ -136,7 +136,7 @@ truth, threshold or exclusion rule.
   `scenes.py christchurch`. The Christchurch check is indicative and enters no test.
 - **T16, two grounds in Munich (section 7.3).** The registered comparison stands: the published height above TreeML's tree base, against the model's height above the airborne ground.
   Beside it, height and crown base are compared as elevations (`scenes.py munich --by-elevation`). The bands of the envelope keep their own grounds. The leafless development trees,
-  first scored a few minutes after this was decided, came out about 0.8 m too low. The gap between the grounds partly hides such an error in Munich, so the two results should be read together.
+  first scored a few minutes after this was decided, came out about 0.8 m too low. Five development trees with leaves, scored before the decision, had also come out about 0.4 m too low (median). The gap between the grounds partly hides such an error in Munich, so the two results should be read together.
 - **T17, the Auckland block (section 7.5).** A block is a Stats NZ meshblock of 2026 on land, of 1 to 5 hectares, in one of the five local boards of the isthmus (Stats NZ codes 07610 and
   07612 to 07615), wholly inside LINZ's capture area of Auckland Part 1 2024. The candidates, sorted by code, are ordered by `numpy.random.default_rng(20261220)`. The first is the
   block. If Arborama's crown stage finds fewer than 20 crowns in it, the next is taken. The crowns are counted before the first real-track
