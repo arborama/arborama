@@ -147,6 +147,23 @@ truth, threshold or exclusion rule.
   a moment later, before this was noticed. So no commit proves that the rule came first. The rule was not changed after the draw. The boards' names were then replaced by their codes
   and the script was run again on the same files, with the same candidates and order.
 
+## T18: the stand scene (section 7.1)
+
+Decided by Tim Welch on 23 December 2026, after amendment A0 was filed and before any confirmatory tree was simulated. **A0 left this scene out by mistake.** Section 9, rule 5 wants every simulation setting
+filed before the first confirmatory flight, so this entry completes A0. The scene is secondary: no verdict and no test depends on it. Up to this point only development trees had been flown.
+
+- **Trees.** All 835 trees that the Wytham table places in the 1.4 ha area, each as its optimised run 1 model, at the model's own place in the stand (in the 588 models read so far the foot is 0.2 m from the mapped stem in the median). Every base is put on a
+  flat plane at height 0.
+- **Leaves (F1).** The 230 drawn trees keep their leaf area index, leaves and truth. The 20 trees marked dead are bare and use no draw. The other 585, sorted by tree number as text, draw an index from 2.8 to 5.9 with
+  `default_rng([20261220, 71])` and take leaf seeds from 50001, in that order. Leaf area is the index times the published crown projection area, as for the drawn trees.
+- **Flight.** LINZ-mid as filed. The plane is the box round the feet of the 835 models (the start of the first cylinder), its edges moved outwards to whole metres and then by 30 m on every side, about 200 × 160 m. Its centre stands at
+  616000 E, 5737000 N (EPSG:32630), where the single Wytham scenes stand, with the stand's x to the east and y to the north. The three strips run east, placed by the rule of the single trees with half the plane's north to south width in
+  place of 30 m, and their ends move out with the plane. Arborama's box is the whole plane. Every seed comes from the scene name "stand".
+- **Memory.** The scene is flown whole if the server holds it. If not, it is flown in 2 × 2 equal blocks of the plane, with the same strips and seeds. A pulse belongs to the block that holds its aim point on the plane, and a block holds every tree with
+  any part within 15 m of it. The blocks' pulses are joined before survey noise is added, and the report says which way it was flown.
+- **Scoring.** Both arms. All 835 stems enter the matching of section 7, and the 200 confirmatory trees are scored. The trees share one scene, so the intervals take 20 m squares as clusters, much as T15 does for
+  Christchurch. The squares start at the plane's south-west corner, and a tree belongs to the square that holds its model's foot.
+
 ## Departures from the frozen rules
 
 Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it.** So does D6, for
