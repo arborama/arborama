@@ -53,12 +53,12 @@
   },
   "AHN4-like": {
    "height_m": 1400,
-   "speed_m_s": 185,
+   "speed_m_s": 177,
    "pulse_hz": 2197000,
    "scan_hz": 354,
    "scan_angle_deg": 29,
    "strip_spacing_m": 480,
-   "target_returns_per_m2": 23,
+   "target_returns_per_m2": 24,
    "scanner": {
     "optics": "rotating",
     "beam_divergence_rad": 0.00025,
@@ -71,7 +71,7 @@
     "range_sd_m": 0.0354,
     "strip_sd_m": 0.071
    },
-   "basis": "AHN4 2021-2022, RIEGL VQ-1560 II. Its two crossed channels are run as one, with both pulse and line rates added. Density: middle of the official tiles read (19 to 31). Accuracy from the tender, one sigma. Pulse length is the sister model's."
+   "basis": "AHN4 2021-2022, RIEGL VQ-1560 II. Its two crossed channels are run as one, with both pulse and line rates added. Density: median of the five official sheets of 2021 and 2022 whose headers were read (19 to 32). Accuracy from the tender, one sigma. Pulse length is the sister model's."
   },
   "3DEP-like": {
    "height_m": 2440,

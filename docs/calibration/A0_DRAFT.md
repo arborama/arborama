@@ -25,7 +25,7 @@ From `study/helios/presets.json`, where each has its basis and sources. HELIOS++
 | LINZ-mid | 2,020 | 100 | 1,020 | 149 | 20° | 300 | 15 | conic | 0.23 | 4 | 7 |
 | LINZ-mid-6 | from LINZ-mid by pulse | | | | | | 6 | | | | |
 | LINZ-low | 2,400 | 55 | 291 | 90 | 29° | 800 | 6 | oscillating | 0.354 | 3.5 | 5 |
-| AHN4-like | 1,400 | 185 | 2,197 | 354 | 29° | 480 | 23 | rotating | 0.25 | 3 | 7 |
+| AHN4-like | 1,400 | 177 | 2,197 | 354 | 29° | 480 | 24 | rotating | 0.25 | 3 | 7 |
 | 3DEP-like | 2,440 | 98 | 1,534 | 225 | 30° | 860 | 16.7 | rotating | 0.23 | 3 | 6 |
 | Bavaria-like | 910 | 210 | 999 | 208 | 26° | 250 | 16 | rotating | 0.25 (assumed) | 3 (assumed) | 7 |
 
@@ -44,9 +44,10 @@ Bavaria-like counts first returns, as registered. The scanners are written by `s
 No source found names the scanner of the flights of 25 and 27 February 2022. The survey office is to be asked. **Assumption: 0.25 mrad at 1/e², with a pulse of 3 ns.**
 
 - **Why it is frozen now.** Section 9, rule 5 wants every preset frozen before any confirmatory tree is simulated, and allows no change after that. Waiting for the answer would hold up the whole
-  virtual track, though the preset serves only the 230 TreeML trees flown without leaves, for H4 and the Munich part of test (e).
+  virtual track, though the preset serves only the 230 TreeML trees flown without leaves, for H4, the Munich part of test (e) and
+  that cell's own scores. H1 to H3, H5, H6, tests (b) to (d), the Weiser track and the coverage on the real Munich flight do not depend on it.
 - **If the office answers later.** The result at 0.25 mrad stays the registered one. If the true figure differs, the 230 flights are repeated with it and the comparison is reported beside, as a deviation.
-  If the answer comes before the preset is frozen, the true figure is used.
+  The repeat is run whatever H4 showed, and also if only the pulse length differs. If the answer comes before the preset is frozen, the true figure is used.
 - **Basis.** The tiles show straight, parallel scan lines all in one sense, as a rotating mirror makes, at about 1 MHz and up to 7 returns a pulse. The
   scanner of that kind sold before the flight whose data sheet is at hand, the RIEGL VQ-1560 II, gives at most 0.25 mrad at 1/e². Its two channels cross
   their lines, and the tiles show one direction only, so it is the nearest match and not an identification. Other current scanners give 0.23 (Leica TerrainMapper-2, Optech
@@ -74,12 +75,12 @@ and mean absolute error of the ensemble's median:
   radius. Height errors on those trees are 0.78, 0.66 and 0.66 m; the 30th tree, lost at 0.15 mrad, raises the other two columns. On the same trees, trunk position coverage falls by 34 points from 0.15 to 0.40 mrad (95% interval 14 to 55 points). At 0.25 mrad it
   is 21 points lower than at 0.15 (3 to 38) and 14 points higher than at 0.40 (−7 to 34). For every other quantity the shares in the band differ by 10 points at most,
   within what 29 trees can show.
-- **What follows.** With an assumed divergence, the Munich paired comparison (H4) states this range beside its result, and its trunk position result is read with it.
+- **What follows.** With an assumed divergence, the Munich paired comparison (H4) states this range beside its result, and the simulated side's trunk position result is read with it.
 - **The assumption was not changed** after these figures. Thirty trees do not estimate coverage.
 
 ## Foliage
 
-F1 uses leafgen-py, which passed its run of record on 23 December 2026 on pooled leaves and failed the same check run by run (Octave 10.3.0, LeafGen
+F1 uses leafgen-py 0.1.0.dev0, commit `07b3319` (`src/leafgen` unchanged since `a3c1f17`), which passed its run of record on 23 December 2026 on pooled leaves and failed the same check run by run (Octave 10.3.0, LeafGen
 v1.0.0). LeafGen needed three kinds of syntax change to run in Octave, none to the method; they are listed in leafgen-py's README and patch. Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
 from 30001 (Wytham) and 40001 (TreeML) in drawn order. F2 is the same leaf area as scattered small leaves in 0.5 m voxels (D6).
 
@@ -91,13 +92,13 @@ from 30001 (Wytham) and 40001 (TreeML) in drawn order. F2 is the same leaf area 
 
 ## Envelope classes, from the 0.2.0 code
 
-A band-sector is *measured* when the sector has 3 or more returns in a band of 20 or more returns. It is *blended* when the band has fewer than 20 returns or the
-sector is filled from its neighbours, and *profile* when the growth-form profile fills it (`arborama.trees.procedural.Envelope`).
+A sector has a radius of its own in a band when it holds 3 or more returns there. In a band where at least 3 sectors do, such a sector is *measured* if the band has 20 or more returns, and
+every other sector of that band is *blended*. In any other band all sectors are *profile* (`arborama.trees.procedural.Envelope`).
 
 ## Spread gate
 
 Source hash `0b3ca9ebe4304d93`, circular LINZ-mid preset, five development trees, 32 members an arm. Arm M has a positive spread on all nine quantities. Arm G has one on
-five. All 320 members were built. The gate is repeated if the package's source changes before the tag.
+five: DBH, wood volume, one-day shadow, and the envelope with leaves and wood only. Height, crown base, crown radius and trunk position have zero width in arm G and get point error only. All 320 members were built. The gate is repeated if the package's source changes before the tag.
 
 ## Trees and truth
 
@@ -124,15 +125,63 @@ Munich trees by project: 2023-01-09_17_2_18 168, 2023-01-09_5_1_37 338, 2023-01-
 | Scalar quantity, all three required cells | 58.2% |
 | Wood volume, shadow: both virtual cells | 69.8% |
 
-No quantity is underpowered in any cell.
+Scalar quantity on Weiser, called calibrated, by the correlation of trees within a plot and of a tree's thinnings. The decisive setting is 0 and 0.7:
+
+| Plot ICC | Replicate ICC 0.5 | 0.7 | 0.9 |
+|---|---|---|---|
+| 0 | 92.9% | 83.1% | 66.2% |
+| 0.05 | 78.2% | 74.9% | 63.8% |
+| 0.1 | 63.6% | 65.6% | 60.7% |
+
+No quantity is underpowered in the cells of tests (b) and (c). Munich was not simulated.
 
 ## Licences and software
 
 - AHN4: CC0 1.0, as PDOK's own feed for the AHN states (`service.pdok.nl/rws/ahn/atom/index.xml`, read 23 December 2026).
 - Simulations run on one Nectar instance: r3.xlarge, 16 virtual CPUs (AMD EPYC-Milan), 64 GB, Ubuntu 24.04.5, HELIOS++ 2.2.2 (release build, conda-forge), Python 3.12.15,
-  NumPy 2.5.5, SciPy 1.18.1. HELIOS++ 2.2.2 has an environment of its own with Python 3.13.18. Both are locked in `study/env/`.
+  NumPy 2.5.5, SciPy 1.18.1. HELIOS++ 2.2.2 has an environment of its own with Python 3.13.18. Both are locked in `study/env/`. The Python list also names HELIOS++ 2.2.0 and
+  PDAL 2.9.2, which the study does not use.
 - Christchurch 2020–21 was flown with a Leica ALS60 (survey report). It sets no scan angle, as registered.
-- Ground filter for Weiser: PDAL 2.6.0, `filters.smrf`, settings in T2.
+- Ground filter for Weiser: PDAL 2.6.0, run once on a Mac and in neither list, `filters.smrf`, settings in T2.
+
+## Tiles behind the presets
+
+Read in full (geometry, angles, pulse rates):
+
+| Survey | Tile | sha256 |
+|---|---|---|
+| Auckland Part 1 2024 (LINZ-mid) | `CL2_BA32_2024_1000_4506.laz` | `3d0df909a4e6e7d6b4b053552c1284e21c98f0c72fd535bae87501c9233e0ceb` |
+| Auckland Part 1 2024 (LINZ-mid) | `CL2_BA32_2024_1000_4304.laz` | `a8f580be6f3e64b7a7254e99a9b803f6776e53badf756d6c391932b8e62d457c` |
+| Auckland Part 1 2024 (LINZ-mid) | `CL2_BA32_2024_1000_4209.laz` | `ea7e308ad4ea2e83a170bd534a2227ce6142ef37ca38afd7fd641071afe6f504` |
+| Christchurch 2020–21 | `CL2_BX24_2020_1000_1412.laz` | `5cb793fd52f5b3c985ae282585beeaec5e9a796e145835dd0ce62c6adcfd3d8f` |
+| Christchurch 2020–21 | `CL2_BX24_2020_1000_1805.laz` | `1b7080b6c68b34edb9ab28506558ed0cde8eac7bb203125cc726a7edba2bf159` |
+| Christchurch 2020–21 | `CL2_BX24_2020_1000_0723.laz` | `6f5f6916f972fa7b181ade211f91cffe22108ecfa187be4174965a7776b1b2bb` |
+| Christchurch 2020–21 | `CL2_BX24_2020_1000_2327.laz` | `a517509ff4277cce9e1235052a0973dec5c8974ccfab6689e88301ad579f7222` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_1412.laz` | `c398c24eb8bf1ab37033f5cfc48d27ae689b17aca1bca90b07b2f106ba0f5344` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_1805.laz` | `3e0f2906ed410d1396ef45c4a915f8845491df8d812db50aabc8b3db2ada788e` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_0723.laz` | `0f687dc5a077497959bb4cc6e9d574820e7c4ccc82291a84ae2d85adbceb5b91` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BW23_2018_1000_1435.laz` | `f16f394c6d62606bb7081e68a144d615c1cbe9f6471ab838c6c1a5dd9eeee5e0` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BW23_2018_1000_2645.laz` | `256769ae08bed3f8e57a5d098d30c6cf71a6a814ba2b313ca8b53052990ea0c3` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BW24_2018_1000_4720.laz` | `d482ba793dc10ef93cebbb60dfd397f85d93c612d4c530abc3a85b467528e894` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX23_2018_1000_0737.laz` | `5a3ac7c26125be50ac7164f9e4c6b42f284cf1447794290a27b2e82a410a9ccd` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX23_2018_1000_1949.laz` | `184d7604c42af458f7999f36f2d79353168e04cbea294cece3c8f11a316b73e2` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_0426.laz` | `df09b32936e1621c4b416c01a32669f39d4f60e5ee0b7099e042ced0a8d8ed31` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_0803.laz` | `c1d7a650ed5d2542ee1d9956a341f3e3ed58bc56f08b5afe52c8ba69b38a20c4` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_1231.laz` | `9dbced88f4fa3710b8853a1eba83b9a38b2ffff914f36e97ed50dcbc5ab6ee71` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_1801.laz` | `8e92d1329647e5e4904e6b5dc1ab505093aa7439c430576361d3cb117d1b0ad4` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_2335.laz` | `8407ff74945eb3785935d67fb399d359902f5e98f9ad62ceaee78056549cfac5` |
+| Christchurch 2018–19 (LINZ-low) | `CL2_BX24_2018_1000_2829.laz` | `6981c371efdec65c58847e5b05d07ae28fe170a75938aefbd1527611fcd0e024` |
+| AHN4, GeoTiles subtile | `40BZ2_13.LAZ` | `f4100274a5384b3c06832719cce33d3e3bfcdc2d88041e03b7d0b230b98e7fd7` |
+| AHN4, GeoTiles subtile | `07DN2_13.LAZ` | `38808b5ecaaa079aac5e4d7c2db7fe0919ec7a46295c24d4c2abe29aa3a39dc4` |
+| Los Angeles 2023 (3DEP-like) | `USGS_LPC_CA_LosAngeles_B23_11SLT037800377000.laz` | `7af4ffbb66b9005663341e72f9f12f6fe3468fff8d53170ee3c8decd208c7e03` |
+| Munich 2022 | `691_5334.laz` | `efd9df935ca148965d3a60f888a3b060fa61867c0da5eba1aaf65c9cfa74dd28` |
+| Munich 2022 | `690_5336.laz` | `98ab7ad7f4c5108ebf41bc62186b336c6cd8a70b82fceec57136a56c0188b566` |
+| Munich 2022 | `692_5336.laz` | `798fdf9a08b344734cc200bc05a23c5451cde00cfce6cbc4648dfa31d4c00b1a` |
+
+Headers only, for density: 9 official AHN4 sheets (`C_31HZ1`, `C_25GN1`, `C_37FN2`, `C_30GN2`, `C_51DN2`, `C_40BZ2`, `C_07DN2`, `C_34FN1`, `C_12BN2`) and 40 tiles of Los Angeles County 2023 (`11SKT023800377000`, `11SLS036100369200`, `11SLT032800377800`, `11SLT034500377400`, `11SLT035400377400`, `11SLT036100378000`, `11SLT036700379700`, `11SLT037200376300`, `11SLT037600377100`, `11SLT038000377200`, `11SLT038400377100`, `11SLT038800377700`, `11SLT039200378500`, `11SLT039600379500`, `11SLU033300385000`, `11SLU034200382900`, `11SLU034700385400`, `11SLU035300380400`, `11SLU035800380900`, `11SLU036300381400`, `11SLU036800382300`, `11SLU037300383300`, `11SLU037800384300`, `11SLU038300385300`, `11SLU038900380900`, `11SLU039400381900`, `11SLU039900382900`, `11SMT040400377500`, `11SMT041000375700`, `11SMT041600377300`, `11SMT042200378900`, `11SMT042900377600`, `11SMT043800379000`, `11SMU040400383100`, `11SMU040900384100`, `11SMU041400385100`, `11SMU042000380700`, `11SMU042500381700`, `11SMU043000382700`, `11SMU043500383700`).
+Of the 40, the 36 whole tiles give the median. Of the nine AHN4 sheets, the five of 2021 and 2022 (`C_07DN2`, `C_12BN2`, `C_40BZ2`, `C_51DN2`, `C_34FN1`) give it. `C_25GN1` and `C_51DN2` were also read in part.
+
+Credits: AHN4 (CC0), and GeoTiles of TU Delft for the subtiles (CC BY); the others as in section 4.
 
 ## Hashes of the truth tables
 
