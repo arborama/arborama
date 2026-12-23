@@ -139,6 +139,9 @@ def test_a_member_lost_to_the_machine_is_not_a_failed_member(tmp_path):
     (tmp_path / "keys.txt").write_text("a\nb\nc\nd\n")
     for k, e in (("a", None), ("b", "OSError: [Errno 28] No space left on device"), ("c", "ValueError: no crown near the seed")):
         (u / f"{k}.json").write_text(json.dumps({"members": [{"member": 0}, {"member": 1, **({"error": e} if e else {})}]}))
+    assert all(map(track.is_machine, ("NotADirectoryError: [Errno 20] Not a directory: 'x'", "PermissionError: x", "MemoryError: ", "TimeoutError: x",
+                                      "Whatever: [Errno 5] Input/output error")))
+    assert not any(map(track.is_machine, ("ValueError: no crown", "KeyError: 'x'", "IndexError: 3")))
     assert track.machine_faults({"arm": "M"}, {"dir": tmp_path}) == ["b", "d"]
     assert (u / "a.json").exists() and not (u / "b.json").exists() and (u / "c.json").exists()
 

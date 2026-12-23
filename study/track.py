@@ -179,7 +179,12 @@ def ensemble(c, s, workers: int) -> None:
                              log=lambda *a: None)
 
 
-MACHINE = ("OSError", "IOError", "MemoryError", "No space left", "PermissionError", "FileNotFoundError", "BrokenProcessPool", "Cannot allocate")
+def is_machine(error: str) -> bool:
+    """Whether a member's error (written as "Type: text") is the machine's: any OSError or MemoryError, a lost worker, or a system error number."""
+    import builtins
+    kind = getattr(builtins, error.split(":")[0].strip(), None)
+    return (isinstance(kind, type) and issubclass(kind, (OSError, MemoryError))) or any(
+        w in error for w in ("[Errno", "No space left", "Cannot allocate", "BrokenProcessPool", "RasterioIOError"))
 
 
 def machine_faults(c, s) -> list[str]:
@@ -192,7 +197,7 @@ def machine_faults(c, s) -> list[str]:
         if not f.is_file():
             bad.append(k)
             continue
-        if any(w in str(m.get("error", "")) for m in json.loads(f.read_text())["members"] for w in MACHINE):
+        if any(is_machine(str(m["error"])) for m in json.loads(f.read_text())["members"] if "error" in m):
             f.unlink()
             bad.append(k)
     return bad
