@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (23 December 2026)
 
 For the calibration study in `docs/calibration/PREREGISTRATION.md`. Includes the fixes of 0.1.2.
 
