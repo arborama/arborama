@@ -153,6 +153,8 @@ def cmd_build(a) -> None:
 def truth_of(t: dict, origin, key: str) -> dict:
     """A truth in the scene's work frame, as calib_study.table wants it."""
     p = t.get("trunk_xy")
+    if t.get("cells") and t.get("ground_z") is None:
+        raise SystemExit(f"{key}: a truth with envelope cells needs its ground")
     cells = None
     if t.get("cells"):
         n = np.asarray(t["cells"]["n"])
@@ -166,7 +168,8 @@ def has_truth(t: dict, q: str) -> bool:
     """Whether the truth file asks for q of this tree. A tree without that truth is not one that Arborama lost."""
     if q == "envelope":
         return bool(t.get("cells")) and any(v >= 10 for row in t["cells"]["n"] for v in row)
-    return t.get("trunk_xy" if q == "trunk_xy_m" else q) is not None
+    v = t.get("trunk_xy" if q == "trunk_xy_m" else q)
+    return v is not None and not (q in ("dbh_cm", "wood_volume_5cm_m3", "shadow_day_m2h") and v <= 0)     # a truth of 0 has no log
 
 
 def expected(files, c) -> object:

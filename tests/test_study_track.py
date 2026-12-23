@@ -125,6 +125,9 @@ def test_a_tree_without_a_truth_is_not_a_lost_tree():
     assert not track.has_truth(t, "dbh_cm") and not track.has_truth(t, "wood_volume_5cm_m3")
     assert track.has_truth(t, "envelope") and not track.has_truth({"cells": {"n": [[9, 9]]}}, "envelope")
     assert not track.has_truth({"cells": None}, "envelope")
+    assert not track.has_truth({"dbh_cm": 0.0}, "dbh_cm") and track.has_truth({"dbh_cm": 1.0}, "dbh_cm")
+    with pytest.raises(SystemExit):
+        track.truth_of({"trunk_xy": [0, 0], "cells": {"n": [[10]], "r": [[1.0]]}}, (0, 0), "k")
 
 
 def test_lost_trees_are_counted_against_the_truths_asked_for(monkeypatch):
@@ -171,9 +174,12 @@ def test_the_christchurch_cell(tmp_path, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["x", "christchurch", *(str(tmp_path / p) for p in ("t", "laz", "r")), "M", *more])
         scenes.main()
     run("--dry")
+    with pytest.raises(SystemExit):
+        run()
     assert not (tmp_path / "r").exists()
-    run()
-    run("--spread-is-radius")
+    known = ("--credit", "x", "--vegetation-classes", "3", "4", "5")
+    run(*known)
+    run("--spread-is-radius", *known)
     c = track.load(tmp_path / "r" / "christchurch_M.json")
     S = {s["folder"]: s["doc"] for s in c["scenes"]}
     one, two = S["christchurch/1570_5180"], S["christchurch/1571_5180"]

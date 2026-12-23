@@ -99,7 +99,7 @@ All stay in the scored set, because the text has no rule for leaving them out. `
 - 5 TreeML models reach more than 1 m above (up to 6.7 m) the height their authors publish.
 - 11 Wytham models hold a few cylinders of no length.
 - Munich, of the 3,705: 300 clouds have their lowest part more than 1 m from the authors' stem. At 517 trees the airborne ground differs by more
-  than 0.5 m from the tree's base, nearly always below it. 54 clouds reach more than 1 m above the published height, one by 38 m.
+  than 0.5 m from the tree's base, always below it. 54 clouds reach more than 1 m above the published height, one by 38 m.
 - 350 of the 3,705 Munich trees have a published DBH that is missing or far from their model's. They are not scored for DBH (T14).
 
 ## Whole-track scripts
@@ -135,7 +135,7 @@ any Arborama result in view.
 
 Accepted by Tim Welch on 23 December 2026 and entered in section 11 and [A0_DECISIONS.md](A0_DECISIONS.md). It changes a registered rule: a published
 DBH counts only within a factor of 1.25 of the tree's model at 1.3 m. The columns `dbh_model_cm` and `dbh_scored` of `munich_truth.csv` carry it. Of
-the 3,746 trees with a model, 354 fall outside. The largest model diameter is 0.90 m, while 100 published ones exceed 1.5 m, on trees as low as 6 m.
+the 3,746 trees with a model, 354 fall outside. The largest model diameter is 0.90 m, while 92 published ones exceed 1.5 m, on trees as low as 4.2 m.
 
 ## T15, open: clusters in Christchurch
 

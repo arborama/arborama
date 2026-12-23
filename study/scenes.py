@@ -187,7 +187,7 @@ def christchurch_scenes(R, size=1000.0) -> dict:
             own.setdefault(k, []).append(r)
     out = {}
     for k in sorted(own):
-        near = ((P >= np.array(k) - MARGIN) & (P < np.array(k) + size + MARGIN)).all(1)
+        near = ((P >= np.array(k) - MARGIN) & (P <= np.array(k) + size + MARGIN)).all(1)
         out[k] = own[k], [R[i] for i in np.flatnonzero(near)]
     return out
 
@@ -206,6 +206,8 @@ def christchurch(a):
     if a.dry:
         print(len(S), "scenes,", sum(len(o) for o, _ in S.values()), "scored trees,", sum(len(n) for _, n in S.values()), "stems")
         return
+    if not a.credit or not a.vegetation_classes:
+        raise SystemExit("give the flight's --credit line and its --vegetation-classes")
     import laspy
     boxes = {}
     for f in sorted(a.tiles.glob("*.la[sz]")):

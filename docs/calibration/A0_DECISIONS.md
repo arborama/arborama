@@ -126,3 +126,9 @@ about five times the registered truth error (0.042 in log units). The published 
 - These trees stay in for height, crown base, envelope, trunk position, wood volume and the matching. They are not counted as trees Arborama lost.
 - **Limit.** The rule keeps the trees whose stems are easy to measure from the ground, so DBH coverage in Munich speaks for those trees.
 - **Reported beside it:** the DBH result on the truth as registered, without the 8 trees that have no value (`scenes.py munich --registered-dbh`).
+
+## Departures from the frozen rules
+
+Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it**, and so does D6 for
+the simulated foliage of F2. All were decided from the sources and the development trees alone, before any confirmatory tree was simulated, built or scored.
+The report lists them as deviations. Where the registered version can still be scored, as for T14, it is reported beside the changed one.
