@@ -16,6 +16,7 @@ released 0.2.0 at its tag."""
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import shutil
@@ -46,15 +47,45 @@ def allowed(group: str) -> None:
         raise SystemExit(f"refused: {why}")
 
 
+def scan_angles(p: dict) -> np.ndarray:
+    """One mirror cycle's angles off nadir, across the strip, as HELIOS++ 2.2.2 moves its mirrors: a polygon turns evenly; an oscillating
+    mirror moves evenly but for its turns, where it slows over 50 pulses on each side (OscillatingMirrorBeamDeflector.cpp, turningPulses = 100);
+    a conic scanner keeps its angle and turns round, so its angle across the strip is that of the point it aims at."""
+    a = np.radians(p["scan_angle_deg"])
+    if p["scanner"]["optics"] == "conic":
+        return np.arctan(np.tan(a) * np.sin(np.linspace(0, 2 * np.pi, 200001)[:-1]))
+    if p["scanner"]["optics"] == "rotating":
+        return np.linspace(-a, a, 200001)
+    n, turn = int(p["pulse_hz"] / p["scan_hz"]), 100
+    half, k = n // 2, turn // 2
+    lin = half - k - k                                                   # from firstLinear to firstDecelerate
+    step = 2 * a / (lin + (k - 1 + half + 1 - (half - k) - 1) / 2)
+    up = np.r_[0, np.arange(0, k - 1) / (k - 1), np.ones(lin), np.arange(k, 0, -1) / k]          # each pulse's share of a full step
+    s = np.clip(-a + step * np.cumsum(up), -a, a)
+    return np.r_[s, -s]
+
+
+@functools.lru_cache(maxsize=16)
+def reach(preset: str) -> np.ndarray:
+    """How far to the side each pulse of a mirror cycle lands, sorted. preset: its settings as JSON."""
+    p = json.loads(preset)
+    return np.sort(p["height_m"] * np.tan(scan_angles(p)))
+
+
+def filed_pulses(p: dict, y: float) -> float:
+    """Pulses a m2 that a strip y m to the side puts on the 60 m x 60 m plane, from the filed height, speed, pulse rate and scan."""
+    across = reach(json.dumps(p, sort_keys=True))
+    a, b = np.searchsorted(across, [abs(y) - HALF, abs(y) + HALF])
+    return float(p["pulse_hz"] / p["speed_m_s"] * (b - a) / len(across) / (2 * HALF))
+
+
 def settings(d: Path, preset: str, tree: str) -> str | None:
     """Why a finished flight is not the filed one, or None: its settings, its tree and its pulse rate."""
     m, p = json.loads((d / "flight.json").read_text()), json.loads((HERE / "helios" / "presets.json").read_text())["presets"][preset]
     if m["settings"] != p or (m["name"], m["preset"], m["foliage"]) != (tree, preset, d.parent.name):
         return "flown with other settings: move the folder away and fly again"
     # pulses, not returns: a crown with many leaves splits its pulses into more returns, and that is no fault of the flight
-    sys.path.insert(0, str(HERE / "helios"))
-    from scene import first_return_density
-    want = sum(first_return_density(p, y) for y in m["strip_y_m"])
+    want = sum(filed_pulses(p, y) for y in m["strip_y_m"])
     got = sum(s["pulses"] for s in json.loads((d / "audit.json").read_text())["strips"]) / (2 * HALF) ** 2
     if not 0.95 <= got / want <= 1.05:
         return f"{got:.1f} pulses a m2, {want:.1f} filed"

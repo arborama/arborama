@@ -95,13 +95,11 @@ def test_a_cell_short_of_a_cloud_is_refused_and_groups_keep_apart(tmp_path, monk
 
 
 def test_a_flight_with_other_settings_or_pulse_rate_is_not_accepted(tmp_path):
-    sys.path.insert(0, str(STUDY / "helios"))
-    from scene import first_return_density
     p = json.loads((STUDY / "helios" / "presets.json").read_text())["presets"]["LINZ-mid"]
     d = tmp_path / "W" / "t"
     d.mkdir(parents=True)
     ys = [-250.0, 50.0, 350.0]
-    filed = sum(first_return_density(p, y) for y in ys)
+    filed = sum(rv.filed_pulses(p, y) for y in ys)
 
     def put(settings, share, name="t", returns=15.0):
         (d / "flight.json").write_text(json.dumps({"name": name, "preset": "LINZ-mid", "foliage": "W", "settings": settings, "strip_y_m": ys}))
@@ -159,3 +157,20 @@ def test_a_simulated_scene_has_one_cloud(tmp_path):
     (tmp_path / "audit.json").write_text(json.dumps({"las_sha256": "x"}))
     with pytest.raises(RuntimeError, match="one cloud"):
         track.cloud_hashes(tmp_path)
+
+
+def test_the_filed_pulse_rate_follows_the_mirror():
+    P = json.loads((STUDY / "helios" / "presets.json").read_text())["presets"]
+    for n in ("LINZ-mid", "LINZ-low", "AHN4-like", "3DEP-like", "Bavaria-like"):
+        p = P[n]
+        half = p["height_m"] * np.tan(np.radians(p["scan_angle_deg"]))
+        y = np.arange(-half - 30, half + 30.1, 2.0)
+        # summed over the swath, every pulse of a metre flown lands once
+        assert sum(rv.filed_pulses(p, v) for v in y) * 2.0 == pytest.approx(p["pulse_hz"] / p["speed_m_s"], rel=0.01)
+        assert rv.filed_pulses(p, 100) == pytest.approx(rv.filed_pulses(p, -100), rel=0.01)
+    low, r = P["LINZ-low"], P["AHN4-like"]
+    even = low["pulse_hz"] / low["speed_m_s"] / (2 * low["height_m"] * np.tan(np.radians(29)))
+    assert rv.filed_pulses(low, 0) / even == pytest.approx(1.08, abs=0.03) and rv.filed_pulses(low, 1200) / even == pytest.approx(0.86, abs=0.03)
+    assert rv.filed_pulses(low, 1299) / even > 1.15 > rv.filed_pulses(low, 1270) / even               # the swinging mirror turns at the edge
+    edge = r["height_m"] * np.tan(np.radians(29)) - 31
+    assert rv.filed_pulses(r, edge) < rv.filed_pulses(r, 0)                                          # a polygon does not

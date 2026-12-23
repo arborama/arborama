@@ -30,3 +30,25 @@ Their pulse rates lie between 0.978 and 1.033 times the filed ones.
 
 **The second flagged tree,** 2023-01-12_55_53_54_000030, was stopped by the server, which ran out of memory with fifteen simulations at once. That simulation held over 13 GB. It has no cloud from that attempt. A second pass flies every missing tree two at
 a time with the same settings and seeds. No tree is built until all 6,200 confirmatory clouds are there.
+
+## 24 December 2026: the same check corrected a second time
+
+**What happened.** The check of 2f72899 refused seven trees under LINZ-low, the same seven with F1, F2 and no leaves: 1016, 264a, 901, 1532b, 640b, 2023-01-13_74_000142 and 2023-01-16_44_000003. Their pulses were 5 to 13% above the rate it
+expected. It was found at 00:25.
+
+**Why the check was wrong.** It took a strip's pulses to be spread evenly across the swath. They are not. HELIOS++ moves an oscillating mirror by equal angles, so pulses thin out towards the side, and slows it over the last 50 pulses before each turn, so
+they crowd together at the very edge (`OscillatingMirrorBeamDeflector.cpp`, version 2.2.2). LINZ-low is the only preset with such a mirror. Each of the seven trees has one strip 1,290 to 1,298 m to its side, and the swath's edge is at 1,330 m. The place of the
+strips is drawn as filed, and such places belong to that draw.
+
+**What the check does now.** It works out from the filed height, angle, pulse rate, scan rate and mirror how many pulses each strip should put on the plane. The limits stay at 0.95 to 1.05. All flights made until 00:28 were
+checked again, and none is refused:
+
+| Group | Flights | Pulses against the filed rate |
+|---|---|---|
+| Development, all 13 sets | 750 | 0.999 to 1.024 |
+| Confirmatory, LINZ-mid | 1,197 | 1.011 to 1.020 |
+| Confirmatory, LINZ-low | 1,200 | 0.990 to 1.037 |
+| Confirmatory, AHN4-like | 1,200 | 1.001 to 1.010 |
+| Confirmatory, 3DEP-like F1, until then | 307 | 1.002 to 1.016 |
+
+**What did not change.** No setting, tree, seed, cloud or score, and no limit. The seven trees keep the clouds first flown. No confirmatory tree had been built, so no confirmatory score existed.
