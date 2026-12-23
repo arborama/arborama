@@ -56,7 +56,7 @@ No source found names the scanner of the flights of 25 and 27 February 2022. The
 ## Foliage
 
 F1 uses leafgen-py, which passed its run of record on 23 December 2026 on pooled leaves and failed the same check run by run (Octave 10.3.0, LeafGen
-v1.0.0). LeafGen needed three changes of syntax to run in Octave, none to the method; they are listed in leafgen-py's README and patch. Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
+v1.0.0). LeafGen needed three kinds of syntax change to run in Octave, none to the method; they are listed in leafgen-py's README and patch. Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
 from 30001 (Wytham) and 40001 (TreeML) in drawn order. F2 is the same leaf area as scattered small leaves in 0.5 m voxels (D6).
 
 ## Envelope classes, from the 0.2.0 code

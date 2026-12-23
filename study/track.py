@@ -169,7 +169,7 @@ def has_truth(t: dict, q: str) -> bool:
     if q == "envelope":
         return bool(t.get("cells")) and any(v >= 10 for row in t["cells"]["n"] for v in row)
     v = t.get("trunk_xy" if q == "trunk_xy_m" else q)
-    if v is None or not np.isfinite(v).all():
+    if v is None or not np.isfinite(np.array(v, float)).all():
         return False
     return not (q in ("dbh_cm", "wood_volume_5cm_m3", "shadow_day_m2h") and v <= 0)                       # a truth of 0 has no log
 
