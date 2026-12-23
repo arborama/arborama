@@ -24,6 +24,6 @@ PYTHONPATH=study:src python study/score_development.py RUN REFERENCES out.json -
 `helios/scene.py` writes the input of HELIOS++ and runs it as an external program (`$HELIOS`). HELIOS++ has its own
 licence (GPL and LGPL) and none of it is included. The leaves come from the separate GPL package leafgen-py.
 
-**Status.** The presets are frozen (amendment A0). No confirmatory tree has been
-simulated, built or scored. Tests are `tests/test_study_*.py`. Their expected values are worked out by hand from the
+**Status.** The presets are frozen (amendment A0). All registered single-tree flights are made
+(`docs/calibration/RUN_LOG.md`). Confirmatory trees are being built and scored. Tests are `tests/test_study_*.py`. Their expected values are worked out by hand from the
 registered text or taken from the cited papers.
