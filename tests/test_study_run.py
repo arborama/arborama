@@ -130,3 +130,24 @@ def test_a_changed_cloud_and_a_second_builder_are_refused(tmp_path):
     assert p.stat().st_mtime == 1
     track.put(p, "y")
     assert p.read_text() == "y" and p.stat().st_mtime > 1
+
+
+def test_a_member_lost_to_the_machine_is_not_a_failed_member(tmp_path):
+    import track
+    u = tmp_path / "out" / "uncertainty" / "M"
+    u.mkdir(parents=True)
+    (tmp_path / "keys.txt").write_text("a\nb\nc\nd\n")
+    for k, e in (("a", None), ("b", "OSError: [Errno 28] No space left on device"), ("c", "ValueError: no crown near the seed")):
+        (u / f"{k}.json").write_text(json.dumps({"members": [{"member": 0}, {"member": 1, **({"error": e} if e else {})}]}))
+    assert track.machine_faults({"arm": "M"}, {"dir": tmp_path}) == ["b", "d"]
+    assert (u / "a.json").exists() and not (u / "b.json").exists() and (u / "c.json").exists()
+
+
+def test_a_simulated_scene_has_one_cloud(tmp_path):
+    import track
+    (tmp_path / "raw" / "lidar").mkdir(parents=True)
+    for n in ("scan.las", "other.las"):
+        (tmp_path / "raw" / "lidar" / n).write_bytes(b"x")
+    (tmp_path / "audit.json").write_text(json.dumps({"las_sha256": "x"}))
+    with pytest.raises(RuntimeError, match="one cloud"):
+        track.cloud_hashes(tmp_path)

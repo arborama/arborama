@@ -105,6 +105,8 @@ def cloud_hashes(d: Path) -> dict:
     """sha256 of the scene's clouds. A simulated cloud must be the one its audit names."""
     h = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((d / "raw" / "lidar").iterdir()) if p.suffix.lower() in (".las", ".laz")}
     a = d / "audit.json"
+    if a.is_file() and set(h) != {"scan.las"}:
+        raise RuntimeError(f"{d.name}: a simulated scene has one cloud, not {sorted(h)}")
     if a.is_file() and h.get("scan.las") != json.loads(a.read_text())["las_sha256"]:
         raise RuntimeError(f"{d.name}: the cloud is not the one its audit names")
     return h
@@ -177,6 +179,25 @@ def ensemble(c, s, workers: int) -> None:
                              log=lambda *a: None)
 
 
+MACHINE = ("OSError", "IOError", "MemoryError", "No space left", "PermissionError", "FileNotFoundError", "BrokenProcessPool", "Cannot allocate")
+
+
+def machine_faults(c, s) -> list[str]:
+    """Trees with a member lost to the machine (a full disk, no memory) and not to the tree. Arborama writes such a member down as failed,
+    which would count against the tree. Their files are deleted, so that the next build makes them again."""
+    base = s["dir"] / "out" / "uncertainty" / ("M" if c["arm"] == "M" else "")
+    bad = []
+    for k in (s["dir"] / "keys.txt").read_text().split():
+        f = base / f"{k}.json"
+        if not f.is_file():
+            bad.append(k)
+            continue
+        if any(w in str(m.get("error", "")) for m in json.loads(f.read_text())["members"] for w in MACHINE):
+            f.unlink()
+            bad.append(k)
+    return bad
+
+
 def cmd_build(a) -> None:
     from arborama import library
     c = load(a.cell)
@@ -189,6 +210,9 @@ def cmd_build(a) -> None:
             with only_one(s["dir"]):
                 doc = prepare(c, s)
                 ensemble(c, s, a.workers)
+                lost = machine_faults(c, s)
+                if lost:
+                    raise RuntimeError(f"members lost to the machine, not to the tree: {', '.join(lost[:5])}")
         except Exception as e:                                          # the other scenes go on; the cell cannot be scored until this is settled
             bad.append(s["folder"])
             print(s["folder"], "replicate", s["replicate"], "FAILED", type(e).__name__, str(e)[:300], flush=True)

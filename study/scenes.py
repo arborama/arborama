@@ -98,6 +98,7 @@ def write_cell(runs, cell, scenes, truth="truth.json") -> Path:
 def virtual(a):
     """One cell a source, because Wytham's and TreeML's scenes stand in two zones. `track.py tables` wants one cell a role, so
     track.py score is run on each and join_sources() below pools them."""
+    from run_virtual import settings
     from virtual import SCENE
     on = a.foliage != "W"
     tag = "leaf_on" if on else "wood"
@@ -111,6 +112,10 @@ def virtual(a):
             if not (a.runs / f / "raw/lidar/scan.las").is_file():
                 missing.append(f)
                 continue
+            if a.preset != "LINZ-mid-6" and (a.runs / f / "flight.json").is_file():
+                why = settings(a.runs / f, a.preset, r["id"])
+                if why:
+                    raise SystemExit(f"{f}: {why}")
             t = virtual_truth(r, C[r["id"]], on)
             scenes.append({"folder": f, "bbox": [e - HALF, n - HALF, e + HALF, n + HALF], "trees": {r["id"]: t}, "stems": [
                 {"id": r["id"], "x": t["trunk_xy"][0], "y": t["trunk_xy"][1], "scored": True, "height_m": t["height_m"]}]})
