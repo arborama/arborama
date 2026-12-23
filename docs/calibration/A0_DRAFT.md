@@ -51,7 +51,27 @@ No source found names the scanner of the flights of 25 and 27 February 2022. The
 - **The pulse length is assumed.** 3 ns is the value the AHN4-like and 3DEP-like presets use. The VQ-1560 II's data sheet does not state one.
 - **Fixed on 23 December 2026 before any score that depends on it was seen.** At that point the number of returns from the simulated clouds had been seen: the median
   development tree without leaves gives 1,009 returns at 0.15 mrad, 1,363 at 0.25 and 1,659 at 0.40.
-- **Range.** The 30 TreeML development trees are flown and built at 0.15, 0.25 and 0.40 mrad with the same random draws. All three are reported below.
+- **Range.** The 30 TreeML development trees are flown and built at 0.15, 0.25 and 0.40 mrad with the same random draws. All three are reported here.
+
+**Effect of the divergence, development trees only.** Arm M, 32 members, no leaves, 0.2.0 candidate (source hash `0b3ca9ebe4304d93`). Share of trees whose truth lies in the 90% band,
+and mean absolute error of the ensemble's median:
+
+| Quantity | 0.15 mrad | 0.25 mrad | 0.40 mrad |
+|---|---|---|---|
+| Trees scored | 29 | 30 | 30 |
+| Height | 0%, 0.78 m | 3%, 0.88 m | 3%, 0.82 m |
+| Crown base | 34%, 0.58 m | 30%, 0.51 m | 30%, 0.48 m |
+| Overall crown radius | 76%, 0.36 m | 70%, 0.46 m | 67%, 0.57 m |
+| **Trunk position** | **72%**, 1.07 m | **50%**, 1.12 m | **37%**, 1.14 m |
+| DBH | 100%, 7.0 cm | 100%, 7.2 cm | 100%, 7.1 cm |
+| Wood volume over 5 cm | 76%, 2.11 m³ | 72%, 2.14 m³ (29 trees) | 73%, 2.05 m³ |
+| Envelope cells, mean share | 52%, 0.93 m | 52%, 0.91 m | 50%, 0.95 m |
+
+- **Only trunk position shows a clear effect.** On the 29 trees scored in all three, its coverage falls by 34 points from 0.15 to 0.40 mrad (95% interval 14 to 55 points). At 0.25 mrad it
+  is 21 points lower than at 0.15 (3 to 38) and 14 points higher than at 0.40 (−7 to 34). For every other quantity the shares differ by 10 points at most,
+  within what 29 trees can show.
+- **What follows.** If the fallback is used, the Munich paired comparison (H4) states this range beside its result, and its trunk position result is read with it.
+- **The fallback was not changed** after these figures. Thirty trees do not estimate coverage.
 
 ## Foliage
 
