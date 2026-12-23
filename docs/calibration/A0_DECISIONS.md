@@ -164,6 +164,9 @@ filed before the first confirmatory flight, so this entry completes A0. The scen
 - **Scoring.** Both arms. All 835 stems enter the matching of section 7, and the 200 confirmatory trees are scored. The trees share one scene, so the intervals take 20 m squares as clusters, much as T15 does for
   Christchurch. The squares start at the plane's south-west corner, and a tree belongs to the square that holds its model's foot.
 
+**24 December 2026: this scene is not flown (T19).** Decided by Tim Welch before any confirmatory score was opened. The simulator took 2.5, 2.8 and 3.2 KB of memory a mesh face on three single trees. The stand has about 23.5 million leaves and
+2.5 million branch pieces, roughly 250 million faces, so it needs about 600 to 800 GB whole and about 250 to 300 GB for each of the four blocks above. The server has 62 GB. The settings above stay as filed and are not used.
+
 ## Departures from the frozen rules
 
 Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it.** So does D6, for
