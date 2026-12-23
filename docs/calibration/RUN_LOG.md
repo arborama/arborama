@@ -57,3 +57,11 @@ checked again, and none is refused:
 **A correction to the entry of 23 December.** It says that a flight with 10% too much speed or height was always refused. Under LINZ-low the check of that day would have passed four trees flown 10% too fast. With the present check it is true
 for every tree and preset. Errors of a few percent can still pass, and under LINZ-low even a height 6% too great passes for about half of the trees. The settings themselves are compared exactly, so this check only
 guards against a simulator that does not do what its settings say.
+
+## 24 December 2026, 05:31: all flights made
+
+All 5,750 registered single-tree flights exist (60 development and 400 confirmatory trees under four presets with F1, F2 and no leaves, and the 230 TreeML trees under Bavaria-like without leaves), and the 1,380 clouds thinned to LINZ-mid-6. The check
+of 23065a2 accepts every flight.
+
+Five confirmatory flights had been stopped by the server for lack of memory and were made between 05:20 and 05:31, one at a time, with the same settings and seeds: 2023-01-12_55_53_54_000030 under LINZ-mid with F1, F2 and no leaves, and
+2023-01-12_55_53_54_000097 under 3DEP-like with F1 and under Bavaria-like. No confirmatory tree had been built by then.
