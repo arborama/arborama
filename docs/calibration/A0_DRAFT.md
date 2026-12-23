@@ -13,6 +13,8 @@ Truth tables: [TRUTH_TABLES.md](TRUTH_TABLES.md).
 | 3 | The Auckland block of section 7.5 | A choice |
 | 4 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. Does not hold the tag |
 | 5 | T15: clusters in Christchurch | A decision. Does not hold the tag |
+| 6 | T16: Munich heights start at two different grounds | A decision |
+| 7 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description |
 
 ## Presets
 
@@ -43,8 +45,10 @@ No source found names the scanner of the flights of 25 and 27 February 2022. The
 2027 and Tim Welch accepts it: 0.25 mrad at 1/e², with a pulse of 3 ns.**
 
 - **Basis.** The tiles show straight, parallel scan lines all in one sense, as a rotating mirror makes, at about 1 MHz and up to 7 returns a pulse. The
-  scanner of that kind sold before the flight whose data sheet is at hand, the RIEGL VQ-1560 II, gives at most 0.25 mrad at 1/e². Newer or different scanners of that
-  class give 0.22 to 0.23. One, the Optech Galaxy PRIME, has an oscillating mirror and gives 0.25 mrad at 1/e, about 0.35 at 1/e².
+  scanner of that kind sold before the flight whose data sheet is at hand, the RIEGL VQ-1560 II, gives at most 0.25 mrad at 1/e². Its two channels cross
+  their lines, and the tiles show one direction only, so it is the nearest match and not an identification. Other current scanners give 0.23 (Leica TerrainMapper-2, Optech
+  Galaxy T2000, RIEGL VQ-1560 III-S). The Optech Galaxy PRIME gives 0.25 mrad at 1/e, which is about 0.35 at 1/e².
+- **The pulse length is assumed.** 3 ns is the value the AHN4-like and 3DEP-like presets use. The VQ-1560 II's data sheet does not state one.
 - **Fixed on 23 December 2026 before any score that depends on it was seen.** At that point the number of returns from the simulated clouds had been seen: the median
   development tree without leaves gives 1,009 returns at 0.15 mrad, 1,363 at 0.25 and 1,659 at 0.40.
 - **Range.** The 30 TreeML development trees are flown and built at 0.15, 0.25 and 0.40 mrad with the same random draws. All three are reported below.
@@ -52,7 +56,7 @@ No source found names the scanner of the flights of 25 and 27 February 2022. The
 ## Foliage
 
 F1 uses leafgen-py, which passed its run of record on 23 December 2026 on pooled leaves and failed the same check run by run (Octave 10.3.0, LeafGen
-v1.0.0). Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
+v1.0.0). LeafGen needed three changes of syntax to run in Octave, none to the method; they are listed in leafgen-py's README and patch. Settings: oversampling factor 8, spherical inclination, the published example's other targets, leaf area index as drawn in `study/truth/draw.json`, seeds
 from 30001 (Wytham) and 40001 (TreeML) in drawn order. F2 is the same leaf area as scattered small leaves in 0.5 m voxels (D6).
 
 ## Envelope classes, from the 0.2.0 code
@@ -97,6 +101,7 @@ No quantity is underpowered in any cell.
 - AHN4: CC0 1.0, as PDOK's own feed for the AHN states (`service.pdok.nl/rws/ahn/atom/index.xml`, read 23 December 2026).
 - Simulations run on one Nectar instance: r3.xlarge, 16 virtual CPUs (AMD EPYC-Milan), 64 GB, Ubuntu 24.04.5, HELIOS++ 2.2.2 (release build, conda-forge), Python 3.12.15,
   NumPy 2.5.5, SciPy 1.18.1. The environment's lock file goes into the release with the scoring code.
+- Christchurch 2020–21 was flown with a Leica ALS60 (survey report). It sets no scan angle, as registered.
 - Ground filter for Weiser: PDAL 2.6.0, `filters.smrf`, settings in T2.
 
 ## Hashes of the truth tables

@@ -129,6 +129,10 @@ about five times the registered truth error (0.042 in log units). The published 
 
 ## Departures from the frozen rules
 
-Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it**, and so does D6 for
-the simulated foliage of F2. All were decided from the sources and the development trees alone, before any confirmatory tree was simulated, built or scored.
-The report lists them as deviations. Where the registered version can still be scored, as for T14, it is reported beside the changed one.
+Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it.** So does D6, for
+the simulated foliage of F2, and so does D3, whose reading decides whether the LeafGen port passes. All were decided from the sources and the development
+trees alone, before any confirmatory tree was simulated, built or scored. The report lists them as deviations.
+
+- T14: the result on the registered truth is reported beside the changed one. D3: the run-by-run result is published beside the pooled one.
+- T1: the registered truth does not exist.
+- T5, T12 and D6 are reported in the changed form only.

@@ -125,6 +125,7 @@ def test_a_tree_without_a_truth_is_not_a_lost_tree():
     assert not track.has_truth(t, "dbh_cm") and not track.has_truth(t, "wood_volume_5cm_m3")
     assert track.has_truth(t, "envelope") and not track.has_truth({"cells": {"n": [[9, 9]]}}, "envelope")
     assert not track.has_truth({"cells": None}, "envelope")
+    assert not any(track.has_truth({"dbh_cm": v}, "dbh_cm") for v in (float("nan"), float("inf")))
     assert not track.has_truth({"dbh_cm": 0.0}, "dbh_cm") and track.has_truth({"dbh_cm": 1.0}, "dbh_cm")
     with pytest.raises(SystemExit):
         track.truth_of({"trunk_xy": [0, 0], "cells": {"n": [[10]], "r": [[1.0]]}}, (0, 0), "k")
