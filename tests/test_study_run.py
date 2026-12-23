@@ -52,6 +52,81 @@ def test_parts_hold_every_scene_once(tmp_path):
     p = tmp_path / "c.json"
     p.write_text(json.dumps({"name": "c", "scenes": [{"folder": str(i)} for i in range(11)]}))
     from types import SimpleNamespace
+    rv.parts(SimpleNamespace(cell=p, n=6))
     rv.parts(SimpleNamespace(cell=p, n=4))
+    assert len(list(tmp_path.glob("c.part*.json"))) == 4                          # the older, finer split is gone
     got = [s["folder"] for k in range(4) for s in json.loads((tmp_path / f"c.part{k}.json").read_text())["scenes"]]
     assert sorted(got, key=int) == [str(i) for i in range(11)]
+
+
+def test_a_cell_short_of_a_cloud_is_refused_and_groups_keep_apart(tmp_path, monkeypatch):
+    import csv
+
+    import scenes
+    (tmp_path / "t" / "virtual").mkdir(parents=True)
+    k = ["id", "source", "group", "height_wood_m", "crown_base_wood_m", "crown_radius_wood_m", "dbh_cm", "wood_volume_5cm_m3", "stem_x_from_foot_m",
+         "stem_y_from_foot_m", "problem"]
+    rows = [["a", "Wytham", "development", 9, 2, 3, 30, 1, 0, 0, ""], ["b", "TreeML", "development", 8, 2, 3, 30, 1, 0, 0, ""],
+            ["c", "TreeML", "confirmatory", 8, 2, 3, 30, 1, 0, 0, ""]]
+    with open(tmp_path / "t" / "virtual" / "virtual_truth_wood.csv", "w", newline="") as f:
+        csv.writer(f).writerows([k, *rows])
+    (tmp_path / "t" / "virtual" / "virtual_cells_wood.json").write_text(json.dumps({r[0]: {"n": [[1]], "r": [[0]]} for r in rows}))
+
+    def cloud(t):
+        d = tmp_path / "r" / "LINZ-mid" / "W" / t / "raw" / "lidar"
+        d.mkdir(parents=True)
+        (d / "scan.las").write_bytes(t.encode())
+
+    def run(*more):
+        monkeypatch.setattr(sys, "argv", ["x", "virtual", str(tmp_path / "t"), str(tmp_path / "r"), "LINZ-mid", "W", "M", *more])
+        scenes.main()
+    cloud("a")
+    with pytest.raises(SystemExit, match="1 of 2 clouds"):
+        run()
+    assert not list((tmp_path / "r").glob("*.json"))
+    run("--some")                                                                   # for tests on a few development trees
+    assert [p.name for p in (tmp_path / "r").glob("*.json")] == ["LINZ-mid_W_M_Wytham_development.json"]
+    with pytest.raises(SystemExit):
+        run("--some", "--confirmatory")
+    cloud("b"), cloud("c")
+    run(), run("--confirmatory")
+    assert {p.name for p in (tmp_path / "r").glob("*.json")} == {
+        "LINZ-mid_W_M_Wytham_development.json", "LINZ-mid_W_M_TreeML_development.json", "LINZ-mid_W_M_TreeML.json"}
+
+
+def test_a_flight_with_other_settings_or_density_is_not_accepted(tmp_path):
+    p = json.loads((STUDY / "helios" / "presets.json").read_text())["presets"]["LINZ-mid"]
+    d = tmp_path / "W" / "t"
+    d.mkdir(parents=True)
+
+    def put(settings, density, name="t"):
+        (d / "flight.json").write_text(json.dumps({"name": name, "preset": "LINZ-mid", "foliage": "W", "settings": settings}))
+        (d / "audit.json").write_text(json.dumps({"returns_per_m2": density}))
+        return rv.settings(d, "LINZ-mid", "t")
+    assert put(p, 14.6) is None
+    assert "other settings" in put({**p, "speed_m_s": 1}, 14.6) and "other settings" in put(p, 14.6, "u") and "target" in put(p, 5.0)
+
+
+def test_a_changed_cloud_and_a_second_builder_are_refused(tmp_path):
+    import hashlib
+
+    import track
+    (tmp_path / "raw" / "lidar").mkdir(parents=True)
+    c = tmp_path / "raw" / "lidar" / "scan.las"
+    c.write_bytes(b"one")
+    (tmp_path / "audit.json").write_text(json.dumps({"las_sha256": hashlib.sha256(b"one").hexdigest()}))
+    assert track.cloud_hashes(tmp_path) == {"scan.las": hashlib.sha256(b"one").hexdigest()}
+    c.write_bytes(b"two")
+    with pytest.raises(RuntimeError, match="audit"):
+        track.cloud_hashes(tmp_path)
+    with track.only_one(tmp_path), pytest.raises(RuntimeError, match="another process"):
+        with track.only_one(tmp_path):
+            pass
+    p = tmp_path / "f.txt"
+    track.put(p, "x")
+    import os
+    os.utime(p, (1, 1))
+    track.put(p, "x")
+    assert p.stat().st_mtime == 1
+    track.put(p, "y")
+    assert p.read_text() == "y" and p.stat().st_mtime > 1

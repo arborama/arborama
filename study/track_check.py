@@ -70,7 +70,7 @@ def main():
                 q.symlink_to(to.resolve())
     if not (tables / "virtual/virtual_truth_leaf_on.csv").is_file():
         py(HERE / "truth/virtual.py", a.wytham, a.treeml, tables / "virtual", leaves)
-    py(HERE / "scenes.py", "virtual", tables, runs, "LINZ-mid", "F1", a.arm)
+    py(HERE / "scenes.py", "virtual", tables, runs, "LINZ-mid", "F1", a.arm, "--some")
 
     R = {r["id"]: r for r in scenes.read(tables / "virtual/virtual_truth_leaf_on.csv")}
     C = json.loads((tables / "virtual/virtual_cells_leaf_on.json").read_text())
@@ -91,7 +91,7 @@ def main():
                              "vegetation_classes": [5], "trunk_height_m": 1.3, "dbh_height_m": 1.3,
                              "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
                              "sigma": {"height_m": [0.2, "normal"], "dbh_cm": [0.1, "normal"]}}, plots)
-    for c in (f"LINZ-mid_F1_{a.arm}_Wytham", f"stand_{a.arm}"):
+    for c in (f"LINZ-mid_F1_{a.arm}_Wytham_development", f"stand_{a.arm}"):
         py(HERE / "track.py", "build", runs / f"{c}.json", "--workers", a.workers)
         py(HERE / "track.py", "score", runs / f"{c}.json", a.out / "results")
     py(HERE / "track.py", "tables", a.out / "results")

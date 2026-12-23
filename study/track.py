@@ -20,7 +20,10 @@ unchanged, at its tag (section 9)."""
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
+import fcntl
+import hashlib
 import json
 import pickle
 import subprocess
@@ -89,6 +92,35 @@ def every_id(c) -> set:
     return {t["id"] for s in c["scenes"] for t in s["doc"]["stems"]}
 
 
+def put(path: Path, text: str) -> None:
+    """Write a file whole, and only when it changes: a new time on an input makes Arborama build again."""
+    if path.is_file() and path.read_text() == text:
+        return
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def cloud_hashes(d: Path) -> dict:
+    """sha256 of the scene's clouds. A simulated cloud must be the one its audit names."""
+    h = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((d / "raw" / "lidar").iterdir()) if p.suffix.lower() in (".las", ".laz")}
+    a = d / "audit.json"
+    if a.is_file() and h.get("scan.las") != json.loads(a.read_text())["las_sha256"]:
+        raise RuntimeError(f"{d.name}: the cloud is not the one its audit names")
+    return h
+
+
+@contextlib.contextmanager
+def only_one(d: Path):
+    """The arms share a scene's work folder, so one process at a time may build in it."""
+    with open(d / ".building", "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f"{d}: another process is building this scene") from None
+        yield
+
+
 def prepare(c, s) -> dict:
     """Surfaces and crowns of one scene, then which crown each scored stem gets (matches.json and keys.txt)."""
     import rasterio
@@ -96,7 +128,8 @@ def prepare(c, s) -> dict:
     from calib_study import matching
     d, b = s["dir"], [float(v) for v in s["bbox"]]
     v = c.get("vegetation_classes")
-    (d / "scene.toml").write_text(
+    clouds = cloud_hashes(d) if not c["real"] else {}
+    put(d / "scene.toml",
         f'name="{d.name}"\nbbox={b}\nbbox_crs="{c["crs"]}"\ncrs="{c["crs"]}"\n[lidar]\nprovider="{c["name"]}"\n'
         + (f"vegetation_classes={json.dumps(v)}\n" if v is not None else ""))
     if not (d / "sources.json").is_file():
@@ -105,9 +138,17 @@ def prepare(c, s) -> dict:
     scene = config.load(d)
     build.stage_surfaces(scene, log=lambda *a: None)
     w, h = (int(np.ceil((b[i + 2] - b[i] + 140) / 0.5)) for i in (0, 1))
-    with rasterio.open(d / "work" / "ortho.tif", "w", driver="GTiff", width=w, height=h, count=3, dtype="uint8", crs=scene.crs,
-                       transform=rasterio.transform.from_origin(b[0] - 70, b[3] + 70, 0.5, 0.5)) as f:
-        f.write(np.full((3, h, w), 110, np.uint8))                      # colour plays no part in the scores
+    ortho, at = d / "work" / "ortho.tif", rasterio.transform.from_origin(b[0] - 70, b[3] + 70, 0.5, 0.5)
+    try:
+        with rasterio.open(ortho) as f:
+            old = (f.width, f.height, f.transform) == (w, h, at)
+    except rasterio.errors.RasterioIOError:
+        old = False
+    if not old:                                                         # a new one would make the crowns, and so every tree, again
+        tmp = ortho.with_name("ortho.part.tif")
+        with rasterio.open(tmp, "w", driver="GTiff", width=w, height=h, count=3, dtype="uint8", crs=scene.crs, transform=at) as f:
+            f.write(np.full((3, h, w), 110, np.uint8))                  # colour plays no part in the scores
+        tmp.replace(ortho)
     build.stage_crowns(scene, log=lambda *a: None)
     j = json.loads((d / "work" / "crowns.json").read_text())
     o, crowns, stems = np.array(j["origin"][:2], float), j["crowns"], s["doc"]["stems"]
@@ -122,9 +163,9 @@ def prepare(c, s) -> dict:
                               [np.asarray(x["outline"], float) + o if x.get("outline") else None for x in crowns])
     m = {stems[a]["id"]: {"key": crowns[k]["key"], "distance_m": round(float(q), 3)} for a, k, q in pairs if stems[a]["scored"]}
     doc = {"origin": j["origin"], "matched": m, "report": rep,
-           "unmatched": [t["id"] for t in stems if t["scored"] and t["id"] not in m]}
-    (d / "matches.json").write_text(json.dumps(doc, indent=1))
-    (d / "keys.txt").write_text("\n".join(sorted(x["key"] for x in m.values())) + "\n")
+           "unmatched": [t["id"] for t in stems if t["scored"] and t["id"] not in m], "clouds": clouds}
+    put(d / "matches.json", json.dumps(doc, indent=1))
+    put(d / "keys.txt", "\n".join(sorted(x["key"] for x in m.values())) + "\n")
     return doc
 
 
@@ -142,10 +183,19 @@ def cmd_build(a) -> None:
     guard(every_id(c), a.confirmatory)
     for kind in ("broadleaf", "conifer"):
         library.atlas_for(library.load(), None, kind, "t00001")
+    bad = []
     for s in c["scenes"]:
-        doc = prepare(c, s)
-        ensemble(c, s, a.workers)
+        try:
+            with only_one(s["dir"]):
+                doc = prepare(c, s)
+                ensemble(c, s, a.workers)
+        except Exception as e:                                          # the other scenes go on; the cell cannot be scored until this is settled
+            bad.append(s["folder"])
+            print(s["folder"], "replicate", s["replicate"], "FAILED", type(e).__name__, str(e)[:300], flush=True)
+            continue
         print(s["folder"], "replicate", s["replicate"], len(doc["matched"]), "scored,", len(doc["unmatched"]), "without a crown", flush=True)
+    if bad:
+        raise SystemExit(f"{len(bad)} of {len(c['scenes'])} scenes failed")
 
 
 # --------------------------------------------------------------------- scoring
@@ -195,6 +245,8 @@ def expected(files, c) -> object:
 
 def scene_files(c, s):
     m = json.loads((s["dir"] / "matches.json").read_text())
+    if m.get("clouds") and m["clouds"] != cloud_hashes(s["dir"]):
+        raise SystemExit(f"{s['folder']}: the cloud changed after the build")
     base = s["dir"] / "out" / "uncertainty" / ("M" if c["arm"] == "M" else "")
     files, truths, folder = {}, {}, {}
     for t, x in m["matched"].items():

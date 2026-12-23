@@ -103,20 +103,27 @@ def virtual(a):
     tag = "leaf_on" if on else "wood"
     C = json.loads((a.tables / f"virtual/virtual_cells_{tag}.json").read_text())
     R = [r for r in read(a.tables / f"virtual/virtual_truth_{tag}.csv") if r["group"] == a.group and not r.get("problem")]
+    missing, cells, dev = [], [], "_development" if a.group == "development" else ""
     for source, (e, n, epsg) in SCENE.items():
         scenes = []
         for r in (r for r in R if r["source"] == source):
             f = f"{a.preset}/{a.foliage}/{r['id']}"
             if not (a.runs / f / "raw/lidar/scan.las").is_file():
-                print("no cloud:", f)
+                missing.append(f)
                 continue
             t = virtual_truth(r, C[r["id"]], on)
             scenes.append({"folder": f, "bbox": [e - HALF, n - HALF, e + HALF, n + HALF], "trees": {r["id"]: t}, "stems": [
                 {"id": r["id"], "x": t["trunk_xy"][0], "y": t["trunk_xy"][1], "scored": True, "height_m": t["height_m"]}]})
         if scenes:
-            write_cell(a.runs, {"name": f"{a.preset}_{a.foliage}_{a.arm}_{source}", "role": role(a.preset, a.foliage), "arm": a.arm,
-                                "leaf_on": on, "real": False, "crs": f"EPSG:{epsg}", "vegetation_classes": [5],
-                                "trunk_height_m": 1.3, "dbh_height_m": 1.3}, scenes)
+            cells.append(({"name": f"{a.preset}_{a.foliage}_{a.arm}_{source}{dev}", "role": role(a.preset, a.foliage), "arm": a.arm,
+                           "leaf_on": on, "real": False, "crs": f"EPSG:{epsg}", "vegetation_classes": [5],
+                           "trunk_height_m": 1.3, "dbh_height_m": 1.3}, scenes))
+    want = [r["id"] for r in R if a.preset != "Bavaria-like" or r["source"] == "TreeML"]
+    missing = [f for f in missing if f.rsplit("/", 1)[1] in want]
+    if missing and not (a.some and dev):                                 # a cell short of a tree must never pass for a whole one
+        raise SystemExit(f"{len(missing)} of {len(want)} clouds are missing, the first {missing[0]}")
+    for cell, scenes in cells:
+        write_cell(a.runs, cell, scenes)
 
 
 def role(preset, foliage):
@@ -295,6 +302,7 @@ def main():
             other.add_argument("--by-elevation", action="store_true", help="heights and crown bases counted from the airborne ground")
         if n == "virtual":
             p.add_argument("--confirmatory", dest="group", action="store_const", const="confirmatory", default="development")
+            p.add_argument("--some", action="store_true", help="development trees only: a cell of the clouds that are there, for tests")
         if n == "christchurch":
             p.add_argument("--spread-is-radius", action="store_true", help="the sensitivity analysis of section 7.4")
             p.add_argument("--vegetation-classes", type=int, nargs="*", help="as the flight's own report names them")

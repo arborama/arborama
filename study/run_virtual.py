@@ -46,10 +46,22 @@ def allowed(group: str) -> None:
         raise SystemExit(f"refused: {why}")
 
 
+def settings(d: Path, preset: str, tree: str) -> str | None:
+    """Why a finished flight is not the filed one, or None: its settings, its tree and its density."""
+    m, p = json.loads((d / "flight.json").read_text()), json.loads((HERE / "helios" / "presets.json").read_text())["presets"][preset]
+    if m["settings"] != p or (m["name"], m["preset"], m["foliage"]) != (tree, preset, d.parent.name):
+        return "flown with other settings: move the folder away and fly again"
+    got = json.loads((d / "audit.json").read_text())["returns_per_m2"]
+    low, high = (0.8, 1.6) if preset == "Bavaria-like" else (0.8, 1.25)                # Bavaria-like's target counts first returns only
+    if not low <= got / p["target_returns_per_m2"] <= high:
+        return f"{got:.1f} returns a m2, target {p['target_returns_per_m2']}"
+    return None
+
+
 def fly_one(a, source: str, tree: str) -> str | None:
     d = a.runs / a.preset / a.foliage / tree
     if (d / "raw/lidar/scan.las").is_file() and (d / "audit.json").is_file():
-        return None
+        return settings(d, a.preset, tree)
     shutil.rmtree(d, ignore_errors=True)
     tmp = d.with_name(d.name + ".part")
     shutil.rmtree(tmp, ignore_errors=True)
@@ -63,7 +75,7 @@ def fly_one(a, source: str, tree: str) -> str | None:
     shutil.rmtree(tmp / "data", ignore_errors=True)
     shutil.rmtree(tmp / "out", ignore_errors=True)
     tmp.rename(d)
-    return None
+    return settings(d, a.preset, tree)
 
 
 def fly(a) -> int:
@@ -82,8 +94,9 @@ def thin_cloud(src: Path, dst: Path) -> dict:
     b = laspy.LasData(c.header)
     b.points = c.points[keep].copy()
     dst.parent.mkdir(parents=True, exist_ok=True)
-    b.write(dst.with_name("part.las"))
-    dst.with_name("part.las").rename(dst)
+    tmp = dst.parents[1] / "thin.part.las"                               # outside raw/lidar, where Arborama reads every cloud
+    b.write(tmp)
+    tmp.rename(dst)
     return {**facts, "source_sha256": hashlib.sha256(src.read_bytes()).hexdigest(), "las_sha256": hashlib.sha256(dst.read_bytes()).hexdigest()}
 
 
@@ -117,6 +130,8 @@ def run(a, jobs, one, label) -> int:
 
 def parts(a) -> int:
     c = json.loads(a.cell.read_text())
+    for old in a.cell.parent.glob(f"{a.cell.stem}.part*.json"):
+        old.unlink()
     for k in range(a.n):
         a.cell.with_name(f"{a.cell.stem}.part{k}.json").write_text(json.dumps({**c, "scenes": c["scenes"][k::a.n]}))
     return 0
