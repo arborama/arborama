@@ -10,11 +10,12 @@ Truth tables: [TRUTH_TABLES.md](TRUTH_TABLES.md).
 |---|---|---|
 | 1 | Bavaria-like: beam divergence and pulse length | The survey office's answer, or the fallback below |
 | 2 | Arborama 0.2.0: tag, commit, version DOI | The tag |
-| 3 | The Auckland block of section 7.5 | A choice |
-| 4 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. Does not hold the tag |
-| 5 | T15: clusters in Christchurch | A decision. Does not hold the tag |
-| 6 | T16: Munich heights start at two different grounds | A decision |
-| 7 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description |
+| 3 | Christchurch 2024–25: point cloud, vegetation classes, credit line | A LINZ Data Service login. Does not hold the tag |
+| 4 | Munich and Christchurch: that the published positions are base points (section 7) | A line from each source's description |
+
+## The Auckland block
+
+Stats NZ meshblock 4002327 (2026), 2.67 hectares, drawn at random (T17).
 
 ## Presets
 

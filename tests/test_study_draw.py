@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 STUDY = Path(__file__).resolve().parents[1] / "study"
@@ -51,3 +52,23 @@ def test_the_rule_on_a_small_pool():
     assert {x["third"] for x in a if x["height_m"] > 667} == {"tallest"}
     with pytest.raises(ValueError):
         draw.draw([*pool, (3.0, "t0000")])
+
+
+def test_the_block_rule_on_made_up_blocks():
+    import block
+
+    def mb(code, x, y, side, board="07612", land="Mainland", hole=None):
+        r = [[[x, y], [x, y + side], [x + side, y + side], [x + side, y], [x, y]]]                    # clockwise, as Esri writes it
+        if hole:
+            a, b, s = hole
+            r.append([[a, b], [a + s, b], [a + s, b + s], [a, b + s], [a, b]])
+        return {"attributes": {"MB2026_V1_00": code, "TALB2026_V1_00": board, "LANDWATER_NAME": land}, "geometry": {"rings": r}}
+    E, N = 1757000.0, 5915000.0
+    capture = {"features": [{"geometry": {"type": "Polygon", "coordinates": [[[E, N], [E + 3000, N], [E + 3000, N + 3000], [E, N + 3000], [E, N]]]}}]}
+    F = [mb("3", E + 100, N + 100, 150), mb("1", E + 500, N + 500, 200), mb("small", E + 900, N, 90), mb("big", E + 900, N + 900, 300),
+         mb("out", E - 50, N + 100, 150), mb("north", E + 1500, N + 100, 150, board="07603"), mb("sea", E + 1500, N + 500, 150, land="Oceanic"),
+         mb("ring", E + 2000, N + 2000, 230, hole=(E + 2010, N + 2010, 210))]
+    assert block.area_ha(F[0]["geometry"]["rings"]) == pytest.approx(2.25) and block.area_ha(F[-1]["geometry"]["rings"]) == pytest.approx(0.88)
+    assert block.candidates(F, capture) == ["1", "3"]
+    codes = [f"{i:03d}" for i in range(50)]
+    assert block.draw(codes) == [codes[i] for i in np.random.default_rng(20261220).permutation(50)] and sorted(block.draw(codes)) == codes

@@ -1,0 +1,64 @@
+{
+ "rule": "docs/calibration/A0_DECISIONS.md, T17",
+ "seed": 20261220,
+ "meshblocks_on_the_isthmus": 3881,
+ "candidates": 2806,
+ "candidates_sha256": "e48433c102df0444709258707b04d13470fe369fe324619de3da047cc0b4078b",
+ "order": [
+  {
+   "meshblock_2026": "4002327",
+   "local_board": "07615",
+   "hectares": 2.67
+  },
+  {
+   "meshblock_2026": "0560200",
+   "local_board": "07613",
+   "hectares": 4.92
+  },
+  {
+   "meshblock_2026": "0532101",
+   "local_board": "07612",
+   "hectares": 1.55
+  },
+  {
+   "meshblock_2026": "0624301",
+   "local_board": "07612",
+   "hectares": 3.42
+  },
+  {
+   "meshblock_2026": "4002923",
+   "local_board": "07613",
+   "hectares": 2.22
+  },
+  {
+   "meshblock_2026": "0465602",
+   "local_board": "07614",
+   "hectares": 1.37
+  },
+  {
+   "meshblock_2026": "0514100",
+   "local_board": "07614",
+   "hectares": 4.63
+  },
+  {
+   "meshblock_2026": "0508400",
+   "local_board": "07614",
+   "hectares": 4.52
+  },
+  {
+   "meshblock_2026": "0428700",
+   "local_board": "07610",
+   "hectares": 2.93
+  },
+  {
+   "meshblock_2026": "4001940",
+   "local_board": "07612",
+   "hectares": 3.51
+  }
+ ],
+ "sources": {
+  "meshblocks.json": "da67ef2434bd9e7687a1f62a56860dcf0871f9b4e3e0b6672ed8558e163281fa",
+  "capture-area.geojson": "e8cf34b3cf1a08d751dc76a7c2607d89408beacf00502305a5f002568fab3a03"
+ },
+ "credit": "Stats NZ, Meshblock Higher Geographies 2026, CC BY 4.0; Toitū Te Whenua LINZ, Auckland Part 1 LiDAR 2024, CC BY 4.0"
+}

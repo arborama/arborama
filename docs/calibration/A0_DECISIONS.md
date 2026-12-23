@@ -127,6 +127,24 @@ about five times the registered truth error (0.042 in log units). The published 
 - **Limit.** The rule keeps the trees whose stems are easy to measure from the ground, so DBH coverage in Munich speaks for those trees.
 - **Reported beside it:** the DBH result on the truth as registered, without the 8 trees that have no value (`scenes.py munich --registered-dbh`).
 
+## T15 to T17: clusters, Munich's two grounds, and the Auckland block
+
+Decided by Tim Welch on 23 December 2026, before any Arborama output for a confirmatory Munich tree, a Christchurch tree or the block. They fill gaps, and change no
+truth, threshold or exclusion rule.
+
+- **T15, clusters in Christchurch (section 6).** The design effect needs clusters. The 1 km squares of the NZTM grid serve, 221 of them with a scored tree. They are also the scenes of
+  `scenes.py christchurch`. The Christchurch check is indicative and enters no test.
+- **T16, two grounds in Munich (section 7.3).** The registered comparison stands: the published height above TreeML's tree base, against the model's height above the airborne ground.
+  Beside it, height and crown base are compared as elevations (`scenes.py munich --by-elevation`). The bands of the envelope keep their own grounds.
+- **T17, the Auckland block (section 7.5).** A block is a Stats NZ meshblock of 2026 on land, of 1 to 5 hectares, in one of the five local boards of the isthmus (Stats NZ codes 07610 and
+  07612 to 07615), wholly inside LINZ's capture area of Auckland Part 1 2024. The candidates, sorted by code, are ordered by `numpy.random.default_rng(20261220)`. The first is the
+  block. If Arborama's crown stage finds fewer than 20 crowns in it, the next is taken. Nothing else may pass a block over. `study/truth/block.py` holds the rule. Tim Welch agreed to a
+  random draw from isthmus blocks inside the flight. The meaning of "block" and its limits were set here, before the draw.
+- **T17, the draw.** 2,806 candidates among 3,881 meshblocks. **The block is meshblock 4002327**, 2.67 hectares. The next in order are 0560200, 0532101 and 0624301
+  (`study/truth/block.json`). **Order of events:** the rule was to be committed first. The repository's content check refused that commit over a word in a local board's name, and the draw ran
+  a moment later, before this was noticed. So no commit proves that the rule came first. The rule was not changed after the draw, only the boards' names were replaced by their codes. The draw was made once and was
+  not repeated.
+
 ## Departures from the frozen rules
 
 Section 9, rule 1 froze the truth definitions and exclusion rules when the text was tagged. **T1, T5, T12 and T14 depart from it.** So does D6, for

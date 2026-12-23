@@ -137,14 +137,7 @@ Accepted by Tim Welch on 23 December 2026 and entered in section 11 and [A0_DECI
 DBH counts only within a factor of 1.25 of the tree's model at 1.3 m. The columns `dbh_model_cm` and `dbh_scored` of `munich_truth.csv` carry it. Of
 the 3,746 trees with a model, 354 fall outside. The largest model diameter is 0.90 m, while 92 published ones exceed 1.5 m, on trees as low as 4.2 m.
 
-## T16, open: two grounds in Munich
+## T15 to T17
 
-**Not decided and not in section 11.** TreeML's heights start at the tree's base in the ground scans. Arborama's start at the airborne ground, which at the 3,705 scored
-trees lies 0.14 m lower in the median and more than 0.5 m lower at 517. The scripts compare each height above its own ground, as section 7.3 reads. A model
-will therefore look a little too tall. Proposal: keep that as the primary result, and report beside it the tops compared as elevations.
-
-## T15, open: clusters in Christchurch
-
-**Not decided and not in section 11.** The intervals of the real tracks allow for trees that go together, by plot on Weiser and by project in Munich.
-Christchurch has neither. `scenes.py christchurch` cuts the city into 1 km squares, 221 of them with a scored tree, and proposes each square as a cluster.
-The Christchurch check is indicative and enters no test.
+Settled on 23 December 2026 and entered in section 11 and [A0_DECISIONS.md](A0_DECISIONS.md): 1 km squares are the clusters in Christchurch, Munich heights are compared as
+registered with elevations beside them, and the Auckland block is drawn at random (`study/truth/block.py`).

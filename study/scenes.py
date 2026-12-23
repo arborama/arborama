@@ -5,7 +5,7 @@
 
     PYTHONPATH=study:src python study/scenes.py virtual TABLES RUNS PRESET FOLIAGE ARM [--development | --confirmatory]
     PYTHONPATH=study:src python study/scenes.py weiser TABLES INPUTS RUNS DENSITY ARM
-    PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM [--registered-dbh]
+    PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM [--registered-dbh | --by-elevation]
     PYTHONPATH=study:src python study/scenes.py christchurch TABLES TILES RUNS ARM [--spread-is-radius] [--dry]
 
 Writes RUNS/<cell>.json and a truth file a scene, and puts each scene's cloud in its raw/lidar folder (a link). The virtual
@@ -64,10 +64,13 @@ def weiser_truth(r, cells) -> dict:
             "group": r["plot"]}
 
 
-def munich_truth(r, cells, offset, registered_dbh=False) -> dict:
+def munich_truth(r, cells, offset, registered_dbh=False, by_elevation=False) -> dict:
     """The truth's bands start at the TreeML base; the model's start at the airborne ground under the same stem. The DBH is left out
-    where reading T14 leaves it out, or with registered_dbh only where the table has none."""
-    return {"height_m": num(r, "height_m"), "crown_base_m": num(r, "crown_base_m"),
+    where reading T14 leaves it out, or with registered_dbh only where the table has none. by_elevation (reading T16, reported beside)
+    counts the truth's height and crown base from the airborne ground too, so tops and bases are compared as elevations."""
+    up = num(r, "base_z") - num(r, "als_ground_z") if by_elevation else 0.0
+    h, cb = num(r, "height_m"), num(r, "crown_base_m")
+    return {"height_m": h + up, "crown_base_m": None if cb is None else cb + up,
             "dbh_cm": num(r, "dbh_cm") if registered_dbh or r["dbh_scored"] == "1" else None,
             "wood_volume_5cm_m3": num(r, "wood_volume_5cm_m3"), "trunk_xy": [num(r, "x") + offset[0], num(r, "y") + offset[1]],
             "ground_z": num(r, "als_ground_z"), "cells": cells, "group": r["project"]}
@@ -166,10 +169,11 @@ def munich(a):
         b = box([[num(r, "x") + off[0], num(r, "y") + off[1]] for r in rows])
         tiles = [t for t in sorted(a.tiles.glob("laser_*.laz")) if meets(t.name, b)]
         scenes.append({"folder": f"munich/{p}", "clouds": tiles, "bbox": b,
-                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off, a.registered_dbh) for r in rows if r["scored"] == "1"},
+                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off, a.registered_dbh, a.by_elevation) for r in rows if r["scored"] == "1"},
                        "stems": [{"id": r["id"], "x": num(r, "x") + off[0], "y": num(r, "y") + off[1], "scored": r["scored"] == "1",
                                   "height_m": num(r, "height_m")} for r in rows]})
-    tag = "_registered_dbh" if a.registered_dbh else ""         # the same scenes and builds, another truth (T14, reported beside)
+    # the same scenes and builds with another truth, reported beside the main result (T14, T16)
+    tag = "_registered_dbh" if a.registered_dbh else "_by_elevation" if a.by_elevation else ""
     write_cell(a.runs, {"name": f"munich_{a.arm}{tag}", "role": "Munich" + tag.replace("_", " "), "arm": a.arm, "leaf_on": False, "real": True, "crs": "EPSG:25832",
                         "vegetation_classes": [20], "trunk_height_m": 0.0, "dbh_height_m": 1.3, "sigma": sigmas(a.tables, "Munich"),
                         "no_truth": ["crown_radius_m", "shadow_day_m2h"] + ([] if g1["passes"] else ["trunk_xy_m"]),
@@ -200,7 +204,7 @@ def christchurch_truth(r, group, spread_is_radius=False) -> dict:
 
 
 def christchurch(a):
-    """TILES holds the 2024-25 flight's .laz files. They meet a scene by the box in their own header. --dry lists what is needed."""
+    """The 1 km squares are the clusters of the intervals too (reading T15). TILES holds the 2024-25 flight's .laz files. They meet a scene by the box in their own header. --dry lists what is needed."""
     sig = json.loads((a.tables / "truth_errors.json").read_text())["Christchurch"]
     S = christchurch_scenes(read(a.tables / "christchurch/christchurch_stems.csv"))
     if a.dry:
@@ -286,7 +290,9 @@ def main():
             p.add_argument("--ground", type=Path, help="the same clouds with their ground classified")
         p.add_argument("arm", choices=("G", "M"))
         if n == "munich":
-            p.add_argument("--registered-dbh", action="store_true", help="every published DBH that is a number, as registered")
+            other = p.add_mutually_exclusive_group()
+            other.add_argument("--registered-dbh", action="store_true", help="every published DBH that is a number, as registered")
+            other.add_argument("--by-elevation", action="store_true", help="heights and crown bases counted from the airborne ground")
         if n == "virtual":
             p.add_argument("--confirmatory", dest="group", action="store_const", const="confirmatory", default="development")
         if n == "christchurch":

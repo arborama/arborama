@@ -322,7 +322,9 @@ def test_a_munich_dbh_counts_only_near_its_models(tmp_path):
     no = [(50.1, 40), (31.9, 40), (float("inf"), 40), (0, 40), (40, None), (None, 40), (float("nan"), 40)]
     assert all(munich.dbh_usable(*v) for v in ok) and not any(munich.dbh_usable(*v) for v in no)
     r = {"height_m": "9", "crown_base_m": "2", "dbh_cm": "513.8", "dbh_scored": "0", "wood_volume_5cm_m3": "1", "x": "1", "y": "2",
-         "als_ground_z": "0", "project": "p"}
+         "als_ground_z": "499.6", "base_z": "500", "project": "p"}
+    e = scenes.munich_truth(r, None, (0, 0), by_elevation=True)
+    assert e["height_m"] == pytest.approx(9.4) and e["crown_base_m"] == pytest.approx(2.4) and e["ground_z"] == 499.6
     assert scenes.munich_truth(r, None, (0, 0))["dbh_cm"] is None                    # kept for everything else
     assert scenes.munich_truth(r, None, (0, 0))["height_m"] == 9 and scenes.munich_truth(r, None, (0, 0), True)["dbh_cm"] == 513.8
     assert scenes.munich_truth({**r, "dbh_scored": "1"}, None, (0, 0))["dbh_cm"] == 513.8
