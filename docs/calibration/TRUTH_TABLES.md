@@ -92,7 +92,9 @@ as inconclusive and never as miscalibrated.
 
 All stay in the scored set, because the text has no rule for leaving them out. `doubtful.csv` lists each one.
 
-- 57 of the 258 Weiser trees have no stem slice that passes the circle fit, so their stem axis is vertical at the authors' position.
+- 62 of the 258 Weiser trees have no stem slice that passes the circle fit, so their stem axis is vertical at the authors' position. At 4 the
+  scan ground lies more than 0.5 m from the authors' stem height.
+- 3 virtual trees hold more than 1% less leaf area than was asked for.
 - 6 Weiser trees have a scan DBH more than about 20% from the tape's. 9 have no leaf-on drone cloud.
 - 5 TreeML models reach more than 1 m above (up to 6.7 m) the height their authors publish.
 - 11 Wytham models hold a few cylinders of no length.
