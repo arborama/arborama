@@ -139,7 +139,7 @@ def test_lost_trees_are_counted_against_the_truths_asked_for(monkeypatch):
              "c": {"group": "q", "height_m": 7.0, "dbh_cm": 20.0}}
     m = {"report": {}, "unmatched": ["b", "c"], "matched": {"a": {}}}
     monkeypatch.setattr(track, "scene_files", lambda c, s: ({"a": {}}, {"a": trees["a"]}, {"a": None}, m))
-    monkeypatch.setattr(track, "expected", lambda f, c: None)
+    monkeypatch.setattr(track, "expected", lambda *a: None)
 
     class Case:
         id, group, truth, members = "a", "p", [9.0], [np.arange(32.0)[:, None]]

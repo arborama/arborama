@@ -6,12 +6,17 @@
     PYTHONPATH=study:src python study/track.py build CELL.json [--workers 4]       crowns, matching, ensembles
     PYTHONPATH=study:src python study/track.py score CELL.json OUT [--boot 2000]   the cell's tables and its cases
     PYTHONPATH=study:src python study/track.py tables OUT [--oc oc.json]           verdicts, k and tests over the cells in OUT
+    PYTHONPATH=study:src python study/track.py pair FLOWN SIMULATED OUT.json       H4 and Munich's part of test (e), from two scored cells
 
 CELL.json: {"name", "role", "arm": "G" or "M", "leaf_on", "crs", "vegetation_classes", "trunk_height_m", "dbh_height_m",
 "real": false on the virtual track, "sigma": {quantity: [size, "normal" or "uniform"]}, "scenes": [{"folder", "bbox",
 "replicate", "truth"}]}. Paths are relative to CELL.json. role names the cell for `tables`: virtual F1, virtual F2, Weiser,
 LINZ-mid-6 ... A scene's folder holds raw/lidar/*.las or .laz. Its truth file, made from the truth tables by scenes.py, holds
 {"stems": [{"id", "x", "y", "scored", "height_m"}], "trees": {id: truth}} in the scene's coordinates.
+
+A cell may also have "segments": "given" (default "own"), and then each scene a "given" folder of <tree>.npz (segments.py): nothing is
+matched, each tree is built from its own segment. "unit": "strip" (default "pulse") is section 5's strip variant of arm M. It writes
+where the pulses' run writes, so it needs scenes of its own, which scenes.py --strip makes.
 
 Single-tree scenes take the crown nearest the stem. Scenes with more stems match every stem to the crowns (section 7).
 
@@ -78,7 +83,13 @@ def load(path: Path) -> dict:
     need = {"name", "role", "arm", "leaf_on", "real", "crs", "trunk_height_m", "dbh_height_m", "scenes"}
     if need - set(c):
         raise SystemExit(f"{path}: missing {', '.join(sorted(need - set(c)))}")
+    c.setdefault("segments", "own")
+    c.setdefault("unit", "pulse")
+    if c["segments"] not in ("own", "given") or c["unit"] not in ("pulse", "strip") or (c["unit"] == "strip" and c["arm"] != "M"):
+        raise SystemExit(f"{path}: segments {c['segments']}, unit {c['unit']}, arm {c['arm']}")
     for s in c["scenes"]:
+        if (c["segments"] == "given") != ("given" in s) or (c["unit"] == "strip") != s["folder"].startswith("strip/"):
+            raise SystemExit(f"{s['folder']}: given segments and the strip variant need scenes made for them")
         s["dir"] = c["root"] / s["folder"]
         s["doc"] = json.loads((c["root"] / s["truth"]).read_text())
         s.setdefault("replicate", 0)
@@ -110,6 +121,13 @@ def cloud_hashes(d: Path) -> dict:
     if a.is_file() and h.get("scan.las") != json.loads(a.read_text())["las_sha256"]:
         raise RuntimeError(f"{d.name}: the cloud is not the one its audit names")
     return h
+
+
+def places(c, s) -> tuple[Path, Path, Path]:
+    """(matches, keys, outputs) of a scene's build. Given segments have their own beside those of the scene's own crowns."""
+    d, g = s["dir"], c.get("segments", "own") == "given"
+    out = d / "out" / "uncertainty" / ("M" if c["arm"] == "M" else "")
+    return d / f"matches{'_given' * g}.json", d / f"keys{'_given' * g}.txt", out / "given" if g else out
 
 
 @contextlib.contextmanager
@@ -153,6 +171,12 @@ def prepare(c, s) -> dict:
         tmp.replace(ortho)
     build.stage_crowns(scene, log=lambda *a: None)
     j = json.loads((d / "work" / "crowns.json").read_text())
+    matches, keys, _ = places(c, s)
+    if c["segments"] == "given":
+        doc = {"origin": j["origin"], **given(c, s, scene), "clouds": clouds}
+        put(matches, json.dumps(doc, indent=1))
+        put(keys, "\n".join(sorted(doc["matched"])) + "\n")
+        return doc
     o, crowns, stems = np.array(j["origin"][:2], float), j["crowns"], s["doc"]["stems"]
     seeds = np.array([x["seed"] for x in crowns], float).reshape(-1, 2) + o
     P = np.array([[t["x"], t["y"]] for t in stems], float)
@@ -166,16 +190,52 @@ def prepare(c, s) -> dict:
     m = {stems[a]["id"]: {"key": crowns[k]["key"], "distance_m": round(float(q), 3)} for a, k, q in pairs if stems[a]["scored"]}
     doc = {"origin": j["origin"], "matched": m, "report": rep,
            "unmatched": [t["id"] for t in stems if t["scored"] and t["id"] not in m], "clouds": clouds}
-    put(d / "matches.json", json.dumps(doc, indent=1))
-    put(d / "keys.txt", "\n".join(sorted(x["key"] for x in m.values())) + "\n")
+    put(matches, json.dumps(doc, indent=1))
+    put(keys, "\n".join(sorted(x["key"] for x in m.values())) + "\n")
     return doc
+
+
+def given(c, s, scene) -> dict:
+    """The scene's given segments that hold a tree, copied to its given/ folder. A segment with no return of a tree is listed as
+    unmatched: Arborama would refuse the whole scene for it."""
+    from arborama import resample
+    src, to = c["root"] / s["given"], s["dir"] / "given"
+    to.mkdir(exist_ok=True)
+    W = resample.work_arrays(s["dir"] / "work")
+    params = {"stem_rule": scene.build.get("stem_rule", "top")}
+    m, lost, sha = {}, {}, {}
+    for t in sorted(s["doc"]["trees"]):
+        if t != "".join(t.split()):
+            raise RuntimeError(f"{t!r}: a tree's name may hold no space")
+        f, g = src / f"{t}.npz", to / f"{t}.npz"
+        if not f.is_file():
+            raise RuntimeError(f"{t}: no segment in {src}")
+        seg = resample.load_given(f, W)                                # a file that cannot be read stops the scene
+        try:
+            resample.given_entry(seg, W["grid"], params)
+        except ValueError as e:                                        # it was read, and holds no tree
+            lost[t], sha[t] = str(e), hashlib.sha256(f.read_bytes()).hexdigest()
+            g.unlink(missing_ok=True)
+            continue
+        raw = f.read_bytes()
+        if not g.is_file() or g.read_bytes() != raw:
+            g.with_suffix(".part").write_bytes(raw)
+            g.with_suffix(".part").replace(g)
+        sha[t] = hashlib.sha256(raw).hexdigest()
+        m[t] = {"key": t, "sha256": sha[t]}
+    for g in to.glob("*.npz"):
+        if g.stem not in m:
+            g.unlink()
+    return {"matched": m, "report": {"scored_trees": len(m) + len(lost), "built_from_a_segment": len(m), "segments_without_a_tree": lost}, "unmatched": sorted(lost), "segments": sha}
 
 
 def ensemble(c, s, workers: int) -> None:
     from arborama import config, uncertainty
-    if (s["dir"] / "keys.txt").read_text().strip():
+    keys = places(c, s)[1]
+    if keys.read_text().strip():
         uncertainty.ensemble(config.load(s["dir"]), arm=c["arm"], members=32, workers=workers, seed=SEED, surfaces=True,
-                             keys_file=s["dir"] / "keys.txt", dbh_height_m=c["dbh_height_m"], trunk_height_m=c["trunk_height_m"],
+                             keys_file=keys, unit=c["unit"], segments=c["segments"],
+                             given=str(s["dir"] / "given") if c["segments"] == "given" else None, dbh_height_m=c["dbh_height_m"], trunk_height_m=c["trunk_height_m"],
                              log=lambda *a: None)
 
 
@@ -190,9 +250,9 @@ def is_machine(error: str) -> bool:
 def machine_faults(c, s) -> list[str]:
     """Trees with a member lost to the machine (a full disk, no memory) and not to the tree. Arborama writes such a member down as failed,
     which would count against the tree. Their files are deleted, so that the next build makes them again."""
-    base = s["dir"] / "out" / "uncertainty" / ("M" if c["arm"] == "M" else "")
+    _, keys, base = places(c, s)
     bad = []
-    for k in (s["dir"] / "keys.txt").read_text().split():
+    for k in keys.read_text().split():
         f = base / f"{k}.json"
         if not f.is_file():
             bad.append(k)
@@ -253,8 +313,8 @@ def has_truth(t: dict, q: str) -> bool:
     return not (q in ("dbh_cm", "wood_volume_5cm_m3", "shadow_day_m2h") and v <= 0)                       # a truth of 0 has no log
 
 
-def expected(files, c) -> object:
-    """What every run record must say. The build is the release for confirmatory trees, and one build in any case."""
+def expected(files, c, segment=None) -> object:
+    """What every run record must say. The build is the release for confirmatory trees, and one build in any case. segment: tree -> its given segment's sha256."""
     from calib_study import runrecord
     docs = list(files.values())
     build = {f["run"]["arborama"] for f in docs}
@@ -267,16 +327,20 @@ def expected(files, c) -> object:
         version = "0.0.0"
     r = docs[0]["run"]
     base = {"version": version, "source_hash": source, "arm": c["arm"], "seed": SEED, "dbh_height_m": c["dbh_height_m"],
-            "trunk_height_m": c["trunk_height_m"], "unit": "pulse", "segments": "own", "library": r["library"],
+            "trunk_height_m": c["trunk_height_m"], "unit": c["unit"], "segments": c["segments"], "library": r["library"],
             "crown_params": r["crown_params"]}
-    return lambda t: {**base, "inputs": files[t]["run"]["inputs"]}
+    return lambda t: {**base, "inputs": files[t]["run"]["inputs"], **({"given_sha256": segment[t]} if c["segments"] == "given" else {})}
 
 
 def scene_files(c, s):
-    m = json.loads((s["dir"] / "matches.json").read_text())
+    matches, _, base = places(c, s)
+    m = json.loads(matches.read_text())
     if m.get("clouds") and m["clouds"] != cloud_hashes(s["dir"]):
         raise SystemExit(f"{s['folder']}: the cloud changed after the build")
-    base = s["dir"] / "out" / "uncertainty" / ("M" if c["arm"] == "M" else "")
+    for t, h in m.get("segments", {}).items():
+        f = c["root"] / s["given"] / f"{t}.npz"
+        if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != h:
+            raise SystemExit(f"{s['folder']}: the segment of {t} changed after the build")
     files, truths, folder = {}, {}, {}
     for t, x in m["matched"].items():
         files[t] = json.loads((base / f"{x['key']}.json").read_text())
@@ -288,17 +352,26 @@ def scene_files(c, s):
 def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
     """(results, cases by quantity). Replicates of a real track are joined as section 7.2 says."""
     from calib_study import bands, table
+    c = {"segments": "own", "unit": "pulse", **c}
     sigma = {q: tuple(v) for q, v in (c.get("sigma") or {}).items()}
     reps = sorted({s["replicate"] for s in c["scenes"]})
     quantities = [q for q in table.QUANTITIES if (c["leaf_on"] or q != "shadow_day_m2h") and not (c["real"] and q in c.get("no_truth", ()))]
-    per, raw, reports, lost, group, height, asked = {}, {}, {}, {}, {}, {}, {q: set() for q in quantities}
+    per, raw, reports, lost, group, height, asked, few_strips = {}, {}, {}, {}, {}, {}, {q: set() for q in quantities}, {}
+    found, need = {}, (len(reps) + 2) // 2
     for r in reps:
-        files, truths, folder = {}, {}, {}
+        files, truths, folder, segment = {}, {}, {}, {}
         for s in (s for s in c["scenes"] if s["replicate"] == r):
             f, t, d, m = scene_files(c, s)
             if set(f) & set(files):
                 raise SystemExit("one tree in two scenes of a replicate")
+            few = [i for i, x in f.items() if x["resample"]["strips_over_tree"] < 3] if c["unit"] == "strip" else []
+            for i in few:
+                few_strips.setdefault(i, []).append(r)
+                f.pop(i), t.pop(i), d.pop(i)
+            for i in f:
+                found[i] = found.get(i, 0) + 1
             files.update(f), truths.update(t), folder.update(d)
+            segment.update({i: x.get("sha256") for i, x in m["matched"].items()})
             reports[f"{s['folder']}"] = m["report"]
             for i in m["unmatched"]:
                 lost.setdefault(i, []).append(r)
@@ -309,26 +382,32 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
                         asked[q].add(i)
         if not files:
             continue
-        exp = expected(files, c)
+        exp = expected(files, c, segment)
         _, per[r] = table.score_cell(files, truths, exp, folder.get, c["leaf_on"], clustered=c["real"], sigma=sigma,
                                      quantities=quantities, n_boot=2, replicate=r)
         if sigma:
             raw[r] = table.score_cell(files, truths, exp, None, c["leaf_on"], clustered=c["real"],
                                       quantities=[q for q in quantities if q in sigma], n_boot=2)[1]
+    # section 5 (reading T22): the strip variant is for trees under three or more strips. A tree whose strips are too few in so many
+    # replicates that it cannot be scored is left out. It is not a tree Arborama lost
+    out = {i for i, v in few_strips.items() if found.get(i, 0) < need <= found.get(i, 0) + len(v)}
+    group = {i: g for i, g in group.items() if i not in out}
     res, cases = {}, {}
     for q in quantities:
         def joined(P, q=q):
             by = [{k.id: k for k in P[r][q]} if r in P else {} for r in reps]
-            return ([x for b in by for x in b.values()], []) if len(reps) == 1 else table.join_replicates(by, (len(reps) + 2) // 2)[::2]
+            return ([x for b in by for x in b.values()], []) if len(reps) == 1 else table.join_replicates(by, need)[::2]
         cases[q], few = joined(per)
+        few = [i for i in few if i not in out]
         res[q] = table.score_cases(cases[q], q, c["real"], n_boot)
         res[q]["trees_in_too_few_replicates"] = few
         if q in sigma:
             y = joined(raw)[0]
             res[q]["raw_coverage90"] = table.score_cases(y, q, c["real"], 2)["coverage"]["90"] if y else None
+            res[q]["raw_coverage90_by_tree"] = {k.id: table.tree_scores(k, q)["cov90"] for k in y}
             res[q]["truth_error"] = list(sigma[q])
         # section 7: trees that should have been scored and were not enter as not covered
-        gone = sorted(asked[q] - {k.id for k in cases[q]})
+        gone = res[q]["lost"] = sorted(asked[q] - out - {k.id for k in cases[q]})
         if cases[q]:
             y = [table.tree_scores(k, q)["cov90"] for k in cases[q]]
             ind = [len(k.truth) for k in cases[q]]
@@ -340,7 +419,9 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
         # (for the envelope, a tree with no width in any cell: single cells may be empty in every member)
         res[q]["zero_width_trees"] = sum(max(float(np.ptp(np.asarray(x, float), axis=0).max()) for x in k.members) == 0 for k in cases[q])
         res[q]["scale"] = bands.SCALE[q]
+        res[q]["segments"] = c["segments"]
     doc = {"name": c["name"], "role": c["role"], "arm": c["arm"], "leaf_on": c["leaf_on"], "real": c["real"], "replicates": len(reps),
+           "segments": c["segments"], "unit": c["unit"], "groups": group, "left_out_for_too_few_strips": sorted(out), "replicates_with_too_few_strips": few_strips,
            "scored_trees_in_the_truth": len(group), "matching": reports, "trees_without_a_crown": {k: v for k, v in sorted(lost.items())},
            "crown_radius_m": {i: t.get("crown_radius_m") for s in c["scenes"] for i, t in s["doc"]["trees"].items()}, "quantities": res}
     return doc, cases
@@ -350,7 +431,7 @@ def cell_table(doc) -> list[dict]:
     rows = []
     for q, r in doc["quantities"].items():
         row = {"cell": doc["name"], "role": doc["role"], "arm": doc["arm"], "quantity": q, "trees": r["n"], "verdict": r["verdict"],
-               "scored_in_the_arm": int(r["n"] > 0 and not r["zero_width_trees"])}
+               "segments": r.get("segments", "own"), "scored_in_the_arm": int(r["n"] > 0 and not r["zero_width_trees"])}
         if r["n"]:
             v = r["coverage"]["90"]
             row.update({f"coverage{lv}": round(r["coverage"][lv]["coverage"], 4) for lv in ("50", "80", "90")})
@@ -398,7 +479,7 @@ def tests(D: dict, K: dict, oc: dict | None, gate: dict | None = None) -> dict:
         have = {q for x in A.values() for q, r in x["quantities"].items() if r["n"]}
         scored = [q for q in table.QUANTITIES if q in have and (q in gate[arm] if gate else not any(
             x["quantities"].get(q, {}).get("zero_width_trees") for x in A.values()))]
-        o = out[arm] = {"scored_quantities": scored, "verdicts": {}, "recalibration": {}}
+        o = out[arm] = {"scored_quantities": scored, "not_judged_for_want_of_width": sorted(have - set(scored)), "verdicts": {}, "recalibration": {}}
         for q in scored:
             v = {r: A[r]["quantities"][q]["verdict"] if r in A and q in A[r]["quantities"] else "not run" for r in req[q]}
             o["verdicts"][q] = {**v, "overall": overall(v.values(), q in VIRTUAL_ONLY) if "not run" not in v.values() else "not run"}
@@ -423,6 +504,9 @@ def tests(D: dict, K: dict, oc: dict | None, gate: dict | None = None) -> dict:
             o["test_e"] = {q: {lv: newcombe(A["virtual F1"]["quantities"][q]["coverage"][lv], A["Weiser"]["quantities"][q]["coverage"][lv])
                                for lv in ("50", "80", "90")} for q in scored if q not in VIRTUAL_ONLY
                            and all(A[r]["quantities"][q]["n"] for r in ("virtual F1", "Weiser"))}
+        if arm == "M" and {"virtual F1", "Weiser given"} <= set(A):       # H4, secondary and not tested: the authors' segments
+            o["H4_secondary_weiser_given"] = {q: newcombe(A["virtual F1"]["quantities"][q]["coverage"]["90"], A["Weiser given"]["quantities"][q]["coverage"]["90"])
+                                              for q in scored if q not in VIRTUAL_ONLY and all(A[r]["quantities"][q]["n"] for r in ("virtual F1", "Weiser given"))}
         if arm == "G" and "dbh_cm" in have and all(r in A for r in req["dbh_cm"]):
             o["H1"] = hypotheses.h1([A[r]["quantities"]["dbh_cm"]["coverage"]["90"] for r in req["dbh_cm"]])
         if arm == "M" and {"virtual F1", "virtual F2"} <= set(A):
@@ -449,15 +533,81 @@ def cmd_tables(a) -> None:
         k = (d["role"], d["arm"])
         if k in D:
             raise SystemExit(f"two cells with the role {k}")
+        if d["role"].startswith("Weiser") and not d["role"].endswith((" given", " strip")) and d["quantities"]["trunk_xy_m"].get("segments") != "given":
+            raise SystemExit(f"{d['role']}: trunk position is judged on the authors' segments (section 7.2): run scenes.py given-trunk first")
         with open(p, "rb") as f:                                        # written by `score` in the same folder
             K[k] = pickle.load(f)
         D[k] = d
         rows += cell_table(d)
-    doc = tests(D, K, json.loads(a.oc.read_text()) if a.oc else None, json.loads(a.gate.read_text()) if a.gate else None)
+    for (role, arm), d in D.items():                                   # the given cell may have been scored again since
+        g = D.get((f"{role} given", arm)) if role.startswith("Weiser") and not role.endswith(" strip") else None
+        if g and g["quantities"]["trunk_xy_m"] != d["quantities"]["trunk_xy_m"]:
+            raise SystemExit(f"{role}: its trunk position is not the given cell's: run scenes.py given-trunk again")
+    doc = tests(D, K, json.loads(a.oc.read_text()) if a.oc else None, json.loads(a.gate.read_text()))
     write_rows(a.out / "coverage.csv", rows)
     (a.out / "tests.json").write_text(json.dumps(doc, indent=1, default=float))
     for arm, o in doc.items():
         print(arm, {q: v["overall"] for q, v in o["verdicts"].items()}, o.get("test_c", {}).get("test_c"))
+
+
+PAIRS = {("Munich given", "Bavaria-like W given"): "given", ("Munich", "Bavaria-like W"): "own"}
+
+
+def paired(flown, F: dict, simulated, S: dict, gate=None) -> dict:
+    """Section 7.3 and test (e): the same trees flown and simulated. flown, simulated: the two cells' results; F, S: their cases.
+    A tree counts for a quantity when both sides are scored for it. H4 rests on the 90% bands. gate: the quantities the spread gate of
+    section 5 lets be scored in arm M; without it, those in which every tree has width."""
+    from calib_study import hypotheses, table
+    out, gaps, dropped = {}, {"both": {}, "misses": {}}, {}
+    g, drawn = flown["groups"], set(simulated["groups"])                # a flown tree that was never simulated is no pair
+    for q in table.QUANTITIES:
+        a, b = flown["quantities"].get(q), simulated["quantities"].get(q)
+        if not (a and b and a["n"] and b["n"]):
+            continue
+        if q not in gate if gate is not None else a["zero_width_trees"] or b["zero_width_trees"]:
+            dropped[q] = "the spread gate" if gate is not None else f"no width in {a['zero_width_trees']} flown and {b['zero_width_trees']} simulated trees"
+            continue
+        x, y = ({k.id: table.tree_scores(k, q) for k in K[q] if k.id in drawn} for K in (F, S))
+        both, gone = sorted(set(x) & set(y)), sorted(set(a["lost"]) & set(y))                  # gone: built only on the simulated side
+        r = out[q] = {"pairs": len(both), "projects": len({g[i] for i in both}), "lost_on_the_flown_side_only": len(gone),
+                      "lost_on_the_simulated_side_only": len(set(x) & set(b["lost"])), "lost_on_both_sides": len(set(a["lost"]) & set(b["lost"])),
+                      "no_flown_truth": len(drawn - set(x) - set(a["lost"])), "gap": {}}
+        for lv in ("50", "80", "90"):
+            u, v, p = [x[i][f"cov{lv}"] for i in both], [y[i][f"cov{lv}"] for i in both], [g[i] for i in both]
+            if not both:
+                continue
+            w = hypotheses.paired_gap(u, v, p, f"{q} {lv}")
+            r["gap"][lv] = {"flown": float(np.mean(u)), "simulated": float(np.mean(v)), "difference": w[0], "lo": w[1], "hi": w[2]}
+            if lv == "90":
+                more = u + [0.0] * len(gone), v + [y[i]["cov90"] for i in gone], p + [g[i] for i in gone]
+                gaps["both"][q], gaps["misses"][q] = w, hypotheses.paired_gap(*more, f"{q} {lv} misses")
+                r["flown_losses_as_misses"] = dict(zip(("difference", "lo", "hi"), gaps["misses"][q]))
+                raw = a.get("raw_coverage90_by_tree")
+                if raw:                                                 # the simulated side has no truth error to draw
+                    r["without_truth_error"] = dict(zip(("difference", "lo", "hi"), hypotheses.paired_gap([raw[i] for i in both], v, p, f"{q} {lv} raw")))
+    return {"flown": flown["name"], "simulated": simulated["name"], "arm": flown["arm"], "segments": flown["segments"], "quantities": out,
+            "quantities_left_out": dropped, "H4": hypotheses.h4(gaps["both"]) if gaps["both"] else None,
+            "H4_with_flown_losses_as_misses": hypotheses.h4(gaps["misses"]) if gaps["misses"] else None}
+
+
+def cmd_pair(a) -> None:
+    D, K = [], []
+    for p in (a.flown, a.simulated):
+        D.append(json.loads(p.with_suffix(".json").read_text()))
+        with open(p.with_suffix(".cases"), "rb") as f:                      # written by `score`
+            K.append(pickle.load(f))
+        if "groups" not in D[-1]:
+            raise SystemExit(f"{p.name}: scored by an older version of this script; score it again from its builds")
+    kind = PAIRS.get(tuple(d["role"] for d in D))
+    if kind is None or {d["arm"] for d in D} != {"M"} or {d["segments"] for d in D} != {kind}:
+        raise SystemExit("give the flown Munich cell, then the simulated Bavaria-like W one, both of arm M and with the same kind of segments")
+    doc = paired(D[0], K[0], D[1], K[1], json.loads(a.gate.read_text())["M"])
+    a.out.write_text(json.dumps(doc, indent=1, default=float))
+    for q, r in doc["quantities"].items():
+        if r["pairs"]:
+            g = r["gap"]["90"]
+            print(f"{q:20s} pairs {r['pairs']:4d}  flown {g['flown']:.3f}  simulated {g['simulated']:.3f}  gap {g['difference']:+.3f} [{g['lo']:+.3f}, {g['hi']:+.3f}]")
+    print("H4", doc["H4"], "left out", doc["quantities_left_out"])
 
 
 def main(argv=None) -> None:
@@ -475,9 +625,13 @@ def main(argv=None) -> None:
     p = sub.add_parser("tables")
     p.add_argument("out", type=Path)
     p.add_argument("--oc", type=Path)
-    p.add_argument("--gate", type=Path)
+    p.add_argument("--gate", type=Path, default=HERE / "gate.json", help="the quantities each arm is scored on (A0, spread gate)")
+    p = sub.add_parser("pair")
+    for n in ("flown", "simulated", "out"):
+        p.add_argument(n, type=Path)
+    p.add_argument("--gate", type=Path, default=HERE / "gate.json", help="the quantities each arm is scored on (A0, spread gate)")
     a = ap.parse_args(argv)
-    {"build": cmd_build, "score": cmd_score, "tables": cmd_tables}[a.cmd](a)
+    {"build": cmd_build, "score": cmd_score, "tables": cmd_tables, "pair": cmd_pair}[a.cmd](a)
 
 
 if __name__ == "__main__":

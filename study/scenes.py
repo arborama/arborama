@@ -7,10 +7,15 @@
     PYTHONPATH=study:src python study/scenes.py weiser TABLES INPUTS RUNS DENSITY ARM
     PYTHONPATH=study:src python study/scenes.py munich TABLES TILES RUNS ARM [--registered-dbh | --by-elevation]
     PYTHONPATH=study:src python study/scenes.py christchurch TABLES TILES RUNS ARM [--spread-is-radius] [--dry]
+    PYTHONPATH=study:src python study/scenes.py given-trunk OUT WEISER_CELL
 
 Writes RUNS/<cell>.json and a truth file a scene, and puts each scene's cloud in its raw/lidar folder (a link). The virtual
 clouds are the folders scene.py leaves, RUNS/<preset>/<foliage>/<tree>. truth errors come from TABLES/truth_errors.json.
-The Weiser clouds hold no ground class, so their cell needs a classified copy first: see --ground."""
+The Weiser clouds hold no ground class, so their cell needs a classified copy first: see --ground.
+
+--given SEGMENTS (virtual, weiser, munich) makes the cell of the given segments segments.py wrote; it shares the scenes of the cell without.
+--strip (virtual, weiser) makes the strip variant's cell, whose scenes stand apart under RUNS/strip. given-trunk puts the trunk position
+scored on the authors' segments into the scored Weiser cell, where section 7.2 wants it, and keeps the other beside it."""
 from __future__ import annotations
 
 import argparse
@@ -46,6 +51,15 @@ def sigmas(tables, track):
         if s:
             out[q] = [s, kind]
     return out
+
+
+def variant(a) -> tuple[str, str, dict]:
+    """(what the folders start with, the end of the cell's name, its settings) for --given and --strip."""
+    if getattr(a, "strip", False):
+        if a.arm != "M":
+            raise SystemExit("the strip variant is arm M's")
+        return "strip/", "_strip", {"unit": "strip"}
+    return ("", "_given", {"segments": "given"}) if a.given else ("", "", {})
 
 
 def virtual_truth(r, cells, leaf_on: bool) -> dict:
@@ -88,7 +102,8 @@ def write_cell(runs, cell, scenes, truth="truth.json") -> Path:
             if not q.exists():
                 os.symlink(p.resolve(), q)
         (d / truth).write_text(json.dumps({"stems": s["stems"], "trees": s["trees"]}))
-        out.append({"folder": s["folder"], "bbox": s["bbox"], "replicate": s.get("replicate", 0), "truth": f"{s['folder']}/{truth}"})
+        out.append({"folder": s["folder"], "bbox": s["bbox"], "replicate": s.get("replicate", 0), "truth": f"{s['folder']}/{truth}",
+                    **({"given": str(Path(s["given"]).resolve())} if s.get("given") else {})})
     p = runs / f"{cell['name']}.json"
     p.write_text(json.dumps({**cell, "scenes": out}, indent=1))
     print(p, len(out), "scenes,", sum(len(s["trees"]) for s in scenes), "scored trees")
@@ -105,6 +120,9 @@ def virtual(a):
     C = json.loads((a.tables / f"virtual/virtual_cells_{tag}.json").read_text())
     R = [r for r in read(a.tables / f"virtual/virtual_truth_{tag}.csv") if r["group"] == a.group and not r.get("problem")]
     missing, cells, dev = [], [], "_development" if a.group == "development" else ""
+    apart, end, kind = variant(a)
+    if a.given and a.preset != "Bavaria-like":
+        raise SystemExit("given segments are for the pairs with Munich: Bavaria-like, W")
     for source, (e, n, epsg) in SCENE.items():
         scenes = []
         for r in (r for r in R if r["source"] == source):
@@ -117,10 +135,12 @@ def virtual(a):
                 if why:
                     raise SystemExit(f"{f}: {why}")
             t = virtual_truth(r, C[r["id"]], on)
-            scenes.append({"folder": f, "bbox": [e - HALF, n - HALF, e + HALF, n + HALF], "trees": {r["id"]: t}, "stems": [
+            if apart:
+                copy_scene(a.runs / f, a.runs / apart / f)
+            scenes.append({"folder": apart + f, "bbox": [e - HALF, n - HALF, e + HALF, n + HALF], "given": a.given and a.given / "simulated", "trees": {r["id"]: t}, "stems": [
                 {"id": r["id"], "x": t["trunk_xy"][0], "y": t["trunk_xy"][1], "scored": True, "height_m": t["height_m"]}]})
         if scenes:
-            cells.append(({"name": f"{a.preset}_{a.foliage}_{a.arm}_{source}{dev}", "role": role(a.preset, a.foliage), "arm": a.arm,
+            cells.append(({"name": f"{a.preset}_{a.foliage}_{a.arm}{end}_{source}{dev}", "role": role(a.preset, a.foliage) + end.replace("_", " "), "arm": a.arm, **kind,
                            "leaf_on": on, "real": False, "crs": f"EPSG:{epsg}", "vegetation_classes": [5],
                            "trunk_height_m": 1.3, "dbh_height_m": 1.3}, scenes))
     want = [r["id"] for r in R if a.preset != "Bavaria-like" or r["source"] == "TreeML"]
@@ -129,6 +149,14 @@ def virtual(a):
         raise SystemExit(f"{len(missing)} of {len(want)} clouds are missing, the first {missing[0]}")
     for cell, scenes in cells:
         write_cell(a.runs, cell, scenes)
+
+
+def copy_scene(src: Path, to: Path) -> None:
+    """The same simulated cloud, with its audit, in a scene folder of its own."""
+    (to / "raw" / "lidar").mkdir(parents=True, exist_ok=True)
+    for n in ("raw/lidar/scan.las", "audit.json"):
+        if (src / n).is_file() and not (to / n).exists():
+            os.symlink((src / n).resolve(), to / n)
 
 
 def role(preset, foliage):
@@ -146,18 +174,19 @@ def weiser(a):
     W = {r["id"]: r for r in read(a.tables / "weiser/weiser_truth.csv")}
     S, scenes = read(a.tables / "weiser/weiser_stems.csv"), []
     src = a.ground or a.inputs
+    apart, end, kind = variant(a)
     for plot in sorted({r["plot"] for r in W.values()}):
         stems = [r for r in S if r["plot"] == plot]
         for rep in range(1 if a.density == "full" else 5):               # full density is reported too (section 7.2)
             f = src / a.density / f"{plot}_r{rep}.laz"
             has_ground(f)
-            scenes.append({"folder": f"weiser/{a.density}/{plot}_r{rep}", "clouds": [f], "replicate": rep,
+            scenes.append({"folder": f"{apart}weiser/{a.density}/{plot}_r{rep}", "clouds": [f], "given": a.given and a.given / a.density / f"{plot}_r{rep}", "replicate": rep,
                            "bbox": box([[num(r, "x"), num(r, "y")] for r in stems]),
                            "trees": {r["id"]: weiser_truth(W[r["id"]], C[r["id"]]) for r in stems if r["id"] in W},
                            "stems": [{"id": r["id"], "x": num(r, "x"), "y": num(r, "y"), "scored": r["id"] in W, "height_m": num(
                                W.get(r["id"], {}), "tls_top_above_ground")} for r in stems]})
-    write_cell(a.runs, {"name": f"weiser_{a.density}_{a.arm}", "role": "Weiser" if a.density == "LINZ-mid" else f"Weiser {a.density}",
-                        "arm": a.arm, "leaf_on": True, "real": True, "crs": "EPSG:25832", "vegetation_classes": [],
+    write_cell(a.runs, {"name": f"weiser_{a.density}_{a.arm}{end}", "role": ("Weiser" if a.density == "LINZ-mid" else f"Weiser {a.density}") + end.replace("_", " "),
+                        "arm": a.arm, **kind, "leaf_on": True, "real": True, "crs": "EPSG:25832", "vegetation_classes": [],
                         "trunk_height_m": 0.0, "dbh_height_m": 1.3, "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
                         "sigma": sigmas(a.tables, "Weiser"), "lidar_credit": "Weiser et al. 2022, thinned, CC BY-SA 4.0"}, scenes)
 
@@ -178,15 +207,22 @@ def munich(a):
     R, scenes = read(a.tables / "munich/munich_truth.csv"), []
     for p in sorted({r["project"] for r in R}):
         rows = [r for r in R if r["project"] == p]
+        # the pairs are the drawn confirmatory trees that pass G2, each on its own segment (section 7.3)
+        scored = [r for r in rows if r["scored"] == "1" and (not a.given or r["draw"] == "confirmatory")]
+        if not scored:
+            continue
         b = box([[num(r, "x") + off[0], num(r, "y") + off[1]] for r in rows])
         tiles = [t for t in sorted(a.tiles.glob("laser_*.laz")) if meets(t.name, b)]
         scenes.append({"folder": f"munich/{p}", "clouds": tiles, "bbox": b,
-                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off, a.registered_dbh, a.by_elevation) for r in rows if r["scored"] == "1"},
-                       "stems": [{"id": r["id"], "x": num(r, "x") + off[0], "y": num(r, "y") + off[1], "scored": r["scored"] == "1",
-                                  "height_m": num(r, "height_m")} for r in rows]})
+                       "trees": {r["id"]: munich_truth(r, C.get(r["id"]), off, a.registered_dbh, a.by_elevation) for r in scored},
+                       "given": a.given and a.given / "flown", "stems": [{"id": r["id"], "x": num(r, "x") + off[0], "y": num(r, "y") + off[1], "scored": r in scored,
+                                  "height_m": num(r, "height_m")} for r in (scored if a.given else rows)]})
     # the same scenes and builds with another truth, reported beside the main result (T14, T16)
     tag = "_registered_dbh" if a.registered_dbh else "_by_elevation" if a.by_elevation else ""
-    write_cell(a.runs, {"name": f"munich_{a.arm}{tag}", "role": "Munich" + tag.replace("_", " "), "arm": a.arm, "leaf_on": False, "real": True, "crs": "EPSG:25832",
+    tag += "_given" if a.given else ""
+    if a.given and not g1["passes"]:
+        raise SystemExit("gate G1 did not pass: section 7.3 then compares on Arborama's own crowns")
+    write_cell(a.runs, {"name": f"munich_{a.arm}{tag}", "role": "Munich" + tag.replace("_", " "), "arm": a.arm, **({"segments": "given"} if a.given else {}), "leaf_on": False, "real": True, "crs": "EPSG:25832",
                         "vegetation_classes": [20], "trunk_height_m": 0.0, "dbh_height_m": 1.3, "sigma": sigmas(a.tables, "Munich"),
                         "no_truth": ["crown_radius_m", "shadow_day_m2h"] + ([] if g1["passes"] else ["trunk_xy_m"]),
                         "lidar_credit": "Bayerische Vermessungsverwaltung, CC BY 4.0"}, scenes, f"truth{tag}.json")
@@ -269,6 +305,12 @@ def join_sources(out: Path, stem: str) -> None:
          "matching": {**docs[0]["matching"], **docs[1]["matching"]}, "quantities": {},
          "trees_without_a_crown": {**docs[0]["trees_without_a_crown"], **docs[1]["trees_without_a_crown"]},
          "crown_radius_m": {**docs[0]["crown_radius_m"], **docs[1]["crown_radius_m"]}}
+    for k in ("groups", "replicates_with_too_few_strips"):               # cells scored by an older version lack them
+        if all(k in x for x in docs):
+            d[k] = {**docs[0][k], **docs[1][k]}
+        else:
+            d.pop(k, None)
+    d["left_out_for_too_few_strips"] = sorted(i for x in docs for i in x.get("left_out_for_too_few_strips", ()))
     for q, cs in cases.items():
         r = d["quantities"][q] = table.score_cases(cs, q, False)
         lost = sum(x["quantities"][q].get("lost_trees", 0) for x in docs)
@@ -276,6 +318,9 @@ def join_sources(out: Path, stem: str) -> None:
             n = [len(c.truth) for c in cs]
             r["with_lost_trees_as_misses"] = table.with_lost_trees([table.tree_scores(c, q)["cov90"] for c in cs], None, None, lost,
                                                                    sum(n), max(1, round(float(np.mean(n)))))
+        r["segments"] = docs[0]["quantities"][q].get("segments", "own")
+        if all("lost" in x["quantities"][q] for x in docs):
+            r["lost"] = sorted(i for x in docs for i in x["quantities"][q]["lost"])
         r["lost_trees"], r["zero_width_trees"] = lost, sum(x["quantities"][q]["zero_width_trees"] for x in docs)
     (out / f"{stem}.json").write_text(json.dumps(d, indent=1, default=float))
     (out / f"{stem}.cases").write_bytes(pickle.dumps(cases))
@@ -284,6 +329,25 @@ def join_sources(out: Path, stem: str) -> None:
         for x in (".json", ".cases", ".csv"):
             if p.with_suffix(x).is_file():
                 p.with_suffix(x).rename(out / "by_source" / p.with_suffix(x).name)
+
+
+def given_trunk(out: Path, stem: str) -> None:
+    """Section 7.2: on the Weiser track the trunk position is judged on the authors' own segments. The one found with Arborama's own
+    crowns stays in the cell as secondary, and every other quantity stays as it is."""
+    import pickle
+    from track import cell_table, write_rows
+    q = "trunk_xy_m"
+    d, g = (json.loads((out / f"{stem}{e}.json").read_text()) for e in ("", "_given"))
+    K, G = (pickle.loads((out / f"{stem}{e}.cases").read_bytes()) for e in ("", "_given"))
+    if d["segments"] != "own" or g["segments"] != "given" or g["arm"] != d["arm"] or g["role"] != d["role"] + " given":
+        raise SystemExit(f"{stem}: not a cell and its given segments")
+    if d["quantities"][q].get("segments") != "given":                    # a second run takes the given cell as it is now
+        d["secondary"] = {**d.get("secondary", {}), "trunk_xy_m on Arborama's own crowns": d["quantities"][q]}
+    d["quantities"][q], K[q] = g["quantities"][q], G[q]
+    (out / f"{stem}.cases").write_bytes(pickle.dumps(K))
+    (out / f"{stem}.json").write_text(json.dumps(d, indent=1, default=float))
+    write_rows(out / f"{stem}.csv", cell_table(d))
+    print(stem, "trunk position from the given segments,", d["quantities"][q]["n"], "trees")
 
 
 def main():
@@ -301,6 +365,11 @@ def main():
             p.add_argument("density", choices=("LINZ-mid", "LINZ-low", "full"))
             p.add_argument("--ground", type=Path, help="the same clouds with their ground classified")
         p.add_argument("arm", choices=("G", "M"))
+        if n != "christchurch":
+            other = p.add_mutually_exclusive_group()
+            other.add_argument("--given", type=Path, help="segments.py's folder: build each tree from its given segment")
+        if n in ("virtual", "weiser"):
+            other.add_argument("--strip", action="store_true", help="arm M's strip variant, in scenes of its own")
         if n == "munich":
             other = p.add_mutually_exclusive_group()
             other.add_argument("--registered-dbh", action="store_true", help="every published DBH that is a number, as registered")
@@ -316,9 +385,12 @@ def main():
     p = sub.add_parser("join")
     p.add_argument("out", type=Path)
     p.add_argument("stem")
+    p = sub.add_parser("given-trunk")
+    p.add_argument("out", type=Path)
+    p.add_argument("stem")
     a = ap.parse_args()
-    if a.cmd == "join":
-        join_sources(a.out, a.stem)
+    if a.cmd in ("join", "given-trunk"):
+        (join_sources if a.cmd == "join" else given_trunk)(a.out, a.stem)
     else:
         {"virtual": virtual, "weiser": weiser, "munich": munich, "christchurch": christchurch}[a.cmd](a)
 

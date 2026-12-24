@@ -1,0 +1,4 @@
+{
+ "G": ["dbh_cm", "wood_volume_5cm_m3", "shadow_day_m2h", "envelope"],
+ "M": ["height_m", "crown_base_m", "crown_radius_m", "dbh_cm", "wood_volume_5cm_m3", "shadow_day_m2h", "trunk_xy_m", "envelope"]
+}

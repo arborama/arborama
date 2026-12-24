@@ -7,7 +7,7 @@
 
 FLIGHTS holds the simulated development clouds (<tree>/raw/lidar/scan.las), LEAVES their leaves (<tree>/port101.npz). The
 made-up track joins the clouds into two 'plots' of three and two trees, 40 m apart, thins them five times by pulse and
-gives truth errors, so matching, replicates, plots and joins are all used. It tests the scripts; it estimates nothing."""
+gives truth errors, so matching, replicates, plots and joins are all used. Each tree's square is also its given segment. It tests the scripts; it estimates nothing."""
 from __future__ import annotations
 
 import argparse
@@ -45,6 +45,19 @@ def stand(flights: Path, trees, seed: int, out: Path) -> None:
     las.points = las.points[keep].copy()
     out.parent.mkdir(parents=True, exist_ok=True)
     las.write(out)
+
+
+def cut(cloud: Path, stems: list[str], to: Path) -> Path:
+    """Each tree's 40 m square of a plot as its given segment."""
+    import laspy
+    a = laspy.read(cloud)
+    to.mkdir(parents=True, exist_ok=True)
+    x = np.asarray(a.x) - E
+    for i, t in enumerate(stems):
+        k = np.abs(x - STEP * i) < STEP / 2
+        np.savez_compressed(to / f"{t}.npz", xyz=np.c_[a.x, a.y, a.z][k], gps=np.asarray(a.gps_time)[k], psid=np.asarray(a.point_source_id)[k],
+                            cls=np.asarray(a.classification)[k])
+    return to
 
 
 def main():
@@ -86,14 +99,18 @@ def main():
             if not f.is_file():
                 stand(a.flights, ts, 20261220 + rep, f)
             plots.append({"folder": f"stand/{p}_r{rep}", "clouds": [f], "replicate": rep, "stems": stems, "trees": T,
+                          "given": cut(f, ts, a.out / "segments" / f"{p}_r{rep}"),
                           "bbox": [E - 20, N - 20, E + STEP * (len(ts) - 1) + 20, N + 20]})
-    scenes.write_cell(runs, {"name": f"stand_{a.arm}", "role": "Weiser", "arm": a.arm, "leaf_on": True, "real": True, "crs": "EPSG:32630",
-                             "vegetation_classes": [5], "trunk_height_m": 1.3, "dbh_height_m": 1.3,
-                             "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
-                             "sigma": {"height_m": [0.2, "normal"], "dbh_cm": [0.1, "normal"]}}, plots)
-    for c in (f"LINZ-mid_F1_{a.arm}_Wytham_development", f"stand_{a.arm}"):
+    for end, kind in (("", {}), ("_given", {"segments": "given"})):
+        S = [p if kind else {k: v for k, v in p.items() if k != "given"} for p in plots]
+        scenes.write_cell(runs, {"name": f"stand_{a.arm}{end}", "role": "Weiser" + end.replace("_", " "), "arm": a.arm, **kind, "leaf_on": True, "real": True, "crs": "EPSG:32630",
+                                 "vegetation_classes": [5], "trunk_height_m": 1.3, "dbh_height_m": 1.3,
+                                 "no_truth": ["wood_volume_5cm_m3", "shadow_day_m2h"],
+                                 "sigma": {"height_m": [0.2, "normal"], "dbh_cm": [0.1, "normal"]}}, S)
+    for c in (f"LINZ-mid_F1_{a.arm}_Wytham_development", f"stand_{a.arm}", f"stand_{a.arm}_given"):
         py(HERE / "track.py", "build", runs / f"{c}.json", "--workers", a.workers)
         py(HERE / "track.py", "score", runs / f"{c}.json", a.out / "results")
+    py(HERE / "scenes.py", "given-trunk", a.out / "results", f"stand_{a.arm}")
     py(HERE / "track.py", "tables", a.out / "results")
 
 
