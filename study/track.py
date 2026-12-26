@@ -427,11 +427,12 @@ def score(c, n_boot: int = 2000) -> tuple[dict, dict]:
     return doc, cases
 
 
-def cell_table(doc) -> list[dict]:
+def cell_table(doc, gate: dict | None = None) -> list[dict]:
+    """gate: arm -> the quantities the spread gate lets be scored. The others get their point error only (section 5)."""
     rows = []
     for q, r in doc["quantities"].items():
         row = {"cell": doc["name"], "role": doc["role"], "arm": doc["arm"], "quantity": q, "trees": r["n"], "verdict": r["verdict"],
-               "segments": r.get("segments", "own"), "scored_in_the_arm": int(r["n"] > 0 and not r["zero_width_trees"])}
+               "segments": r.get("segments", "own"), "scored_in_the_arm": int(r["n"] > 0 and (q in gate[doc["arm"]] if gate else not r["zero_width_trees"]))}
         if r["n"]:
             v = r["coverage"]["90"]
             row.update({f"coverage{lv}": round(r["coverage"][lv]["coverage"], 4) for lv in ("50", "80", "90")})
@@ -441,6 +442,9 @@ def cell_table(doc) -> list[dict]:
                        coverage90_lost_as_misses=round(r["with_lost_trees_as_misses"]["coverage"], 4))
             if r.get("raw_coverage90"):
                 row["raw_coverage90"] = round(r["raw_coverage90"]["coverage"], 4)
+            if gate and not row["scored_in_the_arm"]:
+                row = {k: v for k, v in row.items() if "coverage" not in k and k not in ("lo90", "hi90", "n_eff", "design_effect", "bias_over_spread")}
+                row["verdict"] = "point error only"
         rows.append(row)
     return rows
 
@@ -515,7 +519,7 @@ def tests(D: dict, K: dict, oc: dict | None, gate: dict | None = None) -> dict:
             o["H2"] = hypotheses.h2([A[r]["quantities"][q]["verdict"] for r, q in two], weak)
         if ("virtual F1", arm) in K and K["virtual F1", arm].get("envelope"):
             o["H5"] = hypotheses.h5(K["virtual F1", arm]["envelope"])
-        if {("virtual F1", arm), ("LINZ-mid-6", arm)} <= set(K):
+        if arm == "M" and {("virtual F1", arm), ("LINZ-mid-6", arm)} <= set(K):          # H6 is registered for arm M
             lo, mid = {}, {}
             for q in scored:
                 a, b = ({x.id: table.tree_scores(x, q)["crps"] for x in K[r, arm].get(q, [])} for r in ("LINZ-mid-6", "virtual F1"))
@@ -527,7 +531,7 @@ def tests(D: dict, K: dict, oc: dict | None, gate: dict | None = None) -> dict:
 
 
 def cmd_tables(a) -> None:
-    D, K, rows = {}, {}, []
+    D, K, rows, gate = {}, {}, [], json.loads(a.gate.read_text())
     for p in sorted(a.out.glob("*.cases")):
         d = json.loads(p.with_suffix(".json").read_text())
         k = (d["role"], d["arm"])
@@ -538,12 +542,12 @@ def cmd_tables(a) -> None:
         with open(p, "rb") as f:                                        # written by `score` in the same folder
             K[k] = pickle.load(f)
         D[k] = d
-        rows += cell_table(d)
+        rows += cell_table(d, gate)
     for (role, arm), d in D.items():                                   # the given cell may have been scored again since
         g = D.get((f"{role} given", arm)) if role.startswith("Weiser") and not role.endswith(" strip") else None
         if g and g["quantities"]["trunk_xy_m"] != d["quantities"]["trunk_xy_m"]:
             raise SystemExit(f"{role}: its trunk position is not the given cell's: run scenes.py given-trunk again")
-    doc = tests(D, K, json.loads(a.oc.read_text()) if a.oc else None, json.loads(a.gate.read_text()))
+    doc = tests(D, K, json.loads(a.oc.read_text()) if a.oc else None, gate)
     write_rows(a.out / "coverage.csv", rows)
     (a.out / "tests.json").write_text(json.dumps(doc, indent=1, default=float))
     for arm, o in doc.items():

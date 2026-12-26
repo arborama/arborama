@@ -222,7 +222,7 @@ def _weiser(end, segments, value):
 
 
 def test_the_weiser_trunk_position_comes_from_the_given_segments(tmp_path, monkeypatch):
-    monkeypatch.setattr(track, "cell_table", lambda d: [{"verdict": d["quantities"]["trunk_xy_m"]["verdict"]}])
+    monkeypatch.setattr(track, "cell_table", lambda d, gate=None: [{"verdict": d["quantities"]["trunk_xy_m"]["verdict"]}])
     for end, seg, v in (("", "own", "A"), ("_given", "given", "B")):
         (tmp_path / f"w{end}.json").write_text(json.dumps(_weiser(end, seg, v)))
         (tmp_path / f"w{end}.cases").write_bytes(pickle.dumps({"trunk_xy_m": [v], "height_m": [v]}))
